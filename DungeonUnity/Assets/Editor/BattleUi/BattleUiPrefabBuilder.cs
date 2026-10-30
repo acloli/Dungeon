@@ -45,6 +45,7 @@ namespace Dungeon.Editor.BattleUi
             BuildHandCard();
             BuildEnemy(catalog);
             BuildPage(catalog);
+            BuildMapReturn();
             IntegrateScene(catalog);
             AssetDatabase.SaveAssetIfDirty(catalog);
             AssetDatabase.SaveAssetIfDirty(AddressableAssetSettingsDefaultObject.Settings.DefaultGroup);
@@ -183,6 +184,8 @@ namespace Dungeon.Editor.BattleUi
                 Picture("GoldIcon",content,"ItemIcon_Money_Bill",456,77,66,66);
                 Text("GoldValue",content,523,76,112,66,"0",46,ColorOf("#4A426E"));
                 Button("MapButton",content,"Button_Border_Round_127_Bg_Single_Sky",704,62,210,108,"マップ","battle.map",38);
+                var menuButton=Button("MenuButton",content,"Button_Border_Circle_78_Bg",951,75,78,78,null,null);
+                Picture("Gear",menuButton.transform,"Icon_SettingGear_l",16,16,46,46);
                 Picture("RelicRibbon",content,"Title_Ribbon_Navy",51,236,430,78,new Color(1,1,1,.85f));
                 Text("PotionLabel",content,744,191,262,50,"ポーション",23,ColorOf("#D6CDE6"),"battle.potions");
                 for (int i=0;i<3;i++)
@@ -225,6 +228,27 @@ namespace Dungeon.Editor.BattleUi
                 EditorUtility.SetDirty(settings.DefaultGroup);
             }
             finally { EditorSceneManager.ClosePreviewScene(scene); }
+        }
+
+        private static void BuildMapReturn()
+        {
+            string path = Ui + "MapPage.prefab";
+            var root = PrefabUtility.LoadPrefabContents(path);
+            try
+            {
+                var old = root.transform.Find("ReturnToBattleButton");
+                if (old != null) Object.DestroyImmediate(old.gameObject);
+                var button = Button("ReturnToBattleButton", root.transform,
+                    "Button_Border_Round_127_Bg_Single_Sky", 0, 0, 360, 100, "戦闘に戻る", "battle.menu.resume", 32);
+                var rect = (RectTransform)button.transform;
+                rect.anchorMin = rect.anchorMax = new Vector2(.5f,0);
+                rect.pivot = new Vector2(.5f,0);
+                rect.anchoredPosition = new Vector2(0,80);
+                Set(root.GetComponent<MapPage>(), "_returnButton", button);
+                button.gameObject.SetActive(false);
+                PrefabUtility.SaveAsPrefabAsset(root,path);
+            }
+            finally { PrefabUtility.UnloadPrefabContents(root); }
         }
 
         private static void IntegrateScene(BattlePresentationCatalog catalog)
@@ -275,6 +299,8 @@ namespace Dungeon.Editor.BattleUi
                 Set(host,"_diagnosticHud",diagnostic.gameObject);Set(host,"_hostChromeRoot",chrome);Set(host,"_presentationCatalog",catalog);
                 ConfigureInventory(host,panelRect,"_ownedRelicRoot","_ownedRelicTemplate",80,218,490,82,82,38);
                 ConfigureInventory(host,panelRect,"_ownedPotionRoot","_ownedPotionTemplate",744,242,262,74,74,20);
+                ((Transform)hs.FindProperty("_ownedRelicRoot").objectReferenceValue).SetAsLastSibling();
+                ((Transform)hs.FindProperty("_ownedPotionRoot").objectReferenceValue).SetAsLastSibling();
                 PlaceExisting(hs,"_ownedRelicHintRoot",chromeContent,50,330,650,175);
                 PlaceExisting(hs,"_ownedPotionHintRoot",chromeContent,440,330,590,175);
                 PlaceExisting(hs,"_ownedPotionUseButton",chromeContent,790,510,210,78);
@@ -289,6 +315,7 @@ namespace Dungeon.Editor.BattleUi
                 Set(view,"_handCardRoot",content.Find("Hand"));Set(view,"_handCardTemplate",content.Find("Hand/HandCardTemplate").GetComponent<CardIconView>());
                 Set(view,"_endTurnButton",content.Find("EndTurnButton").GetComponent<Button>());
                 Set(view,"_mapButton",content.Find("MapButton").GetComponent<Button>());
+                Set(view,"_menuButton",content.Find("MenuButton").GetComponent<Button>());
                 foreach(var binding in new[]{new[]{"_playerPortrait","PlayerPortrait"},new[]{"_playerHpFill","PlayerHp/Fill"}})
                     Set(view,binding[0],content.Find(binding[1]).GetComponent<Image>());
                 foreach(var binding in new[]{new[]{"_playerHpValue","PlayerHp/Value"},new[]{"_playerBlockValue","PlayerBlockValue"},new[]{"_playerEnergyValue","EnergyValue"},new[]{"_energyCapacityValue","EnergyCapacity"},new[]{"_floorValue","FloorValue"},new[]{"_floorTotalValue","FloorTotal"},new[]{"_goldValue","GoldValue"},new[]{"_nativePlayerStatuses","PlayerStatuses"},new[]{"_drawPileCountText","DrawPilePanel/Count"},new[]{"_discardPileCountText","DiscardPilePanel/Count"},new[]{"_exhaustPileCountText","ExhaustPilePanel/Count"}})
@@ -305,9 +332,20 @@ namespace Dungeon.Editor.BattleUi
             var so=new SerializedObject(host);var root=(Transform)so.FindProperty(rootField).objectReferenceValue;
             root.SetParent(parent,false);Box((RectTransform)root,x,y,width,height);
             foreach(var layout in root.GetComponents<LayoutGroup>())Object.DestroyImmediate(layout);
-            var row=root.gameObject.AddComponent<HorizontalLayoutGroup>();row.spacing=spacing;row.childControlWidth=false;row.childControlHeight=false;row.childForceExpandWidth=false;row.childForceExpandHeight=false;
             foreach(var child in root.Cast<Transform>().ToArray())Object.DestroyImmediate(child.gameObject);
-            var template=Node("OwnedIconTemplate",root,0,0,size,size);
+            Transform itemParent = root;
+            if(rootField == "_ownedRelicRoot")
+            {
+                var scrollHit=root.GetComponent<Image>()??root.gameObject.AddComponent<Image>();scrollHit.color=Color.clear;scrollHit.raycastTarget=true;
+                var mask=root.GetComponent<RectMask2D>()??root.gameObject.AddComponent<RectMask2D>();
+                var content=Node("RelicContent",root,0,0,width,height);
+                var scroll=root.GetComponent<ScrollRect>()??root.gameObject.AddComponent<ScrollRect>();
+                scroll.content=content;scroll.viewport=(RectTransform)root;scroll.horizontal=true;scroll.vertical=false;
+                scroll.movementType=ScrollRect.MovementType.Clamped;scroll.scrollSensitivity=40;
+                Set(host,"_ownedRelicContent",content);itemParent=content;
+            }
+            var row=itemParent.gameObject.AddComponent<HorizontalLayoutGroup>();row.spacing=spacing;row.childControlWidth=false;row.childControlHeight=false;row.childForceExpandWidth=false;row.childForceExpandHeight=false;
+            var template=Node("OwnedIconTemplate",itemParent,0,0,size,size);
             var hit=template.gameObject.AddComponent<Image>();hit.color=Color.clear;
             var button=template.gameObject.AddComponent<Button>();button.targetGraphic=hit;
             var icon=template.gameObject.AddComponent<MultiIconView>();

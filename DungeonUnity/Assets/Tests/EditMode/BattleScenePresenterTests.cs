@@ -1042,6 +1042,7 @@ namespace Dungeon.Tests.EditMode
 
         private sealed class FakeBattlePageView : IBattlePageView
         {
+            public void WireHeaderButtons(Action onMap, Action onMenu) { }
             public void WireCardInteractions(Action<int> onInspected, Func<int, int, bool> onPlay, Action onCanceled) { }
             public void SetCombatSnapshot(BattleCombatSnapshot snapshot) { }
             public void SetRunHeader(int currentFloor, int totalFloors, int gold) { }
@@ -1113,6 +1114,8 @@ namespace Dungeon.Tests.EditMode
 
         private sealed class FakeBattleSceneUiCoordinator : IBattleSceneUiCoordinator
         {
+            public UniTask ShowBattleMapAsync(BattleMapSnapshot snapshot, CancellationToken ct) => UniTask.CompletedTask;
+            public UniTask<bool> ShowBattleMenuAsync(CancellationToken ct) => UniTask.FromResult(false);
             public int InitializeCallCount { get; private set; }
             public int ShowMapCallCount { get; private set; }
             public int ShowBattleCallCount { get; private set; }

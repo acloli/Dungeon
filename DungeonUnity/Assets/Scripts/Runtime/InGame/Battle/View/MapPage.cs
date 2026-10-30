@@ -15,6 +15,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
     /// </summary>
     public sealed class MapPage : UIPageBase, IMapPageView
     {
+        [SerializeField] private Button _returnButton;
         [SerializeField] private Transform _nodeRoot;
         [SerializeField] private BattleOptionButtonView _battleNodeButtonTemplate;
         [SerializeField] private BattleOptionButtonView _eliteNodeButtonTemplate;
@@ -47,6 +48,12 @@ namespace Dungeon.Runtime.InGame.Battle.View
         public void Apply(BattleMapPageParam param)
         {
             _param = param;
+            if (_returnButton != null)
+            {
+                _returnButton.onClick.RemoveAllListeners();
+                _returnButton.gameObject.SetActive(param?.OnReturn != null);
+                if (param?.OnReturn != null) _returnButton.onClick.AddListener(() => param.OnReturn());
+            }
             if (_param == null)
             {
                 ClearDynamicButtons();
@@ -62,6 +69,8 @@ namespace Dungeon.Runtime.InGame.Battle.View
                 _param.Snapshot.CurrentNodeIndex,
                 _param.Snapshot.MapRouteNodeIndices,
                 _param.OnMapNodeClicked);
+            if (_param.OnReturn != null)
+                foreach (var button in _buttons) button.GetComponent<Button>().interactable = false;
             SetMapStateText(_param.Snapshot.MapMessage);
         }
 

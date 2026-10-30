@@ -6,6 +6,7 @@ using Dungeon.Runtime.SceneFlow;
 using Dungeon.Runtime.InGame.Battle.View;
 using TFramework.Debug;
 using TFramework.Scene;
+using TFramework.Localization;
 using UnityEngine;
 using VContainer;
 
@@ -24,11 +25,13 @@ namespace Dungeon.Runtime.InGame.Battle
         [SerializeField] private BattleSceneView _view;
 
         private BattleScenePresenter _presenter;
+        private ILocalizationService _localization;
 
         [Inject]
-        private void Construct(BattleScenePresenter presenter)
+        private void Construct(BattleScenePresenter presenter, ILocalizationService localization)
         {
             _presenter = presenter;
+            _localization = localization;
         }
 
         /// <summary>
@@ -48,6 +51,7 @@ namespace Dungeon.Runtime.InGame.Battle
                 return;
             }
 
+            _view.InitializeLocalization(_localization);
             await _presenter.InitializeAsync(_view, runProfileId, OnResultBackClicked, ct, OnSaveQuitClicked,
                 (bridgeData as BattleRunBridgeData)?.StartMode ?? BattleRunStartMode.Automatic);
         }

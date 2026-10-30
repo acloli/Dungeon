@@ -5,6 +5,9 @@ using Cysharp.Threading.Tasks;
 using Dungeon.Runtime.InGame.Battle.Model;
 using Dungeon.Runtime.InGame.Battle.View;
 using TFramework.UI;
+using TFramework.Localization;
+using Dungeon.Runtime.Common.UI.Binding;
+using Dungeon.Runtime.Common.UI.Dialog;
 
 namespace Dungeon.Runtime.InGame.Battle
 {
@@ -14,11 +17,13 @@ namespace Dungeon.Runtime.InGame.Battle
     public sealed class BattleSceneUiCoordinator : IBattleSceneUiCoordinator
     {
         private readonly IUIService _uiService;
+        private readonly ILocalizationService _localization;
         private IBattleSceneHostView _hostView;
 
-        public BattleSceneUiCoordinator(IUIService uiService)
+        public BattleSceneUiCoordinator(IUIService uiService, ILocalizationService localization = null)
         {
             _uiService = uiService;
+            _localization = localization;
         }
 
         /// <summary>
@@ -52,6 +57,60 @@ namespace Dungeon.Runtime.InGame.Battle
             }
 
             await _uiService.ShowPageAsync<MapPage>(param, ct);
+        }
+
+        /// <summary>
+        /// 戦闘状態を変更せず現在のマップを閲覧する
+        /// </summary>
+        public async UniTask ShowBattleMapAsync(BattleMapSnapshot snapshot, CancellationToken ct)
+        {
+            var returned = new UniTaskCompletionSource();
+            _hostView.SetHostChromeInteractable(false);
+            _hostView.SetBattleVisible(false);
+            try
+            {
+                await _uiService.ShowPageAsync<MapPage>(new BattleMapPageParam(snapshot, null,
+                    () => returned.TrySetResult()), ct);
+                await returned.Task.AttachExternalCancellation(ct);
+            }
+            finally
+            {
+                if (!ct.IsCancellationRequested)
+                {
+                    await _uiService.ClearStackAsync(ct);
+                    _hostView.SetBattleVisible(true);
+                    _hostView.SetHostChromeInteractable(true);
+                }
+            }
+        }
+
+        /// <summary>
+        /// 最終チェックポイントへ戻ることを説明して中断を確認する
+        /// </summary>
+        public async UniTask<bool> ShowBattleMenuAsync(CancellationToken ct)
+        {
+            bool confirmed = false;
+            _hostView.SetHostChromeInteractable(false);
+            using var binding = new ScreenBinding<CommonConfirmDialog>(dialog =>
+            {
+                dialog.ApplyText(_localization?.Get("battle.menu.checkpoint_warning")?.Replace("\\n", "\n") ??
+                    "冒険を中断しますか？\n戦闘中の進行は保存されません\n最後のチェックポイントから再開します",
+                    _localization?.Get("battle.menu.resume") ?? "戦闘に戻る",
+                    _localization?.Get("battle.menu.quit") ?? "中断してホームへ");
+                var controls = new ScreenInputBindings();
+                controls.Add(dialog.CancelButton, dialog.Close);
+                controls.Add(dialog.ConfirmButton, () => { confirmed = true; dialog.Close(); });
+                return controls;
+            });
+            try
+            {
+                await _uiService.ShowDialogAsync<CommonConfirmDialog>(new UIDialogOpenParam(binding, false), ct);
+                return confirmed;
+            }
+            finally
+            {
+                if (!ct.IsCancellationRequested) _hostView.SetHostChromeInteractable(true);
+            }
         }
 
         /// <summary>

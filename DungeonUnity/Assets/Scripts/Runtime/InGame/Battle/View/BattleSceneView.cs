@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Dungeon.Runtime.Common.UI.MultiIcon;
+using TFramework.Localization;
 using TFramework.UI;
 using UnityEngine;
 using UnityEngine.UI;
@@ -36,6 +37,17 @@ namespace Dungeon.Runtime.InGame.Battle.View
         [SerializeField] private Transform _hostChromeRoot;
         [SerializeField] private BattlePresentationCatalog _presentationCatalog;
 
+        [SerializeField] private RectTransform _ownedRelicContent;
+        private bool _localizationInitialized;
+
+        public void InitializeLocalization(ILocalizationService localization)
+        {
+            if (_localizationInitialized || localization == null) return;
+            _localizationInitialized = true;
+            foreach (var text in GetComponentsInChildren<TFTextUGUI>(true))
+                if (!string.IsNullOrEmpty(text.LocalizationKey)) text.Construct(localization);
+        }
+
         private readonly List<MultiIconView> _ownedRelicViews = new List<MultiIconView>();
         private readonly List<MultiIconView> _ownedPotionViews = new List<MultiIconView>();
 
@@ -57,6 +69,9 @@ namespace Dungeon.Runtime.InGame.Battle.View
             _ownedRelicRoot.gameObject.SetActive(true);
             _ownedRelicTemplate.gameObject.SetActive(false);
 
+            Transform relicParent = _ownedRelicContent != null ? _ownedRelicContent : _ownedRelicRoot;
+            if (_ownedRelicContent != null)
+                _ownedRelicContent.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, Mathf.Max(490, relics.Count * 120 - 38));
             for (int i = 0; i < relics.Count; i++)
             {
                 int relicIndex = i;
@@ -66,7 +81,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
                     continue;
                 }
 
-                MultiIconView relicView = Instantiate(_ownedRelicTemplate, _ownedRelicRoot);
+                MultiIconView relicView = Instantiate(_ownedRelicTemplate, relicParent);
                 relicView.gameObject.SetActive(true);
                 relicView.Bind(relic, () => onClicked?.Invoke(relicIndex));
                 relicView.SetCompactLayout(true);
@@ -164,6 +179,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
                 }
 
                 relicView.Clear();
+                relicView.gameObject.SetActive(false);
                 Destroy(relicView.gameObject);
             }
 
@@ -186,6 +202,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
                 }
 
                 potionView.Clear();
+                potionView.gameObject.SetActive(false);
                 Destroy(potionView.gameObject);
             }
 

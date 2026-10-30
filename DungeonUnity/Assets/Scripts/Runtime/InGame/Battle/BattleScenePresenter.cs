@@ -28,6 +28,7 @@ namespace Dungeon.Runtime.InGame.Battle
         private BattleSceneSnapshot _lastSnapshot;
         private Action _onResultBackClicked;
         private Action _onSaveQuitClicked;
+        private int _battleOverlayRequest;
         private bool _isRendering;
         private bool _renderRequested;
 
@@ -55,7 +56,7 @@ namespace Dungeon.Runtime.InGame.Battle
             _onResultBackClicked = onResultBackClicked;
             _onSaveQuitClicked = onSaveQuitClicked;
 
-            _battlePagePresenter.Initialize(_view.BattlePageView, OnHandCardClicked, OnEnemyTargetClicked, OnEndTurnClicked, OnDrawPileClicked, OnDiscardPileClicked, OnExhaustPileClicked, OnHandCardInspected, OnHandCardPlayRequested, OnHandCardSelectionCanceled);
+            _battlePagePresenter.Initialize(_view.BattlePageView, OnHandCardClicked, OnEnemyTargetClicked, OnEndTurnClicked, OnDrawPileClicked, OnDiscardPileClicked, OnExhaustPileClicked, OnHandCardInspected, OnHandCardPlayRequested, OnHandCardSelectionCanceled, OnBattleMapClicked, OnBattleMenuClicked);
             _view.WireSaveQuitButton(OnSaveQuitClicked);
             _view.WireHostBackgroundClick(OnHostBackgroundClicked);
             await _uiCoordinator.InitializeAsync(view, ct);
@@ -247,6 +248,17 @@ namespace Dungeon.Runtime.InGame.Battle
             RequestRender();
         }
 
+        public void OnBattleMapClicked() => RequestBattleOverlay(1);
+        public void OnBattleMenuClicked() => RequestBattleOverlay(2);
+
+        private void RequestBattleOverlay(int overlay)
+        {
+            if (_lastSnapshot?.CurrentPage != BattleScenePage.Battle || _battleOverlayRequest != 0) return;
+            _flowService.CancelHandCardSelection();
+            _battleOverlayRequest = overlay;
+            RequestRender();
+        }
+
         /// <summary>
         /// 中断ボタン通知
         /// </summary>
@@ -328,6 +340,18 @@ namespace Dungeon.Runtime.InGame.Battle
                     _view.SetSaveQuitVisible(false);
                     await _uiCoordinator.ShowBattleAsync(ct);
                     _battlePagePresenter.Render(snapshot.Combat, snapshot.Map);
+                    if (_battleOverlayRequest != 0)
+                    {
+                        int overlay = _battleOverlayRequest;
+                        try
+                        {
+                            if (overlay == 1) await _uiCoordinator.ShowBattleMapAsync(snapshot.Map, ct);
+                            else if (await _uiCoordinator.ShowBattleMenuAsync(ct)) _onSaveQuitClicked?.Invoke();
+                        }
+                        finally { _battleOverlayRequest = 0; }
+                        _renderRequested = true;
+                        break;
+                    }
 
                     if (snapshot.PileInspect.IsOpen)
                     {

@@ -133,6 +133,111 @@ namespace Dungeon.Tests.PlayMode
             Assert.That(after.PlayerBlock, Is.GreaterThan(before.PlayerBlock));
         }
 
+        [UnityTest]
+        public IEnumerator BattleMapPreview_DisablesTravelAndReturnsWithoutChangingCombat()
+        {
+            yield return OpenBattle();
+            var view = UnityEngine.Object.FindFirstObjectByType<BattlePageView>();
+            var before = _harness.QueryService.CreateSnapshot().Combat;
+            view.PresentationRoot.Find("MapButton").GetComponent<Button>().onClick.Invoke();
+            MapPage map = null;
+            for (int frame = 0; frame < 300; frame++)
+            {
+                map = UnityEngine.Object.FindObjectsByType<MapPage>(FindObjectsSortMode.None)
+                    .FirstOrDefault(page => page.gameObject.activeInHierarchy && page.CanvasGroup.interactable);
+                if (map != null) break;
+                yield return null;
+            }
+            Assert.That(map, Is.Not.Null);
+            Assert.That(map.GetComponentsInChildren<BattleOptionButtonView>()
+                .All(node => !node.GetComponent<Button>().interactable), Is.True);
+            var back = map.transform.Find("ReturnToBattleButton").GetComponent<Button>();
+            Assert.That(back.gameObject.activeInHierarchy, Is.True);
+            back.onClick.Invoke();
+            for (int frame = 0; frame < 300 && !view.PresentationRoot.gameObject.activeInHierarchy; frame++) yield return null;
+            Assert.That(view.PresentationRoot.gameObject.activeInHierarchy, Is.True);
+            var after = _harness.QueryService.CreateSnapshot();
+            Assert.That(after.CurrentPage, Is.EqualTo(BattleScenePage.Battle));
+            Assert.That(after.Combat.PlayerHp, Is.EqualTo(before.PlayerHp));
+            Assert.That(after.Combat.PlayerEnergy, Is.EqualTo(before.PlayerEnergy));
+            Assert.That(after.Combat.HandCount, Is.EqualTo(before.HandCount));
+        }
+
+        [UnityTest]
+        public IEnumerator BattleMenu_CancelPreservesBattleAndExposesCheckpointWarning()
+        {
+            yield return OpenBattle();
+            var view = UnityEngine.Object.FindFirstObjectByType<BattlePageView>();
+            int energy = _harness.QueryService.CreateSnapshot().Combat.PlayerEnergy;
+            view.PresentationRoot.Find("MenuButton").GetComponent<Button>().onClick.Invoke();
+            Dungeon.Runtime.Common.UI.Dialog.CommonConfirmDialog dialog = null;
+            for (int frame = 0; frame < 300; frame++)
+            {
+                dialog = UnityEngine.Object.FindFirstObjectByType<Dungeon.Runtime.Common.UI.Dialog.CommonConfirmDialog>();
+                if (dialog != null && dialog.CanvasGroup.interactable) break;
+                yield return null;
+            }
+            Assert.That(dialog, Is.Not.Null);
+            Assert.That(dialog.BodyText.text, Does.Not.Contain("battle.menu."));
+            Assert.That(dialog.BodyText.text.Length, Is.GreaterThan(20));
+            yield return Capture("native-menu.png");
+            dialog.CancelButton.onClick.Invoke();
+            yield return new WaitForSecondsRealtime(.4f);
+            Assert.That(_harness.QueryService.CreateSnapshot().CurrentPage, Is.EqualTo(BattleScenePage.Battle));
+            Assert.That(_harness.QueryService.CreateSnapshot().Combat.PlayerEnergy, Is.EqualTo(energy));
+        }
+
+        [UnityTest]
+        public IEnumerator NativeFormations_SupportIdenticalEnemiesAndBossWithThreeMinions()
+        {
+            yield return OpenBattle();
+            var view = UnityEngine.Object.FindFirstObjectByType<BattlePageView>();
+            var sample = _harness.QueryService.CreateSnapshot().Combat.Enemies[0];
+            for (int count = 1; count <= 4; count++)
+            {
+                var models = Enumerable.Range(0,count).Select(index => new BattleEnemyViewModel(index,
+                    sample.DisplayName, sample.Hp, sample.Block, false, sample.Intent, sample.Statuses, sample.Buffs,
+                    sample.MaxHp, false, sample.ArtworkKey)).ToArray();
+                view.BuildEnemyButtons(models, 0, null);
+                yield return null;
+                foreach (var actor in view.EnemyActors)
+                {
+                    var art = actor.Rect.Find("EnemyArt") as RectTransform;
+                    Assert.That(art.rect.size, Is.EqualTo(new Vector2(154,200)));
+                }
+                if (count >= 3) yield return Capture("native-formation-" + count + ".png");
+            }
+            var bossParty = Enumerable.Range(0,4).Select(index => new BattleEnemyViewModel(index,
+                sample.DisplayName, sample.Hp, sample.Block, false, sample.Intent, sample.Statuses, sample.Buffs,
+                sample.MaxHp, index == 0, sample.ArtworkKey)).ToArray();
+            view.BuildEnemyButtons(bossParty,0,null);
+            yield return Capture("native-formation-boss.png");
+            Assert.That(((RectTransform)view.EnemyActors[0].Rect.Find("EnemyArt")).rect.height, Is.EqualTo(270));
+            Assert.That(((RectTransform)view.EnemyActors[1].Rect.Find("EnemyArt")).rect.height, Is.EqualTo(200));
+        }
+
+        [UnityTest]
+        public IEnumerator RelicStrip_ClipsAndScrollsOverflowWithoutCoveringPotions()
+        {
+            yield return OpenBattle();
+            var host = UnityEngine.Object.FindFirstObjectByType<BattleSceneView>();
+            var relics = Enumerable.Range(0,8).Select(index => new Dungeon.Runtime.Common.UI.MultiIcon.MultiIconViewModel(
+                Dungeon.Runtime.Common.UI.MultiIcon.MultiIconKind.Relic, "Relic " + index, "Test",
+                "relic_art_cracked_crystal_core", Game.MasterData.Generated.CardRarity.Common)).ToArray();
+            host.BuildOwnedRelics(relics, null);
+            yield return null;
+            var scroll = GameObject.Find("RelicStrip").GetComponent<ScrollRect>();
+            Assert.That(scroll, Is.Not.Null);
+            Assert.That(scroll.GetComponent<RectMask2D>(), Is.Not.Null);
+            Assert.That(scroll.content.rect.width, Is.GreaterThan(scroll.viewport.rect.width));
+            Assert.That(scroll.content.GetComponentsInChildren<UnityEngine.UI.Image>()
+                .Any(image => image.sprite != null), Is.True);
+            yield return Capture("native-relic-overflow.png");
+            scroll.horizontalNormalizedPosition = 1;
+            yield return null;
+            Assert.That(scroll.content.anchoredPosition.x, Is.LessThan(0));
+        }
+
         private static BattleHandCard FindCard(BattlePageView view, bool enemyTarget)
         {
             return view.PresentationRoot.GetComponentsInChildren<BattleHandCard>()

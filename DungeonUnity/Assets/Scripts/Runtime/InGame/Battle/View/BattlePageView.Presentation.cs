@@ -25,11 +25,26 @@ namespace Dungeon.Runtime.InGame.Battle.View
         [SerializeField] private TFTextUGUI _goldValue;
         [SerializeField] private TFTextUGUI _nativePlayerStatuses;
         [SerializeField] private Button _mapButton;
+        [SerializeField] private Button _menuButton;
         private readonly List<BattleEnemyActor> _enemyActors = new List<BattleEnemyActor>();
         private BattleCombatSnapshot _combatSnapshot;
 
         public RectTransform PresentationRoot => _presentationRoot;
         public IReadOnlyList<BattleEnemyActor> EnemyActors => _enemyActors;
+
+        public void WireHeaderButtons(Action onMap, Action onMenu)
+        {
+            if (_mapButton != null)
+            {
+                _mapButton.onClick.RemoveAllListeners();
+                if (onMap != null) _mapButton.onClick.AddListener(() => { CancelCardPresentation(false); onMap(); });
+            }
+            if (_menuButton != null)
+            {
+                _menuButton.onClick.RemoveAllListeners();
+                if (onMenu != null) _menuButton.onClick.AddListener(() => { CancelCardPresentation(false); onMenu(); });
+            }
+        }
 
         public void SetRunHeader(int currentFloor, int totalFloors, int gold)
         {
