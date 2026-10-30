@@ -22,9 +22,17 @@ namespace Dungeon.Runtime.InGame.Battle.View
 
         public static Vector2 HandPosition(int count, int index)
         {
-            if (count <= 1) return new Vector2(540, 1565);
-            float t = index / (float)(count - 1);
-            return new Vector2(Mathf.Lerp(166, 915, t), 1565 + Mathf.Abs(t - .5f) * 50);
+            float offset = HandOffset(count, index);
+            return new Vector2(540 + offset, 1565 + 27 * Mathf.Pow(offset / 360f, 2));
+        }
+
+        public static float HandAngle(int count, int index) => -5 * HandOffset(count, index) / 360f;
+
+        private static float HandOffset(int count, int index)
+        {
+            if (count <= 1) return 0;
+            float spacing = Mathf.Min(180, 748f / (count - 1));
+            return (index - (count - 1) * .5f) * spacing;
         }
     }
 }

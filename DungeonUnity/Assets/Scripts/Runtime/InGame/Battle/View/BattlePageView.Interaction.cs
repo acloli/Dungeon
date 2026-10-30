@@ -184,8 +184,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
                 if (card == null) continue;
                 Vector2 position = BattleUiLayout.HandPosition(_handCards.Count, i);
                 float scale = .65f;
-                float t = _handCards.Count <= 1 ? .5f : i / (float)(_handCards.Count - 1);
-                float angle = Mathf.Lerp(5, -5, t);
+                float angle = BattleUiLayout.HandAngle(_handCards.Count, i);
                 float alpha = 1;
                 if (selected >= 0 && selected < _handCards.Count)
                 {

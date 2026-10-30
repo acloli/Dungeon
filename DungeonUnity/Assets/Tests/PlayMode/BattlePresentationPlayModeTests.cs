@@ -292,6 +292,29 @@ namespace Dungeon.Tests.PlayMode
             Assert.That(_harness.QueryService.CreateSnapshot().Combat.PlayerEnergy, Is.EqualTo(energy));
         }
 
+        [UnityTest]
+        public IEnumerator FewerCards_ReflowIntoCompactCenteredFan()
+        {
+            yield return OpenBattle();
+            var view = UnityEngine.Object.FindFirstObjectByType<BattlePageView>();
+            var sample = _harness.QueryService.CreateSnapshot().Combat.HandCards;
+            for (int count = 4; count >= 1; count--)
+            {
+                view.BuildHandCards(sample.Take(count).ToArray(),null);
+                yield return new WaitForSecondsRealtime(.35f);
+                var cards = view.PresentationRoot.GetComponentsInChildren<BattleHandCard>()
+                    .OrderBy(card => card.HandIndex).ToArray();
+                Assert.That(cards.Length, Is.EqualTo(count));
+                Assert.That((cards.First().Rect.anchoredPosition.x + cards.Last().Rect.anchoredPosition.x)/2,
+                    Is.EqualTo(540).Within(2));
+                Assert.That(cards.Last().Rect.anchoredPosition.x-cards.First().Rect.anchoredPosition.x,
+                    Is.LessThan(600));
+                for (int i = 0; i < count; i++)
+                    Assert.That(cards[i].Rect.anchoredPosition.x, Is.EqualTo(BattleUiLayout.HandPosition(count,i).x).Within(2));
+                yield return Capture("native-hand-" + count + ".png");
+            }
+        }
+
         private static BattleHandCard FindCard(BattlePageView view, bool enemyTarget)
         {
             return view.PresentationRoot.GetComponentsInChildren<BattleHandCard>()

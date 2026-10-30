@@ -28,6 +28,31 @@ namespace Dungeon.Tests.EditMode
             }
         }
 
+        [TestCase(1)]
+        [TestCase(2)]
+        [TestCase(3)]
+        [TestCase(4)]
+        [TestCase(5)]
+        [TestCase(10)]
+        public void HandFan_IsCenteredSymmetricAndKeepsCardsInsideViewport(int count)
+        {
+            var first = BattleUiLayout.HandPosition(count,0);
+            var last = BattleUiLayout.HandPosition(count,count-1);
+            Assert.That((first.x + last.x) / 2, Is.EqualTo(540).Within(.01f));
+            for (int index = 0; index < count; index++)
+            {
+                var point = BattleUiLayout.HandPosition(count,index);
+                var opposite = BattleUiLayout.HandPosition(count,count-index-1);
+                Assert.That(point.y, Is.EqualTo(opposite.y).Within(.01f));
+                Assert.That(BattleUiLayout.HandAngle(count,index),
+                    Is.EqualTo(-BattleUiLayout.HandAngle(count,count-index-1)).Within(.01f));
+                Assert.That(point.x, Is.InRange(150,930));
+                if (index > 0)
+                    Assert.That(point.x-BattleUiLayout.HandPosition(count,index-1).x, Is.InRange(0.01f,180.01f));
+            }
+            if (count < 5) Assert.That(last.x-first.x, Is.LessThan(600));
+        }
+
         [Test]
         public void RolledEnemyMaxHp_RemainsStableAfterDamage()
         {
