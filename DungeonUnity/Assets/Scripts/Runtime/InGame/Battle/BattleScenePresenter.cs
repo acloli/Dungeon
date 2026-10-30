@@ -318,7 +318,7 @@ namespace Dungeon.Runtime.InGame.Battle
                 case BattleScenePage.Battle:
                     _view.SetSaveQuitVisible(false);
                     await _uiCoordinator.ShowBattleAsync(ct);
-                    _battlePagePresenter.Render(snapshot.Combat);
+                    _battlePagePresenter.Render(snapshot.Combat, snapshot.Map);
 
                     if (snapshot.PileInspect.IsOpen)
                     {

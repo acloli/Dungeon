@@ -117,7 +117,10 @@ namespace Dungeon.Runtime.InGame.Battle.Model
             bool isDefeated,
             BattleIntentViewModel intent,
             IReadOnlyList<BattleStatusViewModel> statuses,
-            IReadOnlyList<BattleStatusViewModel> buffs)
+            IReadOnlyList<BattleStatusViewModel> buffs,
+            int maxHp = 0,
+            bool isBoss = false,
+            string artworkKey = null)
         {
             SlotIndex = slotIndex;
             DisplayName = displayName;
@@ -127,6 +130,9 @@ namespace Dungeon.Runtime.InGame.Battle.Model
             Intent = intent;
             Statuses = statuses ?? Array.Empty<BattleStatusViewModel>();
             Buffs = buffs ?? Array.Empty<BattleStatusViewModel>();
+            MaxHp = Math.Max(1, Math.Max(hp, maxHp));
+            IsBoss = isBoss;
+            ArtworkKey = artworkKey ?? string.Empty;
         }
 
         public int SlotIndex { get; }
@@ -137,6 +143,9 @@ namespace Dungeon.Runtime.InGame.Battle.Model
         public BattleIntentViewModel Intent { get; }
         public IReadOnlyList<BattleStatusViewModel> Statuses { get; }
         public IReadOnlyList<BattleStatusViewModel> Buffs { get; }
+        public int MaxHp { get; }
+        public bool IsBoss { get; }
+        public string ArtworkKey { get; }
     }
 
     /// <summary>

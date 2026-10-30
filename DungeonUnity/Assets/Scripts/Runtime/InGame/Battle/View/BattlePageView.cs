@@ -11,7 +11,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
     /// <summary>
     /// 戦闘画面Viewクラス
     /// </summary>
-    public sealed class BattlePageView : MonoBehaviour, IBattlePageView
+    public sealed partial class BattlePageView : MonoBehaviour, IBattlePageView
     {
         [SerializeField] private TFTextUGUI _playerStatText;
         [SerializeField] private TFTextUGUI _enemyStatText;
@@ -113,6 +113,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
         /// </summary>
         public void BuildEnemyButtons(IReadOnlyList<BattleEnemyViewModel> enemies, int selectedEnemyIndex, Action<int> onClicked)
         {
+            if (BuildNativeEnemies(enemies, onClicked)) return;
             ClearEnemyButtons();
             if (_enemyTargetButton == null || enemies == null)
             {
@@ -224,6 +225,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
                 cardView.Bind(handCard.Icon, () => onClicked?.Invoke(handIndex));
                 _handCards.Add(cardView);
             }
+            LayoutNativeHand(handCards);
         }
 
         /// <summary>
@@ -233,6 +235,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
         {
             ClearCards(_handCards);
             ClearEnemyButtons();
+            ClearNativeEnemies();
         }
 
         /// <summary>

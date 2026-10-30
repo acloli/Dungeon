@@ -32,6 +32,9 @@ namespace Dungeon.Runtime.InGame.Battle.View
         [SerializeField] private CanvasGroup _ownedPotionUseCanvasGroup;
         [SerializeField] private Button _hostBackgroundButton;
         [SerializeField] private Button _saveQuitButton;
+        [SerializeField] private GameObject _diagnosticHud;
+        [SerializeField] private Transform _hostChromeRoot;
+        [SerializeField] private BattlePresentationCatalog _presentationCatalog;
 
         private readonly List<MultiIconView> _ownedRelicViews = new List<MultiIconView>();
         private readonly List<MultiIconView> _ownedPotionViews = new List<MultiIconView>();
@@ -67,6 +70,8 @@ namespace Dungeon.Runtime.InGame.Battle.View
                 relicView.gameObject.SetActive(true);
                 relicView.Bind(relic, () => onClicked?.Invoke(relicIndex));
                 relicView.SetCompactLayout(true);
+                if (_presentationCatalog != null)
+                    relicView.SetArtSprite(_presentationCatalog.FindArtwork(relic.ImageId));
                 _ownedRelicViews.Add(relicView);
             }
         }
@@ -98,6 +103,8 @@ namespace Dungeon.Runtime.InGame.Battle.View
                 potionView.gameObject.SetActive(true);
                 potionView.Bind(potion, () => onClicked?.Invoke(potionIndex));
                 potionView.SetCompactLayout(true);
+                if (_presentationCatalog != null)
+                    potionView.SetArtSprite(_presentationCatalog.FindArtwork(potion.ImageId));
                 _ownedPotionViews.Add(potionView);
             }
         }
@@ -248,7 +255,14 @@ namespace Dungeon.Runtime.InGame.Battle.View
                         continue;
                     }
 
-                    if ((_ownedRelicRoot != null && child == _ownedRelicRoot) ||
+                    if (_diagnosticHud != null && child.gameObject == _diagnosticHud)
+                    {
+                        child.gameObject.SetActive(false);
+                        continue;
+                    }
+
+                    if ((_hostChromeRoot != null && child == _hostChromeRoot) ||
+                        (_ownedRelicRoot != null && child == _ownedRelicRoot) ||
                         (_ownedRelicHintRoot != null && child.gameObject == _ownedRelicHintRoot) ||
                         (_ownedPotionRoot != null && child == _ownedPotionRoot) ||
                         (_ownedPotionHintRoot != null && child.gameObject == _ownedPotionHintRoot) ||

@@ -38,13 +38,15 @@ namespace Dungeon.Runtime.InGame.Battle
         /// <summary>
         /// 画面描画処理
         /// </summary>
-        public void Render(BattleCombatSnapshot snapshot)
+        public void Render(BattleCombatSnapshot snapshot, BattleMapSnapshot map = null)
         {
             if (_view == null)
             {
                 return;
             }
 
+            _view.SetCombatSnapshot(snapshot);
+            if (map != null) _view.SetRunHeader(map.CurrentFloor, map.TotalFloors, snapshot.Gold);
             _view.BuildHandCards(snapshot.HandCards, _onHandCardClicked);
             _view.BuildEnemyButtons(snapshot.Enemies, snapshot.SelectedEnemyIndex, _onEnemyTargetClicked);
             _view.SetBattleStateText(

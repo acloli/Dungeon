@@ -1042,6 +1042,8 @@ namespace Dungeon.Tests.EditMode
 
         private sealed class FakeBattlePageView : IBattlePageView
         {
+            public void SetCombatSnapshot(BattleCombatSnapshot snapshot) { }
+            public void SetRunHeader(int currentFloor, int totalFloors, int gold) { }
             public int BuildCallCount { get; private set; }
             public int LastEnemyButtonCount { get; private set; }
             public string LastPlayerText { get; private set; }

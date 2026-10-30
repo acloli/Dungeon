@@ -261,7 +261,10 @@ namespace Dungeon.Runtime.InGame.Battle.Services
                     enemyState.IsDefeated,
                     BuildIntentView(state, enemyState, predictedDamagePerHit),
                     BuildStatusViews(enemyState.Statuses),
-                    BuildBuffViews(enemyState.Buffs)));
+                    BuildBuffViews(enemyState.Buffs),
+                    enemyState.MaxHp,
+                    enemyState.Enemy.EnemyTier == EnemyTier.Boss,
+                    enemyState.Enemy.Key));
             }
 
             return views;

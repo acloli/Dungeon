@@ -463,10 +463,12 @@ namespace Dungeon.Runtime.InGame.Battle.Model
             Enemy = enemy;
             SlotIndex = slotIndex;
             Hp = hp;
+            MaxHp = Math.Max(1, hp);
         }
 
         public RuntimeEnemy Enemy { get; }
         public int SlotIndex { get; }
+        public int MaxHp { get; }
         public int Hp { get; set; }
         public int Block { get; set; }
         public bool IsDefeated { get; set; }
