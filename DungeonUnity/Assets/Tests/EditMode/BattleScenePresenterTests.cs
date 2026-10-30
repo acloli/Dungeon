@@ -1042,6 +1042,7 @@ namespace Dungeon.Tests.EditMode
 
         private sealed class FakeBattlePageView : IBattlePageView
         {
+            public void WireCardInteractions(Action<int> onInspected, Func<int, int, bool> onPlay, Action onCanceled) { }
             public void SetCombatSnapshot(BattleCombatSnapshot snapshot) { }
             public void SetRunHeader(int currentFloor, int totalFloors, int gold) { }
             public int BuildCallCount { get; private set; }

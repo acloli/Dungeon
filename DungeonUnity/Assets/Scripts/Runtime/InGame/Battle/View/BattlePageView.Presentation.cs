@@ -76,7 +76,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
                 int enemyIndex = i;
                 var model = enemies[i];
                 Vector2 feet = BattleUiLayout.EnemyPosition(aliveCount, aliveIndex, model.IsBoss);
-                _enemyActors[i].Bind(model, _presentationCatalog, feet, aliveCount, () => onClicked?.Invoke(enemyIndex));
+                _enemyActors[i].Bind(model, _presentationCatalog, feet, aliveCount, () => ClickNativeEnemy(enemyIndex, onClicked));
                 if (!model.IsDefeated) aliveIndex++;
             }
             return true;
@@ -93,15 +93,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
                     model.Card.CardType == CardType.Skill ? "スキル" : model.Card.CardType == CardType.Power ? "パワー" : "アタック", true);
                 card.SetFrameColor(model.Card.Rarity == CardRarity.Rare ? new Color(.9f,.7f,.3f) :
                     model.Card.Rarity == CardRarity.Uncommon ? new Color(.3f,.63f,.91f) : new Color(.35f,.32f,.5f));
-                var rect = (RectTransform)card.transform;
-                Vector2 position = BattleUiLayout.HandPosition(_handCards.Count, i);
-                rect.anchorMin = rect.anchorMax = new Vector2(0, 1);
-                rect.pivot = new Vector2(.5f, .5f);
-                rect.anchoredPosition = new Vector2(position.x, -position.y);
-                rect.sizeDelta = new Vector2(400, 562);
-                rect.localScale = Vector3.one * .65f;
-                float t = _handCards.Count <= 1 ? .5f : i / (float)(_handCards.Count - 1);
-                rect.localEulerAngles = new Vector3(0, 0, Mathf.Lerp(5, -5, t));
+
             }
         }
 

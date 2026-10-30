@@ -22,7 +22,7 @@ namespace Dungeon.Runtime.InGame.Battle
         /// <summary>
         /// View接続初期化
         /// </summary>
-        public void Initialize(IBattlePageView view, Action<int> onHandCardClicked, Action<int> onEnemyTargetClicked, Action onEndTurnClicked, Action onDrawPileClicked = null, Action onDiscardPileClicked = null, Action onExhaustPileClicked = null)
+        public void Initialize(IBattlePageView view, Action<int> onHandCardClicked, Action<int> onEnemyTargetClicked, Action onEndTurnClicked, Action onDrawPileClicked = null, Action onDiscardPileClicked = null, Action onExhaustPileClicked = null, Action<int> onCardInspected = null, Func<int, int, bool> onCardPlay = null, Action onCardCanceled = null)
         {
             _view = view;
             _onHandCardClicked = onHandCardClicked;
@@ -31,6 +31,7 @@ namespace Dungeon.Runtime.InGame.Battle
             _onDrawPileClicked = onDrawPileClicked;
             _onDiscardPileClicked = onDiscardPileClicked;
             _onExhaustPileClicked = onExhaustPileClicked;
+            _view.WireCardInteractions(onCardInspected, onCardPlay, onCardCanceled);
             _view.WireButtons(_onEndTurnClicked);
             _view.WirePileButtons(_onDrawPileClicked, _onDiscardPileClicked, _onExhaustPileClicked);
         }
@@ -78,6 +79,7 @@ namespace Dungeon.Runtime.InGame.Battle
             {
                 return;
             }
+            _view.WireCardInteractions(null, null, null);
             _view.UnwireButtons();
             _view.UnwirePileButtons();
             _view = null;

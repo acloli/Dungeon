@@ -55,7 +55,7 @@ namespace Dungeon.Runtime.InGame.Battle
             _onResultBackClicked = onResultBackClicked;
             _onSaveQuitClicked = onSaveQuitClicked;
 
-            _battlePagePresenter.Initialize(_view.BattlePageView, OnHandCardClicked, OnEnemyTargetClicked, OnEndTurnClicked, OnDrawPileClicked, OnDiscardPileClicked, OnExhaustPileClicked);
+            _battlePagePresenter.Initialize(_view.BattlePageView, OnHandCardClicked, OnEnemyTargetClicked, OnEndTurnClicked, OnDrawPileClicked, OnDiscardPileClicked, OnExhaustPileClicked, OnHandCardInspected, OnHandCardPlayRequested, OnHandCardSelectionCanceled);
             _view.WireSaveQuitButton(OnSaveQuitClicked);
             _view.WireHostBackgroundClick(OnHostBackgroundClicked);
             await _uiCoordinator.InitializeAsync(view, ct);
@@ -135,6 +135,15 @@ namespace Dungeon.Runtime.InGame.Battle
                 OnHandCardPlayRequested(index, BattleSceneConstants.UnselectedCardIndex);
                 return;
             }
+            _flowService.SelectHandCard(index);
+            RequestRender();
+        }
+
+        /// <summary>
+        /// ドラッグ開始時は使用を伴わず選択だけを更新する
+        /// </summary>
+        public void OnHandCardInspected(int index)
+        {
             _flowService.SelectHandCard(index);
             RequestRender();
         }
@@ -300,7 +309,7 @@ namespace Dungeon.Runtime.InGame.Battle
 
             BattleSceneSnapshot snapshot = _queryService.CreateSnapshot();
             _lastSnapshot = snapshot;
-            _battlePagePresenter.Clear();
+            if (snapshot.CurrentPage != BattleScenePage.Battle) _battlePagePresenter.Clear();
             RenderHostChrome(snapshot);
 
             if (await TryResolvePotionOfferAsync(snapshot, ct))

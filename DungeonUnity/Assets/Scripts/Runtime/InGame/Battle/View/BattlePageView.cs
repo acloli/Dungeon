@@ -50,7 +50,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
             UnwireButtons();
             if (_endTurnButton != null)
             {
-                _endTurnButton.onClick.AddListener(() => onEndTurnClicked?.Invoke());
+                _endTurnButton.onClick.AddListener(() => { CancelCardPresentation(false); onEndTurnClicked?.Invoke(); });
             }
         }
 
@@ -202,6 +202,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
         /// </summary>
         public void BuildHandCards(IReadOnlyList<BattleHandCardViewModel> handCards, Action<int> onClicked)
         {
+            if (BuildNativeHand(handCards, onClicked)) return;
             ClearCards(_handCards);
 
             if (_handCardRoot == null || _handCardTemplate == null || handCards == null)
@@ -233,6 +234,9 @@ namespace Dungeon.Runtime.InGame.Battle.View
         /// </summary>
         public void ClearDynamicButtons()
         {
+            CancelCardPresentation(false);
+            ClearGhost();
+            _handModels.Clear();
             ClearCards(_handCards);
             ClearEnemyButtons();
             ClearNativeEnemies();
