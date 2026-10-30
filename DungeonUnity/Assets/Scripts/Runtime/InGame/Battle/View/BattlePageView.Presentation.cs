@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Dungeon.Runtime.InGame.Battle.Model;
 using Game.MasterData.Generated;
 using TFramework.UI;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -62,6 +63,14 @@ namespace Dungeon.Runtime.InGame.Battle.View
             SetText(_playerEnergyValue, snapshot.PlayerEnergy.ToString());
             SetText(_energyCapacityValue, $"/ {BattleSceneConstants.DefaultPlayerEnergy}");
             SetText(_nativePlayerStatuses, BattleEnemyActor.BuildStatuses(snapshot.PlayerStatuses, snapshot.PlayerBuffs));
+            if (_nativePlayerStatuses != null)
+            {
+                _nativePlayerStatuses.textWrappingMode = TextWrappingModes.Normal;
+                _nativePlayerStatuses.overflowMode = TextOverflowModes.Ellipsis;
+                _nativePlayerStatuses.enableAutoSizing = true;
+                _nativePlayerStatuses.fontSizeMin = 16;
+                _nativePlayerStatuses.fontSizeMax = 20;
+            }
             if (_playerHpFill != null)
                 _playerHpFill.fillAmount = Mathf.Clamp01(snapshot.PlayerHp / (float)Math.Max(1, snapshot.PlayerMaxHp));
             if (_playerPortrait != null && _presentationCatalog != null)

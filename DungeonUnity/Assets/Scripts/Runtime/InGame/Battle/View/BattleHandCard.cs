@@ -8,7 +8,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
     /// <summary>
     /// 手札の入力と表示補間を担当し使用の判定は戦闘サービスへ委譲する
     /// </summary>
-    public sealed class BattleHandCard : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler
+    public sealed class BattleHandCard : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler, ICancelHandler
     {
         [SerializeField] private CardIconView _icon;
         private BattlePageView _owner;
@@ -55,6 +55,8 @@ namespace Dungeon.Runtime.InGame.Battle.View
         public void OnBeginDrag(PointerEventData eventData) => _owner?.BeginCardDrag(this, eventData);
         public void OnDrag(PointerEventData eventData) => _owner?.MoveCardDrag(this, eventData);
         public void OnEndDrag(PointerEventData eventData) => _owner?.EndCardDrag(this, eventData);
+
+        public void OnCancel(BaseEventData eventData) => _owner?.CancelCardPresentation(true);
 
         private void LateUpdate()
         {

@@ -87,7 +87,15 @@ namespace Dungeon.Tests.PlayMode
             Assert.That(view.IsGuideVisible, Is.False);
             ExecuteEvents.Execute(card.gameObject, data, ExecuteEvents.endDragHandler);
             Assert.That(_harness.QueryService.CreateSnapshot().Combat.PlayerEnergy, Is.EqualTo(after.PlayerEnergy));
-            yield return new WaitForSecondsRealtime(.35f);
+            yield return new WaitForSecondsRealtime(.08f);
+            var effects = view.PresentationRoot.Find("CardEffects");
+            Assert.That(effects.childCount, Is.EqualTo(1), "使用カードの残像が表示されていない");
+            var fade = effects.GetChild(0).GetComponent<CanvasGroup>();
+            Assert.That(fade, Is.Not.Null);
+            Assert.That(fade.alpha, Is.InRange(.01f,.99f));
+            yield return Capture("native-playing.png");
+            yield return new WaitForSecondsRealtime(.3f);
+            Assert.That(effects.childCount, Is.Zero);
             yield return Capture("native-after-play.png");
         }
 
@@ -236,6 +244,52 @@ namespace Dungeon.Tests.PlayMode
             scroll.horizontalNormalizedPosition = 1;
             yield return null;
             Assert.That(scroll.content.anchoredPosition.x, Is.LessThan(0));
+        }
+
+        [UnityTest]
+        public IEnumerator NativeRaycasts_ReachCardsEnemiesAndHeaderControls()
+        {
+            yield return OpenBattle();
+            var view = UnityEngine.Object.FindFirstObjectByType<BattlePageView>();
+            var results = new System.Collections.Generic.List<RaycastResult>();
+            var system = UnityEngine.Object.FindFirstObjectByType<EventSystem>();
+            var pointer = Pointer(view,new Vector2(540,1565));
+            system.RaycastAll(pointer,results);
+            Assert.That(results, Is.Not.Empty);
+            Assert.That(results[0].gameObject.GetComponentInParent<BattleHandCard>(), Is.Not.Null);
+            results.Clear();
+            var target = view.EnemyActors.First(actor => actor.IsTargetable);
+            pointer.position = RectTransformUtility.WorldToScreenPoint(null,target.Rect.TransformPoint(target.Rect.rect.center));
+            system.RaycastAll(pointer,results);
+            Assert.That(results[0].gameObject.GetComponentInParent<BattleEnemyActor>(), Is.SameAs(target));
+            results.Clear();
+            pointer.position = ScreenPoint(view,new Vector2(990,114));
+            system.RaycastAll(pointer,results);
+            Assert.That(results[0].gameObject.GetComponentInParent<Button>().name, Is.EqualTo("MenuButton"));
+        }
+
+        [UnityTest]
+        public IEnumerator DifferentPointerAndCancel_DoNotCommitDraggedCard()
+        {
+            yield return OpenBattle();
+            var view = UnityEngine.Object.FindFirstObjectByType<BattlePageView>();
+            int energy = _harness.QueryService.CreateSnapshot().Combat.PlayerEnergy;
+            var card = FindCard(view,true);
+            var data = Pointer(view,new Vector2(540,1500));
+            ExecuteEvents.Execute(card.gameObject,data,ExecuteEvents.beginDragHandler);
+            var actor = view.EnemyActors.First(item => item.IsTargetable);
+            data.position = RectTransformUtility.WorldToScreenPoint(null,actor.Rect.TransformPoint(actor.Rect.rect.center));
+            ExecuteEvents.Execute(card.gameObject,data,ExecuteEvents.dragHandler);
+            data.pointerId = 1;
+            ExecuteEvents.Execute(card.gameObject,data,ExecuteEvents.endDragHandler);
+            Assert.That(view.IsAiming, Is.True);
+            Assert.That(_harness.QueryService.CreateSnapshot().Combat.PlayerEnergy, Is.EqualTo(energy));
+            ExecuteEvents.Execute(card.gameObject,new BaseEventData(UnityEngine.Object.FindFirstObjectByType<EventSystem>()),ExecuteEvents.cancelHandler);
+            yield return null;
+            Assert.That(view.IsAiming, Is.False);
+            Assert.That(view.IsGuideVisible, Is.False);
+            Assert.That(_harness.QueryService.CreateSnapshot().Combat.SelectedCardIndex, Is.EqualTo(-1));
+            Assert.That(_harness.QueryService.CreateSnapshot().Combat.PlayerEnergy, Is.EqualTo(energy));
         }
 
         private static BattleHandCard FindCard(BattlePageView view, bool enemyTarget)

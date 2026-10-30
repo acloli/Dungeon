@@ -346,7 +346,11 @@ namespace Dungeon.Runtime.InGame.Battle
                         try
                         {
                             if (overlay == 1) await _uiCoordinator.ShowBattleMapAsync(snapshot.Map, ct);
-                            else if (await _uiCoordinator.ShowBattleMenuAsync(ct)) _onSaveQuitClicked?.Invoke();
+                            else if (await _uiCoordinator.ShowBattleMenuAsync(ct))
+                            {
+                                _onSaveQuitClicked?.Invoke();
+                                return;
+                            }
                         }
                         finally { _battleOverlayRequest = 0; }
                         _renderRequested = true;

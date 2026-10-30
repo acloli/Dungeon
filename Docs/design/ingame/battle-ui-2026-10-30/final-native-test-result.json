@@ -1,0 +1,44 @@
+{
+  "success": true,
+  "message": "Test job status retrieved.",
+  "error": null,
+  "data": {
+    "job_id": "daacc0cdb93c43879d4abca707a12054",
+    "status": "succeeded",
+    "mode": "PlayMode",
+    "started_unix_ms": 1793337887358,
+    "finished_unix_ms": 1793337899147,
+    "last_update_unix_ms": 1793337899147,
+    "progress": {
+      "completed": 10,
+      "total": 10,
+      "current_test_full_name": null,
+      "current_test_started_unix_ms": null,
+      "last_finished_test_full_name": "Dungeon.Tests.PlayMode.BattlePresentationPlayModeTests.SelfCardDrag_UsesNoEnemyGuideAndAddsBlockOnce",
+      "last_finished_unix_ms": 1793337899116,
+      "stuck_suspected": false,
+      "editor_is_focused": false,
+      "run_in_background": false,
+      "focus_nudge_attempts": null,
+      "focus_nudge_limit": null,
+      "focus_nudge_status": null,
+      "blocked_reason": null,
+      "failures_so_far": [],
+      "failures_capped": false
+    },
+    "error": null,
+    "result": {
+      "mode": "PlayMode",
+      "summary": {
+        "total": 10,
+        "passed": 10,
+        "failed": 0,
+        "skipped": 0,
+        "durationSeconds": 7.6677795,
+        "resultState": "Passed"
+      },
+      "results": []
+    }
+  },
+  "hint": null
+}

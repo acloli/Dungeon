@@ -4,6 +4,7 @@ using System.Text;
 using Dungeon.Runtime.InGame.Battle.Model;
 using Game.MasterData.Generated;
 using TFramework.UI;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -59,7 +60,12 @@ namespace Dungeon.Runtime.InGame.Battle.View
             _nameText.text = model.DisplayName;
             SetBox(_nameText.rectTransform, -40, height + 140, 240, 36);
             _statusText.text = BuildStatuses(model.Statuses, model.Buffs);
-            SetBox(_statusText.rectTransform, -20, height + (count == 1 ? 180 : 144), 200, 52);
+            SetBox(_statusText.rectTransform, 6, height + (count == 1 ? 180 : 144), 148, 64);
+            _statusText.textWrappingMode = TextWrappingModes.Normal;
+            _statusText.overflowMode = TextOverflowModes.Ellipsis;
+            _statusText.enableAutoSizing = true;
+            _statusText.fontSizeMin = 14;
+            _statusText.fontSizeMax = 20;
             SetBox(_targetGlow.rectTransform, -15, height + 43, 190, 54);
             SetTargeted(false);
             AimPoint = new Vector2(feet.x - 64, feet.y - height * .45f);

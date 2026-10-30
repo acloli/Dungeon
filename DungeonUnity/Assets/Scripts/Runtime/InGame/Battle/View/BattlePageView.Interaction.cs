@@ -200,8 +200,8 @@ namespace Dungeon.Runtime.InGame.Battle.View
                         int otherIndex = i < selected ? i : i - 1;
                         int leftCount = (_handCards.Count - 1) / 2;
                         int rightCount = _handCards.Count - 1 - leftCount;
-                        float x = otherIndex < leftCount ? Mathf.Lerp(120, 250, leftCount <= 1 ? 0 : otherIndex / (float)(leftCount - 1)) :
-                            Mathf.Lerp(750, 955, rightCount <= 1 ? 1 : (otherIndex - leftCount) / (float)(rightCount - 1));
+                        float x = otherIndex < leftCount ? Mathf.Lerp(135, 250, leftCount <= 1 ? 0 : otherIndex / (float)(leftCount - 1)) :
+                            Mathf.Lerp(750, 945, rightCount <= 1 ? 1 : (otherIndex - leftCount) / (float)(rightCount - 1));
                         position = new Vector2(x, 1600 + Mathf.Abs(x - 540) * .035f);
                         scale = .575f;
                         alpha = .86f;
@@ -319,6 +319,11 @@ namespace Dungeon.Runtime.InGame.Battle.View
         private void OnApplicationFocus(bool focused)
         {
             if (!focused && _draggedCard != null) CancelCardPresentation(true);
+        }
+
+        private void OnApplicationPause(bool paused)
+        {
+            if (paused && _draggedCard != null) CancelCardPresentation(true);
         }
 
         private void OnDisable()
