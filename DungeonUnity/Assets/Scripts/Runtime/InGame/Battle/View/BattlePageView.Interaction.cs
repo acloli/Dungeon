@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Dungeon.Runtime.InGame.Battle.Model;
+using Dungeon.Runtime.Common.UI.MultiIcon;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -47,19 +48,40 @@ namespace Dungeon.Runtime.InGame.Battle.View
             for (int i = 0; !changed && i < count; i++) changed = !ReferenceEquals(_handModels[i].Card, models[i].Card);
             if (changed) CancelCardPresentation(false);
             _onNativeCardClicked = onClicked;
-            while (_handCards.Count < count)
+            bool redeal = _redealHand;
+            _redealHand = false;
+            _awaitingTurnSnapshot = false;
+            var previous = _handCards.ToArray();
+            var previousModels = _handModels.ToArray();
+            var used = new bool[previous.Length];
+            var next = new List<CardIconView>();
+            var incoming = new List<BattleHandCard>();
+            for (int i = 0; i < count; i++)
             {
-                var icon = Instantiate(_handCardTemplate, _handCardRoot);
+                CardIconView icon = null;
+                for (int old = 0; !redeal && old < previous.Length && old < previousModels.Length; old++)
+                {
+                    if (used[old] || !ReferenceEquals(previousModels[old].Card,models[i].Card)) continue;
+                    used[old] = true;
+                    icon = previous[old];
+                    break;
+                }
+                if (icon == null)
+                {
+                    icon = Instantiate(_handCardTemplate,_handCardRoot);
+                    incoming.Add(icon.GetComponent<BattleHandCard>());
+                }
                 icon.gameObject.SetActive(true);
-                _handCards.Add(icon);
+                next.Add(icon);
             }
-            while (_handCards.Count > count)
+            for (int i = 0; i < previous.Length; i++)
             {
-                int last = _handCards.Count - 1;
-                _handCards[last].gameObject.SetActive(false);
-                Destroy(_handCards[last].gameObject);
-                _handCards.RemoveAt(last);
+                if (used[i]) continue;
+                previous[i].gameObject.SetActive(false);
+                Destroy(previous[i].gameObject);
             }
+            _handCards.Clear();
+            _handCards.AddRange(next);
             _handModels.Clear();
             for (int i = 0; i < count; i++)
             {
@@ -72,12 +94,13 @@ namespace Dungeon.Runtime.InGame.Battle.View
             }
             LayoutNativeHand(models);
             ApplyHandPoses();
+            ScheduleHandDraw(incoming);
             return true;
         }
 
         private void ClickNativeEnemy(int index, Action<int> fallback)
         {
-            if (_draggedCard != null || Time.unscaledTime < _inputCooldownUntil) return;
+            if (IsHandTransitioning || _draggedCard != null || Time.unscaledTime < _inputCooldownUntil) return;
             int selected = _combatSnapshot?.SelectedCardIndex ?? -1;
             if (selected >= 0 && selected < _handCards.Count && _handModels[selected].Card.RequiresEnemyTarget)
                 CommitCard(_handCards[selected].GetComponent<BattleHandCard>(), index);
@@ -86,7 +109,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
 
         private void ClickNativeCard(int index)
         {
-            if (_draggedCard != null || Time.unscaledTime < _inputCooldownUntil || index >= _handCards.Count) return;
+            if (IsHandTransitioning || _draggedCard != null || Time.unscaledTime < _inputCooldownUntil || index >= _handCards.Count) return;
             if (_combatSnapshot?.SelectedCardIndex == index && !_handModels[index].Card.RequiresEnemyTarget)
                 CommitCard(_handCards[index].GetComponent<BattleHandCard>(), -1);
             else _onNativeCardClicked?.Invoke(index);
@@ -94,7 +117,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
 
         public void BeginCardDrag(BattleHandCard card, PointerEventData data)
         {
-            if (_draggedCard != null || Time.unscaledTime < _inputCooldownUntil || !IsCurrentCard(card)) return;
+            if (IsHandTransitioning || _draggedCard != null || Time.unscaledTime < _inputCooldownUntil || !IsCurrentCard(card)) return;
             _draggedCard = card;
             _dragPointer = data.pointerId;
             data.eligibleForClick = false;
@@ -145,7 +168,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
 
         private bool IsCurrentCard(BattleHandCard card)
         {
-            return card != null && card.HandIndex >= 0 && card.HandIndex < _handModels.Count &&
+            return !IsHandTransitioning && card != null && card.HandIndex >= 0 && card.HandIndex < _handModels.Count &&
                 ReferenceEquals(_handModels[card.HandIndex], card.Model) && card.Model.Icon.IsInteractable &&
                 card.Model.Icon.IsAffordable && _presentationRoot.gameObject.activeInHierarchy;
         }
@@ -181,7 +204,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
             for (int i = 0; i < _handCards.Count; i++)
             {
                 var card = _handCards[i].GetComponent<BattleHandCard>();
-                if (card == null) continue;
+                if (card == null || card.IsTransferAnimating) continue;
                 Vector2 position = BattleUiLayout.HandPosition(_handCards.Count, i);
                 float scale = .65f;
                 float angle = BattleUiLayout.HandAngle(_handCards.Count, i);
@@ -302,6 +325,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
 
         private void Update()
         {
+            UpdateHandTransitions();
             if (_draggedCard != null && (_presentationRoot == null || !_presentationRoot.gameObject.activeInHierarchy))
                 CancelCardPresentation(false);
             if (UnityEngine.InputSystem.Keyboard.current?.escapeKey.wasPressedThisFrame == true &&
@@ -317,16 +341,19 @@ namespace Dungeon.Runtime.InGame.Battle.View
 
         private void OnApplicationFocus(bool focused)
         {
+            if (!focused && IsHandTransitioning) CancelHandTransitions(true);
             if (!focused && _draggedCard != null) CancelCardPresentation(true);
         }
 
         private void OnApplicationPause(bool paused)
         {
+            if (paused && IsHandTransitioning) CancelHandTransitions(true);
             if (paused && _draggedCard != null) CancelCardPresentation(true);
         }
 
         private void OnDisable()
         {
+            CancelHandTransitions();
             CancelCardPresentation(false);
             ClearGhost();
         }

@@ -226,6 +226,7 @@ namespace Dungeon.Tests.PlayMode
                 string displayedIntent = GetDisplayedIntentText();
                 string displayedPlayerSummary = GetDisplayedPlayerSummaryText();
                 if (snapshot.CurrentPage == BattleScenePage.Battle
+                    && !(FindSceneComponent<BattlePageView>()?.IsHandTransitioning ?? false)
                     && intent != null
                     && !string.IsNullOrEmpty(displayedIntent)
                     && displayedIntent.Contains(intent.IntentName)

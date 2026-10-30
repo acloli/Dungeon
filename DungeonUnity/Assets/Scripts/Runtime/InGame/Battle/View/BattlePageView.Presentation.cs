@@ -38,12 +38,12 @@ namespace Dungeon.Runtime.InGame.Battle.View
             if (_mapButton != null)
             {
                 _mapButton.onClick.RemoveAllListeners();
-                if (onMap != null) _mapButton.onClick.AddListener(() => { CancelCardPresentation(false); onMap(); });
+                if (onMap != null) _mapButton.onClick.AddListener(() => { if (IsHandTransitioning) return; CancelCardPresentation(false); onMap(); });
             }
             if (_menuButton != null)
             {
                 _menuButton.onClick.RemoveAllListeners();
-                if (onMenu != null) _menuButton.onClick.AddListener(() => { CancelCardPresentation(false); onMenu(); });
+                if (onMenu != null) _menuButton.onClick.AddListener(() => { if (IsHandTransitioning) return; CancelCardPresentation(false); onMenu(); });
             }
         }
 

@@ -50,7 +50,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
             UnwireButtons();
             if (_endTurnButton != null)
             {
-                _endTurnButton.onClick.AddListener(() => { CancelCardPresentation(false); onEndTurnClicked?.Invoke(); });
+                _endTurnButton.onClick.AddListener(() => RequestAnimatedEndTurn(onEndTurnClicked));
             }
         }
 
@@ -62,15 +62,15 @@ namespace Dungeon.Runtime.InGame.Battle.View
             UnwirePileButtons();
             if (_drawPileButton != null)
             {
-                _drawPileButton.onClick.AddListener(() => onDrawPileClicked?.Invoke());
+                _drawPileButton.onClick.AddListener(() => { if (!IsHandTransitioning) onDrawPileClicked?.Invoke(); });
             }
             if (_discardPileButton != null)
             {
-                _discardPileButton.onClick.AddListener(() => onDiscardPileClicked?.Invoke());
+                _discardPileButton.onClick.AddListener(() => { if (!IsHandTransitioning) onDiscardPileClicked?.Invoke(); });
             }
             if (_exhaustPileButton != null)
             {
-                _exhaustPileButton.onClick.AddListener(() => onExhaustPileClicked?.Invoke());
+                _exhaustPileButton.onClick.AddListener(() => { if (!IsHandTransitioning) onExhaustPileClicked?.Invoke(); });
             }
         }
 
@@ -234,6 +234,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
         /// </summary>
         public void ClearDynamicButtons()
         {
+            CancelHandTransitions();
             CancelCardPresentation(false);
             ClearGhost();
             _handModels.Clear();

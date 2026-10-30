@@ -19,6 +19,8 @@ namespace Dungeon.Runtime.InGame.Battle.View
         private float _targetAlpha = 1;
         private bool _hasPose;
 
+        public bool IsTransferAnimating { get; private set; }
+
         public CardIconView Icon => _icon;
         public RectTransform Rect => (RectTransform)transform;
         public int HandIndex { get; private set; }
@@ -52,6 +54,16 @@ namespace Dungeon.Runtime.InGame.Battle.View
             _hasPose = true;
         }
 
+        public void SetTransferAnimating(bool active) => IsTransferAnimating = active;
+
+        public void SetTransferPose(Vector2 center, float scale, float angle, float alpha)
+        {
+            Rect.anchoredPosition = new Vector2(center.x,-center.y);
+            Rect.localScale = Vector3.one * scale;
+            Rect.localEulerAngles = new Vector3(0,0,angle);
+            if (_group != null) _group.alpha = alpha;
+        }
+
         public void OnBeginDrag(PointerEventData eventData) => _owner?.BeginCardDrag(this, eventData);
         public void OnDrag(PointerEventData eventData) => _owner?.MoveCardDrag(this, eventData);
         public void OnEndDrag(PointerEventData eventData) => _owner?.EndCardDrag(this, eventData);
@@ -60,7 +72,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
 
         private void LateUpdate()
         {
-            if (!_hasPose) return;
+            if (!_hasPose || IsTransferAnimating) return;
             float blend = 1 - Mathf.Exp(-Time.unscaledDeltaTime * 22);
             Rect.anchoredPosition = Vector2.Lerp(Rect.anchoredPosition, _targetPosition, blend);
             Rect.localScale = Vector3.Lerp(Rect.localScale, Vector3.one * _targetScale, blend);

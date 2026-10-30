@@ -315,6 +315,127 @@ namespace Dungeon.Tests.PlayMode
             }
         }
 
+        [UnityTest]
+        public IEnumerator OpeningDraw_FliesFromPileThenUnlocksCompleteFan()
+        {
+            yield return OpenBattle(false);
+            var view = UnityEngine.Object.FindFirstObjectByType<BattlePageView>();
+            Assert.That(view.IsDrawingHand, Is.True);
+            Assert.That(view.GetComponent<CanvasGroup>().interactable, Is.False);
+            var cards = view.PresentationRoot.GetComponentsInChildren<BattleHandCard>();
+            Assert.That(cards.Any(card => card.Rect.localScale.x < .6f), Is.True);
+            yield return Capture("native-opening-draw.png");
+            yield return WaitForHandReady(view);
+            Assert.That(view.GetComponent<CanvasGroup>().interactable, Is.True);
+            Assert.That(cards.All(card => !card.IsTransferAnimating), Is.True);
+            Assert.That(cards.All(card => Mathf.Abs(card.Rect.localScale.x-.65f)<.01f), Is.True);
+        }
+
+        [UnityTest]
+        public IEnumerator EndTurn_CollectsOldHandThenDealsOnceAndBlocksOtherInput()
+        {
+            yield return OpenBattle();
+            var view = UnityEngine.Object.FindFirstObjectByType<BattlePageView>();
+            var before = _harness.QueryService.CreateSnapshot().Combat;
+            var card = FindCard(view,true);
+            var endTurn = GameObject.Find("EndTurnButton").GetComponent<Button>();
+            endTurn.onClick.Invoke();
+            Assert.That(view.IsDiscardingHand, Is.True);
+            Assert.That(view.IsDrawingHand, Is.False);
+            Assert.That(view.GetComponent<CanvasGroup>().interactable, Is.False);
+            endTurn.onClick.Invoke();
+            card.GetComponent<Button>().onClick.Invoke();
+            view.PresentationRoot.Find("MapButton").GetComponent<Button>().onClick.Invoke();
+            Assert.That(_harness.QueryService.CreateSnapshot().Combat.PlayerHp, Is.EqualTo(before.PlayerHp));
+            Assert.That(_harness.QueryService.CreateSnapshot().Combat.SelectedCardIndex, Is.EqualTo(-1));
+            Assert.That(_harness.QueryService.CreateSnapshot().CurrentPage, Is.EqualTo(BattleScenePage.Battle));
+            Directory.CreateDirectory("Temp/BattleUiAcceptance/turn-motion");
+            var timings = new System.Collections.Generic.List<string>();
+            bool sawDraw = false;
+            bool capturedCollect = false;
+            int drawRandomCounter = -1;
+            BattleCombatSnapshot afterResolution = null;
+            int recordedFrames = 0;
+            string collectFrame = null;
+            string dealFrame = null;
+            for (int frame=0; frame<300 && view.IsHandTransitioning; frame++)
+            {
+                if (view.IsDrawingHand && !sawDraw)
+                {
+                    sawDraw = true;
+                    afterResolution = _harness.QueryService.CreateSnapshot().Combat;
+                    drawRandomCounter = _harness.RandomCounter;
+                    dealFrame = "frame-" + frame.ToString("D3") + ".png";
+                }
+                if (frame >= 4 && view.IsDiscardingHand && !capturedCollect)
+                {
+                    capturedCollect = true;
+                    collectFrame = "frame-" + frame.ToString("D3") + ".png";
+                }
+                if (view.IsHandTransitioning)
+                {
+                    endTurn.onClick.Invoke();
+                    Assert.That(view.GetComponent<CanvasGroup>().interactable, Is.False);
+                }
+                yield return new WaitForEndOfFrame();
+                string filename = "frame-" + frame.ToString("D3") + ".png";
+                ScreenCapture.CaptureScreenshot("Temp/BattleUiAcceptance/turn-motion/" + filename);
+                timings.Add(filename + "," + Time.unscaledTime.ToString("F4",System.Globalization.CultureInfo.InvariantCulture)
+                    + "," + (view.IsDiscardingHand ? "collect" : view.IsDrawingHand ? "draw" : "ready"));
+                recordedFrames++;
+                yield return null;
+            }
+            File.WriteAllLines("Temp/BattleUiAcceptance/turn-motion/timing.csv",timings);
+            Assert.That(recordedFrames, Is.GreaterThan(5));
+            Assert.That(view.IsHandTransitioning, Is.False);
+            Assert.That(sawDraw, Is.True);
+            Assert.That(capturedCollect, Is.True);
+            File.Copy("Temp/BattleUiAcceptance/turn-motion/" + collectFrame,"Temp/BattleUiAcceptance/native-turn-collect.png",true);
+            File.Copy("Temp/BattleUiAcceptance/turn-motion/" + dealFrame,"Temp/BattleUiAcceptance/native-turn-deal.png",true);
+            Assert.That(view.GetComponent<CanvasGroup>().interactable, Is.True);
+            var after = _harness.QueryService.CreateSnapshot().Combat;
+            Assert.That(after.PlayerHp, Is.EqualTo(afterResolution.PlayerHp));
+            Assert.That(after.PlayerEnergy, Is.EqualTo(afterResolution.PlayerEnergy));
+            Assert.That(after.HandCount, Is.EqualTo(afterResolution.HandCount));
+            Assert.That(_harness.RandomCounter, Is.EqualTo(drawRandomCounter));
+            Assert.That(view.PresentationRoot.Find("CardEffects").childCount, Is.Zero);
+            Assert.That(view.PresentationRoot.GetComponentsInChildren<BattleHandCard>().Length, Is.EqualTo(after.HandCount));
+            yield return Capture("native-turn-ready.png");
+        }
+
+        [UnityTest]
+        public IEnumerator PausingDuringCollection_CancelsPendingEndTurnWithoutSpendingTurn()
+        {
+            yield return OpenBattle();
+            var view = UnityEngine.Object.FindFirstObjectByType<BattlePageView>();
+            var before = _harness.QueryService.CreateSnapshot().Combat;
+            int random = _harness.RandomCounter;
+            FindCard(view,false).GetComponent<Button>().onClick.Invoke();
+            GameObject.Find("EndTurnButton").GetComponent<Button>().onClick.Invoke();
+            Assert.That(view.IsDiscardingHand, Is.True);
+            view.SendMessage("OnApplicationPause",true);
+            yield return null;
+            Assert.That(view.IsHandTransitioning, Is.False);
+            Assert.That(view.GetComponent<CanvasGroup>().interactable, Is.True);
+            Assert.That(_harness.RandomCounter, Is.EqualTo(random));
+            Assert.That(_harness.QueryService.CreateSnapshot().Combat.SelectedCardIndex, Is.EqualTo(-1));
+            Assert.That(_harness.QueryService.CreateSnapshot().Combat.PlayerHp, Is.EqualTo(before.PlayerHp));
+            Assert.That(view.PresentationRoot.GetComponentsInChildren<BattleHandCard>().Length, Is.EqualTo(before.HandCount));
+            Assert.That(view.PresentationRoot.Find("CardEffects").childCount, Is.Zero);
+            yield return new WaitForSecondsRealtime(.6f);
+            Assert.That(_harness.RandomCounter, Is.EqualTo(random));
+        }
+
+        private static IEnumerator WaitForHandReady(BattlePageView view)
+        {
+            for (int frame=0;frame<300;frame++)
+            {
+                if (!view.IsHandTransitioning) yield break;
+                yield return null;
+            }
+            Assert.Fail("手札アニメーションの完了を待機できなかった");
+        }
+
         private static BattleHandCard FindCard(BattlePageView view, bool enemyTarget)
         {
             return view.PresentationRoot.GetComponentsInChildren<BattleHandCard>()
@@ -344,7 +465,7 @@ namespace Dungeon.Tests.PlayMode
             yield return null;
         }
 
-        private IEnumerator OpenBattle()
+        private IEnumerator OpenBattle(bool waitForHand = true)
         {
             _harness = new BattleScenePlayModeHarness(new[]
             {
@@ -360,7 +481,8 @@ namespace Dungeon.Tests.PlayMode
             {
                 var view = UnityEngine.Object.FindFirstObjectByType<BattlePageView>();
                 if (_harness.QueryService.CreateSnapshot().CurrentPage == BattleScenePage.Battle
-                    && view != null && view.EnemyActors.Count > 0 && view.PresentationRoot.gameObject.activeInHierarchy)
+                    && view != null && view.EnemyActors.Count > 0 && view.PresentationRoot.gameObject.activeInHierarchy
+                    && (!waitForHand || !view.IsHandTransitioning))
                 {
                     yield return null;
                     yield break;
