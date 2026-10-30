@@ -86,6 +86,22 @@ namespace Dungeon.Runtime.InGame.Battle.Model
         public bool ExhaustsOnPlay { get; }
 
         /// <summary>
+        /// 個別の敵を指定する効果を含むか
+        /// </summary>
+        public bool RequiresEnemyTarget
+        {
+            get
+            {
+                for (int i = 0; i < Effects.Count; i++)
+                {
+                    if (Effects[i] != null && Effects[i].TargetSide == TargetSide.Enemy)
+                        return true;
+                }
+                return false;
+            }
+        }
+
+        /// <summary>
         /// 表示用の概算ダメージ値
         /// </summary>
         public int PreviewDamage

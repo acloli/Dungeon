@@ -74,7 +74,7 @@ namespace Dungeon.Tests.EditMode
         }
 
         [Test]
-        public void OnHandCardClicked_PlaysSelectedCard()
+        public void OnHandCardClicked_SelectsWithoutPlaying()
         {
             FakeBattleSceneFlowService flowService = new FakeBattleSceneFlowService(CreateSnapshot(BattleScenePage.Battle));
             FakeBattleSceneHostView view = new FakeBattleSceneHostView();
@@ -85,7 +85,37 @@ namespace Dungeon.Tests.EditMode
             presenter.OnHandCardClicked(0);
 
             Assert.That(flowService.SelectHandCardCallCount, Is.EqualTo(1));
-            Assert.That(flowService.TryPlaySelectedCardCallCount, Is.EqualTo(1));
+            Assert.That(flowService.TryPlaySelectedCardCallCount, Is.Zero);
+            Assert.That(flowService.TryPlayHandCardCallCount, Is.Zero);
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void OnHandCardPlayRequested_ForwardsExplicitTargetAndResult(bool accepted)
+        {
+            var flow = new FakeBattleSceneFlowService(CreateSnapshot(BattleScenePage.Battle)) { PlayHandCardResult = accepted };
+            var presenter = new BattleScenePresenter(flow, flow, new BattlePagePresenter(), new FakeBattleSceneUiCoordinator());
+            presenter.InitializeAsync(new FakeBattleSceneHostView(), 5501, () => { }, CancellationToken.None).GetAwaiter().GetResult();
+
+            bool played = presenter.OnHandCardPlayRequested(2, 1);
+
+            Assert.That(played, Is.EqualTo(accepted));
+            Assert.That(flow.LastPlayedHandIndex, Is.EqualTo(2));
+            Assert.That(flow.LastPlayedEnemyIndex, Is.EqualTo(1));
+            Assert.That(flow.TryPlayHandCardCallCount, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void OnHandCardSelectionCanceled_DoesNotPlayCard()
+        {
+            var flow = new FakeBattleSceneFlowService(CreateSnapshot(BattleScenePage.Battle));
+            var presenter = new BattleScenePresenter(flow, flow, new BattlePagePresenter(), new FakeBattleSceneUiCoordinator());
+            presenter.InitializeAsync(new FakeBattleSceneHostView(), 5501, () => { }, CancellationToken.None).GetAwaiter().GetResult();
+
+            presenter.OnHandCardSelectionCanceled();
+
+            Assert.That(flow.CancelHandCardSelectionCallCount, Is.EqualTo(1));
+            Assert.That(flow.TryPlayHandCardCallCount, Is.Zero);
         }
 
 
@@ -653,6 +683,11 @@ namespace Dungeon.Tests.EditMode
             public int EndTurnCallCount { get; private set; }
             public int SelectHandCardCallCount { get; private set; }
             public int TryPlaySelectedCardCallCount { get; private set; }
+            public int TryPlayHandCardCallCount { get; private set; }
+            public int CancelHandCardSelectionCallCount { get; private set; }
+            public int LastPlayedHandIndex { get; private set; }
+            public int LastPlayedEnemyIndex { get; private set; }
+            public bool PlayHandCardResult { get; set; } = true;
             public int InspectOwnedRelicCallCount { get; private set; }
             public int InspectOwnedPotionCallCount { get; private set; }
             public int UsePotionCallCount { get; private set; }
@@ -728,9 +763,23 @@ namespace Dungeon.Tests.EditMode
                 SelectHandCardCallCount++;
             }
 
-            public void TryPlaySelectedCard()
+            public bool TryPlaySelectedCard()
             {
                 TryPlaySelectedCardCallCount++;
+                return true;
+            }
+
+            public void CancelHandCardSelection()
+            {
+                CancelHandCardSelectionCallCount++;
+            }
+
+            public bool TryPlayHandCard(int handIndex, int enemyIndex)
+            {
+                TryPlayHandCardCallCount++;
+                LastPlayedHandIndex = handIndex;
+                LastPlayedEnemyIndex = enemyIndex;
+                return PlayHandCardResult;
             }
 
             public bool DoesSelectedCardRequireEnemyTarget()

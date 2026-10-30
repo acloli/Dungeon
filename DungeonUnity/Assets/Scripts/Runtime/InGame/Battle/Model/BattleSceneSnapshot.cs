@@ -153,7 +153,8 @@ namespace Dungeon.Runtime.InGame.Battle.Model
             int maxHandCount = 0,
             RuntimeEnemy currentEnemy = null,
             int enemyHp = 0,
-            int enemyBlock = 0)
+            int enemyBlock = 0,
+            int selectedCardIndex = BattleSceneConstants.UnselectedCardIndex)
         {
             PlayerMaxHp = playerMaxHp;
             PlayerHp = playerHp;
@@ -177,6 +178,7 @@ namespace Dungeon.Runtime.InGame.Battle.Model
             CurrentEnemy = currentEnemy;
             EnemyHp = enemyHp;
             EnemyBlock = enemyBlock;
+            SelectedCardIndex = selectedCardIndex;
         }
 
         public int PlayerMaxHp { get; }
@@ -201,6 +203,7 @@ namespace Dungeon.Runtime.InGame.Battle.Model
         public RuntimeEnemy CurrentEnemy { get; }
         public int EnemyHp { get; }
         public int EnemyBlock { get; }
+        public int SelectedCardIndex { get; }
     }
 
     public sealed class BattleRewardSnapshot

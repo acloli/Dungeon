@@ -129,8 +129,32 @@ namespace Dungeon.Runtime.InGame.Battle
         /// </summary>
         public void OnHandCardClicked(int index)
         {
+            if (_lastSnapshot != null && _lastSnapshot.Combat.SelectedCardIndex == index &&
+                !_flowService.DoesSelectedCardRequireEnemyTarget())
+            {
+                OnHandCardPlayRequested(index, BattleSceneConstants.UnselectedCardIndex);
+                return;
+            }
             _flowService.SelectHandCard(index);
-            _flowService.TryPlaySelectedCard();
+            RequestRender();
+        }
+
+        /// <summary>
+        /// ドラッグまたは確認操作による手札使用通知
+        /// </summary>
+        public bool OnHandCardPlayRequested(int handIndex, int enemyIndex)
+        {
+            bool played = _flowService.TryPlayHandCard(handIndex, enemyIndex);
+            RequestRender();
+            return played;
+        }
+
+        /// <summary>
+        /// 手札選択の取消通知
+        /// </summary>
+        public void OnHandCardSelectionCanceled()
+        {
+            _flowService.CancelHandCardSelection();
             RequestRender();
         }
 
@@ -140,6 +164,9 @@ namespace Dungeon.Runtime.InGame.Battle
         public void OnEnemyTargetClicked(int index)
         {
             _flowService.SelectEnemyTarget(index);
+            if (_lastSnapshot != null && _lastSnapshot.Combat.SelectedCardIndex >= 0 &&
+                _flowService.DoesSelectedCardRequireEnemyTarget())
+                _flowService.TryPlayHandCard(_lastSnapshot.Combat.SelectedCardIndex, index);
             RequestRender();
         }
 
@@ -225,6 +252,7 @@ namespace Dungeon.Runtime.InGame.Battle
         public void OnHostBackgroundClicked()
         {
             _flowService.ClearOwnedInspections();
+            _flowService.CancelHandCardSelection();
             RequestRender();
         }
 

@@ -23,6 +23,109 @@ namespace Dungeon.Tests.EditMode
         private const int DefaultMaxPotionCountForTest = 3;
         private const int CurrentMapLayoutVersionForTest = 2;
 
+        [TestCase(-1)]
+        [TestCase(99)]
+        public void TryPlayHandCard_RejectsMissingOrInvalidEnemyWithoutSpendingResources(int enemyIndex)
+        {
+            var service = CreateService(CreateRunDefinition(starterDeck: new[] { CreateCard(1001, "Strike", 1, 6) }), 0, 0, 0);
+            service.Initialize(5501);
+            service.SelectMapNode(0);
+            service.SelectHandCard(0);
+            var before = service.CreateSnapshot().Combat;
+
+            Assert.That(service.TryPlayHandCard(0, enemyIndex), Is.False);
+
+            var after = service.CreateSnapshot().Combat;
+            Assert.That(after.HandCount, Is.EqualTo(before.HandCount));
+            Assert.That(after.PlayerEnergy, Is.EqualTo(before.PlayerEnergy));
+            Assert.That(after.EnemyHp, Is.EqualTo(before.EnemyHp));
+            Assert.That(after.SelectedCardIndex, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void TryPlayHandCard_RejectsUnselectedHandPosition()
+        {
+            var card = CreateCard(1001, "Strike", 1, 6);
+            var service = CreateService(CreateRunDefinition(starterDeck: new[] { card, card }), 0, 0, 0);
+            service.Initialize(5501);
+            service.SelectMapNode(0);
+            service.SelectHandCard(0);
+            var before = service.CreateSnapshot().Combat;
+
+            Assert.That(service.TryPlayHandCard(1, 0), Is.False);
+
+            var after = service.CreateSnapshot().Combat;
+            Assert.That(after.PlayerEnergy, Is.EqualTo(before.PlayerEnergy));
+            Assert.That(after.HandCount, Is.EqualTo(before.HandCount));
+            Assert.That(after.EnemyHp, Is.EqualTo(before.EnemyHp));
+        }
+
+        [TestCase(0)]
+        [TestCase(1)]
+        public void TryPlayHandCard_UsesExplicitEnemyInsteadOfPreviousTarget(int enemyIndex)
+        {
+            var strike = CreateCard(1001, "Strike", 1, 6);
+            var definition = CreateRunDefinition(
+                starterDeck: new[] { strike },
+                nodes: new[] { CreateNode(5301, 1, InGameNodeType.Battle, "B1", new[] { 1 }) },
+                battleEncounters: new[]
+                {
+                    CreateEncounter(CreateFormation(
+                        CreateEnemyEntry(CreateEnemy(3001, "Mite", 10, 10, 5, CreateAction(1, 2, RepeatRule.RepeatAfterOpening)), 0),
+                        CreateEnemyEntry(CreateEnemy(3002, "Slime", 12, 12, 7, CreateAction(1, 3, RepeatRule.RepeatAfterOpening)), 1)), 10)
+                });
+            var service = CreateService(definition, 0, 0, 0);
+            service.Initialize(5501);
+            service.SelectMapNode(0);
+            service.SelectHandCard(0);
+
+            Assert.That(service.TryPlayHandCard(0, enemyIndex), Is.True);
+
+            var after = service.CreateSnapshot().Combat;
+            Assert.That(after.Enemies[0].Hp, Is.EqualTo(enemyIndex == 0 ? 4 : 10));
+            Assert.That(after.Enemies[1].Hp, Is.EqualTo(enemyIndex == 1 ? 6 : 12));
+            Assert.That(after.SelectedCardIndex, Is.EqualTo(-1));
+        }
+
+        [Test]
+        public void TryPlayHandCard_SelfCardDoesNotRequireEnemy()
+        {
+            var card = CreateCard(1001, "Guard", 1, 0, new[]
+            {
+                new RuntimeCardEffect(1, EffectType.GainBlock, 5, 1, StatusType.None, 0, TargetSide.Self)
+            });
+            var service = CreateService(CreateRunDefinition(starterDeck: new[] { card }), 0, 0, 0);
+            service.Initialize(5501);
+            service.SelectMapNode(0);
+            service.SelectHandCard(0);
+            var before = service.CreateSnapshot().Combat;
+
+            Assert.That(service.TryPlayHandCard(0, -1), Is.True);
+
+            var after = service.CreateSnapshot().Combat;
+            Assert.That(after.PlayerBlock, Is.EqualTo(before.PlayerBlock + 5));
+            Assert.That(after.PlayerEnergy, Is.EqualTo(before.PlayerEnergy - 1));
+            Assert.That(after.HandCount, Is.EqualTo(before.HandCount - 1));
+            Assert.That(after.SelectedCardIndex, Is.EqualTo(-1));
+        }
+
+        [Test]
+        public void CancelHandCardSelection_PreservesCardsAndEnergy()
+        {
+            var service = CreateService(CreateRunDefinition(), 0, 0, 0);
+            service.Initialize(5501);
+            service.SelectMapNode(0);
+            service.SelectHandCard(0);
+            var before = service.CreateSnapshot().Combat;
+
+            service.CancelHandCardSelection();
+
+            var after = service.CreateSnapshot().Combat;
+            Assert.That(after.SelectedCardIndex, Is.EqualTo(-1));
+            Assert.That(after.PlayerEnergy, Is.EqualTo(before.PlayerEnergy));
+            Assert.That(after.HandCount, Is.EqualTo(before.HandCount));
+        }
+
         [Test]
         public void Initialize_OpensMapWithRunDefaults()
         {

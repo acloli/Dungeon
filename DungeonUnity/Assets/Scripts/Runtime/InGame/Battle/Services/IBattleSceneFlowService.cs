@@ -66,6 +66,16 @@ namespace Dungeon.Runtime.InGame.Battle.Services
         void SelectHandCard(int index);
 
         /// <summary>
+        /// 手札の選択を取り消す
+        /// </summary>
+        void CancelHandCardSelection();
+
+        /// <summary>
+        /// 選択中の手札と指定先を照合して使用を確定する
+        /// </summary>
+        bool TryPlayHandCard(int handIndex, int enemyIndex);
+
+        /// <summary>
         /// 敵対象選択
         /// </summary>
         void SelectEnemyTarget(int index);
@@ -78,7 +88,7 @@ namespace Dungeon.Runtime.InGame.Battle.Services
         /// <summary>
         /// 選択カード使用
         /// </summary>
-        void TryPlaySelectedCard();
+        bool TryPlaySelectedCard();
 
         /// <summary>
         /// ターン終了

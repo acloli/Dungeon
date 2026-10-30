@@ -182,7 +182,8 @@ namespace Dungeon.Runtime.InGame.Battle.Services
                 BattleSceneConstants.MaxHandSize,
                 state.CurrentEnemy,
                 state.EnemyHp,
-                state.EnemyBlock);
+                state.EnemyBlock,
+                state.SelectedCardIndex);
         }
 
         private BattleRewardSnapshot BuildRewardSnapshot(BattleSceneState state)

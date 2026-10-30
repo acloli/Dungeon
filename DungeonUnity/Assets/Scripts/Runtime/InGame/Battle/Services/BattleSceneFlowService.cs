@@ -276,6 +276,7 @@ namespace Dungeon.Runtime.InGame.Battle.Services
         {
             if (_state.PendingPotionUseIndex != BattleSceneConstants.UnselectedCardIndex)
             {
+                CancelHandCardSelection();
                 ResolvePendingPotionUse(index);
                 return;
             }
@@ -311,32 +312,52 @@ namespace Dungeon.Runtime.InGame.Battle.Services
                 return false;
             }
 
-            for (int i = 0; i < card.Effects.Count; i++)
+            return card.RequiresEnemyTarget;
+        }
+
+        /// <summary>
+        /// 閲覧中の手札選択を解除する
+        /// </summary>
+        public void CancelHandCardSelection()
+        {
+            _state.SelectedCardIndex = BattleSceneConstants.UnselectedCardIndex;
+        }
+
+        /// <summary>
+        /// 入力時の手札位置と生存対象を確認して出牌を確定する
+        /// </summary>
+        public bool TryPlayHandCard(int handIndex, int enemyIndex)
+        {
+            if (_state.CurrentPage != BattleScenePage.Battle || _state.BattleFinished ||
+                _state.PendingPotionUseIndex != BattleSceneConstants.UnselectedCardIndex ||
+                handIndex != _state.SelectedCardIndex || handIndex < 0 || handIndex >= _state.Hand.Count)
+                return false;
+
+            if (DoesSelectedCardRequireEnemyTarget())
             {
-                RuntimeCardEffect effect = card.Effects[i];
-                if (effect.TargetSide == TargetSide.Enemy)
-                {
-                    return true;
-                }
+                if (enemyIndex < 0 || enemyIndex >= _state.Enemies.Count ||
+                    _state.Enemies[enemyIndex] == null || _state.Enemies[enemyIndex].IsDefeated)
+                    return false;
+                _state.SyncSelectedEnemyDisplay(_state.Enemies[enemyIndex], enemyIndex);
             }
 
-            return false;
+            return TryPlaySelectedCard();
         }
 
         /// <summary>
         /// 選択カード使用処理
         /// </summary>
-        public void TryPlaySelectedCard()
+        public bool TryPlaySelectedCard()
         {
             if (_state.BattleFinished)
             {
-                return;
+                return false;
             }
 
             if (_state.SelectedCardIndex < 0 || _state.SelectedCardIndex >= _state.Hand.Count)
             {
                 _state.BattleHintMessage = BattleSceneConstants.SelectCardFirst;
-                return;
+                return false;
             }
 
             RuntimeCard card = _state.Hand[_state.SelectedCardIndex];
@@ -344,7 +365,7 @@ namespace Dungeon.Runtime.InGame.Battle.Services
             {
                 _state.BattleHintMessage = BattleSceneConstants.NotEnoughEnergy;
                 _state.SelectedCardIndex = BattleSceneConstants.UnselectedCardIndex;
-                return;
+                return false;
             }
 
             int playerHpBefore = _state.PlayerHp;
@@ -363,6 +384,7 @@ namespace Dungeon.Runtime.InGame.Battle.Services
             {
                 OnBattleVictory();
             }
+            return true;
         }
 
         /// <summary>
