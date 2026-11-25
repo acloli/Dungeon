@@ -61,16 +61,15 @@ namespace Dungeon.Runtime.InGame.Battle.View
                 return;
             }
 
+            bool readOnly = _param.OnReturn != null;
             BuildMapGraph(
                 _param.Snapshot.Nodes,
                 _param.Snapshot.NodeLayouts,
-                _param.Snapshot.AvailableNodeIndices,
+                readOnly ? Array.Empty<int>() : _param.Snapshot.AvailableNodeIndices,
                 _param.Snapshot.CurrentFloor,
                 _param.Snapshot.CurrentNodeIndex,
                 _param.Snapshot.MapRouteNodeIndices,
-                _param.OnMapNodeClicked);
-            if (_param.OnReturn != null)
-                foreach (var button in _buttons) button.GetComponent<Button>().interactable = false;
+                readOnly ? null : _param.OnMapNodeClicked);
             SetMapStateText(_param.Snapshot.MapMessage);
         }
 
@@ -244,19 +243,6 @@ namespace Dungeon.Runtime.InGame.Battle.View
 
                 BattleOptionButtonView button = Instantiate(template, _nodeRoot);
                 button.gameObject.SetActive(true);
-                button.Configure(
-                    string.Format(BattleSceneConstants.MapNodeLabelFormat, node.Floor, node.DisplayName),
-                    delegate
-                    {
-                        onNodeClicked?.Invoke(nodeIndex);
-                    });
-
-                RectTransform rectTransform = button.transform as RectTransform;
-                if (rectTransform != null && positionByNodeIndex.TryGetValue(nodeIndex, out Vector2 position))
-                {
-                    rectTransform.anchoredPosition = position;
-                }
-
                 MapNodeViewState state = ResolveNodeState(
                     node,
                     nodeIndex,
@@ -264,6 +250,16 @@ namespace Dungeon.Runtime.InGame.Battle.View
                     currentFloor,
                     currentNodeIndex,
                     mapRouteNodeIndices);
+                Action onClick = state == MapNodeViewState.Available && onNodeClicked != null
+                    ? () => onNodeClicked(nodeIndex) : null;
+                button.Configure(string.Format(BattleSceneConstants.MapNodeLabelFormat, node.Floor, node.DisplayName), onClick);
+
+                RectTransform rectTransform = button.transform as RectTransform;
+                if (rectTransform != null && positionByNodeIndex.TryGetValue(nodeIndex, out Vector2 position))
+                {
+                    rectTransform.anchoredPosition = position;
+                }
+
                 ApplyNodeViewState(button, state);
 
                 _buttons.Add(button);
