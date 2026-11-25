@@ -72,7 +72,10 @@ namespace Dungeon.Runtime.InGame.Battle.Services
                 totalFloors,
                 state.CurrentNodeIndex,
                 state.MapRouteNodeIndices,
-                BuildMapNodeLayouts(state));
+                BuildMapNodeLayouts(state),
+                state.PlayerHp,
+                state.PlayerMaxHp,
+                state.Gold);
         }
 
         private static int GetCurrentFloor(BattleSceneState state)

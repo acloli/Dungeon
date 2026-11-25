@@ -88,7 +88,10 @@ namespace Dungeon.Runtime.InGame.Battle.Model
             int totalFloors = 8,
             int currentNodeIndex = -1,
             IReadOnlyList<int> mapRouteNodeIndices = null,
-            IReadOnlyList<MapNodeLayout> nodeLayouts = null)
+            IReadOnlyList<MapNodeLayout> nodeLayouts = null,
+            int playerHp = 0,
+            int playerMaxHp = 0,
+            int gold = 0)
         {
             Nodes = nodes ?? Array.Empty<RuntimeMapNode>();
             AvailableNodeIndices = availableNodeIndices ?? Array.Empty<int>();
@@ -98,6 +101,9 @@ namespace Dungeon.Runtime.InGame.Battle.Model
             CurrentNodeIndex = currentNodeIndex;
             MapRouteNodeIndices = mapRouteNodeIndices ?? Array.Empty<int>();
             NodeLayouts = nodeLayouts ?? Array.Empty<MapNodeLayout>();
+            PlayerHp = playerHp;
+            PlayerMaxHp = playerMaxHp;
+            Gold = gold;
         }
 
         public IReadOnlyList<RuntimeMapNode> Nodes { get; }
@@ -108,6 +114,9 @@ namespace Dungeon.Runtime.InGame.Battle.Model
         public int CurrentNodeIndex { get; }
         public IReadOnlyList<int> MapRouteNodeIndices { get; }
         public IReadOnlyList<MapNodeLayout> NodeLayouts { get; }
+        public int PlayerHp { get; }
+        public int PlayerMaxHp { get; }
+        public int Gold { get; }
     }
 
     /// <summary>
