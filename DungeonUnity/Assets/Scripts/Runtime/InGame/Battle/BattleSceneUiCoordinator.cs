@@ -40,7 +40,8 @@ namespace Dungeon.Runtime.InGame.Battle
         /// <summary>
         /// マップページ表示
         /// </summary>
-        public async UniTask ShowMapAsync(BattleMapSnapshot snapshot, Action<int> onMapNodeClicked, CancellationToken ct)
+        public async UniTask ShowMapAsync(BattleMapSnapshot snapshot, Action<int> onMapNodeClicked, CancellationToken ct,
+            Action onSaveQuit = null)
         {
             if (_hostView == null)
             {
@@ -49,7 +50,7 @@ namespace Dungeon.Runtime.InGame.Battle
 
             _hostView.SetBattleVisible(false);
 
-            BattleMapPageParam param = new BattleMapPageParam(snapshot, onMapNodeClicked);
+            BattleMapPageParam param = new BattleMapPageParam(snapshot, onMapNodeClicked, onSaveQuit: onSaveQuit);
             if (_uiService.CurrentPage is MapPage currentMapPage)
             {
                 currentMapPage.Apply(param);

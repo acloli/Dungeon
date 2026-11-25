@@ -13,7 +13,7 @@ namespace Dungeon.Runtime.InGame.Battle
     public interface IBattleSceneUiCoordinator
     {
         UniTask InitializeAsync(IBattleSceneHostView hostView, CancellationToken ct);
-        UniTask ShowMapAsync(BattleMapSnapshot snapshot, Action<int> onMapNodeClicked, CancellationToken ct);
+        UniTask ShowMapAsync(BattleMapSnapshot snapshot, Action<int> onMapNodeClicked, CancellationToken ct, Action onSaveQuit = null);
         UniTask ShowBattleMapAsync(BattleMapSnapshot snapshot, CancellationToken ct);
         UniTask<bool> ShowBattleMenuAsync(CancellationToken ct);
         UniTask ShowBattleAsync(CancellationToken ct);

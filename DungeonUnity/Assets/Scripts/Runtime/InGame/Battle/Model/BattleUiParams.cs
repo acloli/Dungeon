@@ -9,16 +9,19 @@ namespace Dungeon.Runtime.InGame.Battle.Model
     /// </summary>
     public sealed class BattleMapPageParam
     {
-        public BattleMapPageParam(BattleMapSnapshot snapshot, Action<int> onMapNodeClicked, Action onReturn = null)
+        public BattleMapPageParam(BattleMapSnapshot snapshot, Action<int> onMapNodeClicked, Action onReturn = null,
+            Action onSaveQuit = null)
         {
             Snapshot = snapshot;
             OnMapNodeClicked = onMapNodeClicked;
             OnReturn = onReturn;
+            OnSaveQuit = onSaveQuit;
         }
 
         public BattleMapSnapshot Snapshot { get; }
         public Action<int> OnMapNodeClicked { get; }
         public Action OnReturn { get; }
+        public Action OnSaveQuit { get; }
     }
 
     /// <summary>

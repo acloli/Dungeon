@@ -333,8 +333,8 @@ namespace Dungeon.Runtime.InGame.Battle
             switch (snapshot.CurrentPage)
             {
                 case BattleScenePage.Map:
-                    _view.SetSaveQuitVisible(true);
-                    await _uiCoordinator.ShowMapAsync(snapshot.Map, OnMapNodeClicked, ct);
+                    _view.SetSaveQuitVisible(false);
+                    await _uiCoordinator.ShowMapAsync(snapshot.Map, OnMapNodeClicked, ct, OnSaveQuitClicked);
                     break;
                 case BattleScenePage.Battle:
                     _view.SetSaveQuitVisible(false);

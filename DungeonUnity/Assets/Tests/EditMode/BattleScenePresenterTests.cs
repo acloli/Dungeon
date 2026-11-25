@@ -489,7 +489,7 @@ namespace Dungeon.Tests.EditMode
         }
 
         [Test]
-        public void InitializeAsync_MapState_ShowsSaveQuitButton()
+        public void InitializeAsync_MapState_PassesSaveQuitActionToMapPage()
         {
             FakeBattleSceneFlowService flowService = new FakeBattleSceneFlowService(CreateSnapshot(BattleScenePage.Map));
             FakeBattleSceneHostView view = new FakeBattleSceneHostView();
@@ -498,7 +498,8 @@ namespace Dungeon.Tests.EditMode
 
             presenter.InitializeAsync(view, 5501, () => { }, CancellationToken.None).GetAwaiter().GetResult();
 
-            Assert.That(view.IsSaveQuitVisible, Is.True);
+            Assert.That(view.IsSaveQuitVisible, Is.False);
+            Assert.That(uiCoordinator.MapSaveQuitAction, Is.Not.Null);
         }
 
         [Test]
@@ -1146,10 +1147,14 @@ namespace Dungeon.Tests.EditMode
                 return UniTask.CompletedTask;
             }
 
-            public UniTask ShowMapAsync(BattleMapSnapshot snapshot, Action<int> onMapNodeClicked, CancellationToken ct)
+            public Action MapSaveQuitAction { get; private set; }
+
+            public UniTask ShowMapAsync(BattleMapSnapshot snapshot, Action<int> onMapNodeClicked, CancellationToken ct,
+                Action onSaveQuit = null)
             {
                 ShowMapCallCount++;
                 LastMapSnapshot = snapshot;
+                MapSaveQuitAction = onSaveQuit;
                 return UniTask.CompletedTask;
             }
 

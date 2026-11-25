@@ -23,6 +23,7 @@ namespace Dungeon.Tests.EditMode
         [TestCase(InGameNodeType.Event, "EventNodeTemplate")]
         [TestCase(InGameNodeType.RestShop, "RestNodeTemplate")]
         [TestCase(InGameNodeType.Boss, "BossNodeTemplate")]
+        [TestCase(InGameNodeType.Treasure, "TreasureNodeTemplate")]
         public void BuildMapButtons_UsesTemplateForNodeType(InGameNodeType nodeType, string expectedTemplateName)
         {
             GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(MapPagePrefabPath);
@@ -65,34 +66,38 @@ namespace Dungeon.Tests.EditMode
             AssertDistinctTemplate(serialized, "_eventNodeButtonTemplate");
             AssertDistinctTemplate(serialized, "_restNodeButtonTemplate");
             AssertDistinctTemplate(serialized, "_bossNodeButtonTemplate");
+            AssertDistinctTemplate(serialized, "_treasureNodeButtonTemplate");
             AssertAssignedReference<Transform>(serialized, "_nodeRoot");
             AssertAssignedReference<Transform>(serialized, "_connectionRoot");
             AssertAssignedReference<Image>(serialized, "_connectionLineTemplate");
 
-            Assert.That(serialized.FindProperty("_nodeSpacing").vector2Value, Is.EqualTo(new Vector2(160f, 120f)));
+            Assert.That(serialized.FindProperty("_nodeSpacing").vector2Value, Is.EqualTo(new Vector2(288f, 288f)));
             Assert.That(serialized.FindProperty("_nodeOffset").vector2Value, Is.EqualTo(Vector2.zero));
-            Assert.That(serialized.FindProperty("_connectionLineThickness").floatValue, Is.EqualTo(6f));
+            Assert.That(serialized.FindProperty("_connectionLineThickness").floatValue, Is.EqualTo(10f));
             Assert.That(serialized.FindProperty("_currentNodeScale").vector3Value, Is.EqualTo(new Vector3(1.08f, 1.08f, 1f)));
         }
 
         [Test]
-        public void MapPagePrefab_NodeTemplatesHaveDifferentBackgroundStyles()
+        public void MapPagePrefab_NodeTypesHaveDistinctMarkers()
         {
             GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(MapPagePrefabPath);
 
-            AssertTemplateColor(prefab, "BattleNodeTemplate", new Color32(76, 89, 112, 255));
-            AssertTemplateColor(prefab, "EliteNodeTemplate", new Color32(153, 63, 63, 255));
-            AssertTemplateColor(prefab, "EventNodeTemplate", new Color32(63, 97, 153, 255));
-            AssertTemplateColor(prefab, "RestNodeTemplate", new Color32(70, 127, 87, 255));
-            AssertTemplateColor(prefab, "BossNodeTemplate", new Color32(178, 123, 54, 255));
-            AssertTemplateColor(prefab, "TreasureNodeTemplate", new Color32(183, 146, 61, 255));
+            Transform root = GetSerializedReference<Transform>(prefab.GetComponent<MapPage>(), "_nodeRoot");
+            AssertMarkerIcon(root, "BattleNodeTemplate", "ItemIcon_Sole");
+            AssertMarkerIcon(root, "EliteNodeTemplate", "ItemIcon_Sole");
+            Assert.That(root.Find("EliteNodeTemplate/EliteStar").GetComponent<Image>().sprite.name, Is.EqualTo("ItemIcon_Star"));
+            Assert.That(ReadText(root.Find("EventNodeTemplate/RoomIcon")), Is.EqualTo("？"));
+            AssertMarkerIcon(root, "RestNodeTemplate", "ItemIcon_Bag_Fish");
+            AssertMarkerIcon(root, "BossNodeTemplate", "ItemIcon_Cat_Icon_Purple");
+            AssertMarkerIcon(root, "TreasureNodeTemplate", "ItemIcon_Box");
         }
 
         [Test]
         public void MapPagePrefab_TreasureTemplateDeclaresButtonAndLabel()
         {
             GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(MapPagePrefabPath);
-            Transform template = prefab.transform.Find("MapNodeRoot/TreasureNodeTemplate");
+            Transform template = GetSerializedReference<Transform>(prefab.GetComponent<MapPage>(), "_nodeRoot")
+                .Find("TreasureNodeTemplate");
 
             Assert.That(template, Is.Not.Null);
             Assert.That(template.GetComponent<BattleOptionButtonView>(), Is.Not.Null);
@@ -186,14 +191,14 @@ namespace Dungeon.Tests.EditMode
                 Image[] activeConnectionLines = GetActiveConnectionLines(page);
 
                 AssertVector2(ReadAnchoredPosition(activeChildren[0]), Vector2.zero);
-                AssertVector2(ReadAnchoredPosition(activeChildren[1]), new Vector2(80f, 120f));
-                AssertVector2(ReadAnchoredPosition(activeChildren[2]), new Vector2(-80f, 120f));
+                AssertVector2(ReadAnchoredPosition(activeChildren[1]), new Vector2(144f, 288f));
+                AssertVector2(ReadAnchoredPosition(activeChildren[2]), new Vector2(-144f, 288f));
 
                 Assert.That(activeConnectionLines, Has.Length.EqualTo(2));
-                Assert.That(activeConnectionLines.All(line => line.GetComponent<Image>() != null), Is.True);
+                Assert.That(activeConnectionLines.All(line => line.GetComponent<MapRouteDots>() != null), Is.True);
                 Assert.That(activeConnectionLines.All(line => line.raycastTarget == false), Is.True);
-                AssertVector2(ReadAnchoredPosition(activeConnectionLines[0].transform), new Vector2(40f, 60f));
-                AssertVector2(ReadSize(activeConnectionLines[0].transform), new Vector2(Mathf.Sqrt(20800f), 6f));
+                AssertVector2(ReadAnchoredPosition(activeConnectionLines[0].transform), new Vector2(72f, 144f));
+                AssertVector2(ReadSize(activeConnectionLines[0].transform), new Vector2(Mathf.Sqrt(103680f), 10f));
                 Assert.That((Color32)activeConnectionLines[0].color, Is.EqualTo((Color32)new Color(0.95f, 0.74f, 0.28f, 0.8f)));
                 Assert.That((Color32)activeConnectionLines[1].color, Is.EqualTo((Color32)new Color(0.44f, 0.47f, 0.55f, 0.25f)));
             }
@@ -243,7 +248,7 @@ namespace Dungeon.Tests.EditMode
 
                 Assert.That(activeChildren[2].GetComponent<Button>().interactable, Is.False);
                 Assert.That(activeChildren[2].localScale, Is.EqualTo(Vector3.one));
-                Assert.That(activeChildren[2].GetComponent<CanvasGroup>().alpha, Is.EqualTo(0.32f));
+                Assert.That(activeChildren[2].GetComponent<CanvasGroup>().alpha, Is.EqualTo(0.58f));
             }
             finally
             {
@@ -273,11 +278,11 @@ namespace Dungeon.Tests.EditMode
 
                 Assert.That(activeChildren[0].GetComponent<CanvasGroup>().alpha, Is.EqualTo(0.68f));
                 Assert.That(activeChildren[1].GetComponent<CanvasGroup>().alpha, Is.EqualTo(0.68f));
-                Assert.That(activeChildren[2].GetComponent<CanvasGroup>().alpha, Is.EqualTo(0.32f));
+                Assert.That(activeChildren[2].GetComponent<CanvasGroup>().alpha, Is.EqualTo(0.58f));
                 Assert.That(activeChildren[3].GetComponent<CanvasGroup>().alpha, Is.EqualTo(1f));
-                Assert.That(activeChildren[4].GetComponent<CanvasGroup>().alpha, Is.EqualTo(0.32f));
+                Assert.That(activeChildren[4].GetComponent<CanvasGroup>().alpha, Is.EqualTo(0.58f));
                 Assert.That(activeChildren[5].GetComponent<CanvasGroup>().alpha, Is.EqualTo(1f));
-                Assert.That(activeChildren[6].GetComponent<CanvasGroup>().alpha, Is.EqualTo(0.32f));
+                Assert.That(activeChildren[6].GetComponent<CanvasGroup>().alpha, Is.EqualTo(0.58f));
             }
             finally
             {
@@ -347,6 +352,63 @@ namespace Dungeon.Tests.EditMode
         }
 
         [Test]
+        public void Apply_LongRouteShowsCurrentAndNextNodesAndOnlyAcceptsLegalTravel()
+        {
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(MapPagePrefabPath);
+            GameObject instance = Object.Instantiate(prefab);
+            GameObject previewInstance = Object.Instantiate(prefab);
+
+            try
+            {
+                ((RectTransform)instance.transform).sizeDelta = new Vector2(1080f, 1920f);
+                MapPage page = instance.GetComponent<MapPage>();
+                var nodes = Enumerable.Range(1, 12).Select(floor => CreateNode(floor,
+                    floor == 12 ? InGameNodeType.Boss : InGameNodeType.Battle, $"Floor {floor}",
+                    floor < 12 ? new[] { floor } : System.Array.Empty<int>())).ToArray();
+                var layouts = Enumerable.Range(0, 12).Select(index => new MapNodeLayout(index, 0, index, index + 1)).ToArray();
+                var snapshot = new BattleMapSnapshot(nodes, new[] { 8 }, currentFloor: 8, totalFloors: 12,
+                    currentNodeIndex: 7, mapRouteNodeIndices: Enumerable.Range(0, 8).ToArray(),
+                    nodeLayouts: layouts, playerHp: 64, playerMaxHp: 80, gold: 99);
+                int clicked = -1;
+                int saveQuitCalls = 0;
+                page.Apply(new BattleMapPageParam(snapshot, index => clicked = index, onSaveQuit: () => saveQuitCalls++));
+
+                ScrollRect scroll = GetSerializedReference<ScrollRect>(page, "_scrollRect");
+                Assert.That(scroll.horizontal, Is.False);
+                Assert.That(scroll.vertical, Is.True);
+                Assert.That(scroll.viewport.GetComponent<RectMask2D>(), Is.Not.Null);
+                Assert.That(scroll.content.rect.height, Is.EqualTo(3440f).Within(PositionTolerance));
+                Assert.That(scroll.content.anchoredPosition.y, Is.LessThan(0f));
+                Transform[] visibleButtons = GetActiveChildren(page);
+                RectTransform current = (RectTransform)visibleButtons[7];
+                RectTransform next = (RectTransform)visibleButtons[8];
+                float firstVisibleY = -scroll.content.anchoredPosition.y;
+                Assert.That(136f + current.anchoredPosition.y - current.rect.height / 2f, Is.GreaterThan(firstVisibleY));
+                Assert.That(136f + next.anchoredPosition.y + next.rect.height / 2f,
+                    Is.LessThan(firstVisibleY + scroll.viewport.rect.height));
+                visibleButtons[11].GetComponent<Button>().onClick.Invoke();
+                Assert.That(clicked, Is.EqualTo(-1));
+                visibleButtons[8].GetComponent<Button>().onClick.Invoke();
+                Assert.That(clicked, Is.EqualTo(8));
+                GetSerializedReference<Button>(page, "_saveQuitButton").onClick.Invoke();
+                Assert.That(saveQuitCalls, Is.EqualTo(1));
+
+                bool returned = false;
+                MapPage previewPage = previewInstance.GetComponent<MapPage>();
+                previewPage.Apply(new BattleMapPageParam(snapshot, _ => Assert.Fail("閲覧中の移動が通知された"), () => returned = true));
+                Assert.That(GetActiveChildren(previewPage).All(node => !node.GetComponent<Button>().interactable), Is.True);
+                Assert.That(GetSerializedReference<Button>(previewPage, "_saveQuitButton").gameObject.activeSelf, Is.False);
+                GetSerializedReference<Button>(previewPage, "_returnButton").onClick.Invoke();
+                Assert.That(returned, Is.True);
+            }
+            finally
+            {
+                Object.DestroyImmediate(previewInstance);
+                Object.DestroyImmediate(instance);
+            }
+        }
+
+        [Test]
         public void SetMapButtonInteractable_MatchesDisplayedButtonOrder()
         {
             GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(MapPagePrefabPath);
@@ -398,15 +460,10 @@ namespace Dungeon.Tests.EditMode
             Assert.That(component.gameObject.name, Does.EndWith("NodeTemplate"));
         }
 
-        private static void AssertTemplateColor(GameObject prefab, string templateName, Color32 expectedColor)
+        private static void AssertMarkerIcon(Transform nodeRoot, string templateName, string expectedSprite)
         {
-            Transform template = prefab.transform.Find($"MapNodeRoot/{templateName}");
-
-            Assert.That(template, Is.Not.Null, $"{templateName} should exist.");
-
-            Image image = template.GetComponent<Image>();
-            Assert.That(image, Is.Not.Null, $"{templateName} should have an Image.");
-            Assert.That((Color32)image.color, Is.EqualTo(expectedColor));
+            Image image = nodeRoot.Find($"{templateName}/RoomIcon").GetComponent<Image>();
+            Assert.That(image.sprite.name, Is.EqualTo(expectedSprite));
         }
 
         private static RuntimeMapNode CreateNode(int floor, InGameNodeType nodeType, string displayName)
@@ -505,8 +562,12 @@ namespace Dungeon.Tests.EditMode
 
         private static string ReadLabel(Transform child)
         {
-            Component label = child.Find("Label")
-                .GetComponents<Component>()
+            return ReadText(child.Find("Label"));
+        }
+
+        private static string ReadText(Transform text)
+        {
+            Component label = text.GetComponents<Component>()
                 .First(component => component.GetType().Name == "TFTextUGUI");
             SerializedObject serialized = new SerializedObject(label);
             return serialized.FindProperty("m_text").stringValue;
