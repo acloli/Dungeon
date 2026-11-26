@@ -75,7 +75,7 @@ namespace Dungeon.Runtime.InGame.Battle.Services
         /// </summary>
         public void SelectReward(BattleSceneState state, RuntimeRewardEntry rewardEntry)
         {
-            if (rewardEntry == null)
+            if (rewardEntry == null || state.CardRewardPicked)
             {
                 return;
             }
@@ -89,6 +89,11 @@ namespace Dungeon.Runtime.InGame.Battle.Services
         /// </summary>
         public void ClaimGold(BattleSceneState state)
         {
+            if (state.GoldClaimed || state.BattleGoldReward <= 0)
+            {
+                return;
+            }
+
             state.GoldClaimed = true;
             state.Gold += state.BattleGoldReward;
             state.BattleGoldReward = 0;
@@ -142,6 +147,7 @@ namespace Dungeon.Runtime.InGame.Battle.Services
         /// </summary>
         public void ContinueFromReward(BattleSceneState state, Action openMap)
         {
+            state.BattleGoldReward = 0;
             state.GoldClaimed = false;
             state.PotionClaimed = false;
             state.RelicClaimed = false;

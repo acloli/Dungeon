@@ -60,7 +60,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
             bool keepScroll = _param != null && param != null
                 && _param.Snapshot.CurrentNodeIndex == param.Snapshot.CurrentNodeIndex
                 && _param.Snapshot.TotalFloors == param.Snapshot.TotalFloors
-                && (_param.OnReturn == null) == (param.OnReturn == null);
+                && _param.IsReadOnly == param.IsReadOnly;
             Vector2 scrollPosition = _scrollRect != null && _scrollRect.content != null
                 ? _scrollRect.content.anchoredPosition : Vector2.zero;
             _param = param;
@@ -74,7 +74,16 @@ namespace Dungeon.Runtime.InGame.Battle.View
             }
 
             BattleMapSnapshot snapshot = _param.Snapshot;
-            bool readOnly = _param.OnReturn != null;
+            bool readOnly = _param.IsReadOnly;
+            if (_param.OnReturn != null && _returnButton != null)
+            {
+                TFTextUGUI label = _returnButton.GetComponentInChildren<TFTextUGUI>(true);
+                if (label != null)
+                {
+                    label.text = readOnly ? "戦闘に戻る" : "報酬に戻る";
+                    label.SetLocalizationKey(readOnly ? "battle.menu.resume" : "battle.reward.return");
+                }
+            }
             BuildMapGraph(snapshot.Nodes, snapshot.NodeLayouts,
                 readOnly ? Array.Empty<int>() : snapshot.AvailableNodeIndices,
                 snapshot.CurrentFloor, snapshot.CurrentNodeIndex, snapshot.MapRouteNodeIndices,

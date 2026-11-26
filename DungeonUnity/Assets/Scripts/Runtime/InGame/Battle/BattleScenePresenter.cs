@@ -125,6 +125,12 @@ namespace Dungeon.Runtime.InGame.Battle
             RequestRender();
         }
 
+        private void OnReturnToRewardClicked()
+        {
+            _flowService.ReturnToReward();
+            RequestRender();
+        }
+
         /// <summary>
         /// 手札選択通知
         /// </summary>
@@ -334,7 +340,8 @@ namespace Dungeon.Runtime.InGame.Battle
             {
                 case BattleScenePage.Map:
                     _view.SetSaveQuitVisible(false);
-                    await _uiCoordinator.ShowMapAsync(snapshot.Map, OnMapNodeClicked, ct, OnSaveQuitClicked);
+                    Action onReturnToReward = snapshot.Map.CanReturnToReward ? OnReturnToRewardClicked : null;
+                    await _uiCoordinator.ShowMapAsync(snapshot.Map, OnMapNodeClicked, ct, OnSaveQuitClicked, onReturnToReward);
                     break;
                 case BattleScenePage.Battle:
                     _view.SetSaveQuitVisible(false);
@@ -367,45 +374,7 @@ namespace Dungeon.Runtime.InGame.Battle
                     break;
                 case BattleScenePage.Reward:
                     _view.SetSaveQuitVisible(false);
-                    bool rewardActive = true;
-                    while (rewardActive)
-                    {
-                        RewardDialogResult rewardResult = await _uiCoordinator.ShowRewardAsync(snapshot.Reward, ct);
-                        switch (rewardResult.Action)
-                        {
-                            case RewardDialogActionType.ClaimGold:
-                                _flowService.ClaimGold();
-                                snapshot = _queryService.CreateSnapshot();
-                                break;
-                            case RewardDialogActionType.ClaimPotion:
-                                _flowService.ClaimPotion();
-                                snapshot = _queryService.CreateSnapshot();
-                                break;
-                            case RewardDialogActionType.ClaimRelic:
-                                _flowService.ClaimRelic();
-                                snapshot = _queryService.CreateSnapshot();
-                                break;
-                            case RewardDialogActionType.PickCard:
-                                RuntimeRewardEntry cardEntry = await _uiCoordinator.ShowCardPickAsync(snapshot.Reward, ct);
-                                if (cardEntry != null)
-                                {
-                                    _flowService.SelectReward(cardEntry);
-                                    snapshot = _queryService.CreateSnapshot();
-                                }
-                                break;
-                            case RewardDialogActionType.Continue:
-                                _flowService.ContinueFromReward();
-                                rewardActive = false;
-                                break;
-                        }
-
-                        if (rewardActive && await TryResolvePotionOfferAsync(snapshot, ct))
-                        {
-                            snapshot = _queryService.CreateSnapshot();
-                            _lastSnapshot = snapshot;
-                            RenderHostChrome(snapshot);
-                        }
-                    }
+                    await RenderRewardsAsync(snapshot, ct);
                     await RenderAsync(ct);
                     break;
                 case BattleScenePage.RestShop:
@@ -446,6 +415,53 @@ namespace Dungeon.Runtime.InGame.Battle
                     await _uiCoordinator.ShowResultAsync(snapshot.Result, ct);
                     _onResultBackClicked?.Invoke();
                     break;
+            }
+        }
+
+        private async UniTask RenderRewardsAsync(BattleSceneSnapshot snapshot, CancellationToken ct)
+        {
+            while (snapshot.CurrentPage == BattleScenePage.Reward)
+            {
+                ct.ThrowIfCancellationRequested();
+                _lastSnapshot = snapshot;
+                RenderHostChrome(snapshot);
+                BattleRewardSnapshot reward = snapshot.Reward;
+                RewardDialogResult result = await _uiCoordinator.ShowRewardAsync(reward, ct);
+                switch (result.Action)
+                {
+                    case RewardDialogActionType.ClaimGold:
+                        _flowService.ClaimGold();
+                        break;
+                    case RewardDialogActionType.ClaimPotion:
+                        _flowService.ClaimPotion();
+                        break;
+                    case RewardDialogActionType.ClaimRelic:
+                        _flowService.ClaimRelic();
+                        break;
+                    case RewardDialogActionType.PickCard:
+                        RuntimeRewardEntry card = await _uiCoordinator.ShowCardPickAsync(reward, ct);
+                        if (card != null)
+                        {
+                            _flowService.SelectReward(card);
+                        }
+                        break;
+                    case RewardDialogActionType.Continue:
+                        if (reward.HasPendingRewards)
+                        {
+                            _flowService.OpenRewardMap();
+                        }
+                        else
+                        {
+                            _flowService.ContinueFromReward();
+                        }
+                        return;
+                }
+
+                snapshot = _queryService.CreateSnapshot();
+                if (await TryResolvePotionOfferAsync(snapshot, ct))
+                {
+                    snapshot = _queryService.CreateSnapshot();
+                }
             }
         }
 

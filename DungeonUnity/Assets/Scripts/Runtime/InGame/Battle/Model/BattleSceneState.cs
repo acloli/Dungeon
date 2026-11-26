@@ -55,6 +55,7 @@ namespace Dungeon.Runtime.InGame.Battle.Model
         public RuntimeRelic PendingRelicReward { get; set; }
         public RuntimePotion PendingPotionReward { get; set; }
         public PendingPotionOffer PendingPotionOffer { get; set; }
+        public bool IsRewardMapOpen { get; set; }
 
         #endregion
 

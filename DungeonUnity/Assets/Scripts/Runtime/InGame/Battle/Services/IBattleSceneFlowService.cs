@@ -108,6 +108,8 @@ namespace Dungeon.Runtime.InGame.Battle.Services
         void ReplaceOwnedPotion(int index);
         void CancelPendingPotionReplace();
         void ClearOwnedInspections();
+        void OpenRewardMap();
+        void ReturnToReward();
         /// <summary>
         /// 報酬画面継続
         /// </summary>

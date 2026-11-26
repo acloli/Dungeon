@@ -75,7 +75,8 @@ namespace Dungeon.Runtime.InGame.Battle.Services
                 BuildMapNodeLayouts(state),
                 state.PlayerHp,
                 state.PlayerMaxHp,
-                state.Gold);
+                state.Gold,
+                state.IsRewardMapOpen);
         }
 
         private static int GetCurrentFloor(BattleSceneState state)

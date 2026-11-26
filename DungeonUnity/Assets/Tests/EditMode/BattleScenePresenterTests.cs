@@ -911,6 +911,10 @@ namespace Dungeon.Tests.EditMode
                 _snapshot = BattleScenePresenterTests.CreateSnapshot(BattleScenePage.Map);
             }
 
+            public void OpenRewardMap() => _snapshot = BattleScenePresenterTests.CreateSnapshot(BattleScenePage.Map);
+
+            public void ReturnToReward() => _snapshot = BattleScenePresenterTests.CreateSnapshot(BattleScenePage.Reward);
+
             public void SelectEventChoice(int choiceId)
             {
                 _snapshot = BattleScenePresenterTests.CreateSnapshot(BattleScenePage.Result);
@@ -1150,7 +1154,7 @@ namespace Dungeon.Tests.EditMode
             public Action MapSaveQuitAction { get; private set; }
 
             public UniTask ShowMapAsync(BattleMapSnapshot snapshot, Action<int> onMapNodeClicked, CancellationToken ct,
-                Action onSaveQuit = null)
+                Action onSaveQuit = null, Action onReturnToReward = null)
             {
                 ShowMapCallCount++;
                 LastMapSnapshot = snapshot;

@@ -1490,6 +1490,85 @@ namespace Dungeon.Tests.EditMode
             Assert.That(Shop(mapSnapshot).Gold, Is.EqualTo(startingGold + rewardGold));
         }
 
+        [TestCase(InGameNodeType.Battle, BattleScenePage.Battle, 0)]
+        [TestCase(InGameNodeType.RestShop, BattleScenePage.RestShop, 1)]
+        public void RewardMap_PreservesUnclaimedRewardsUntilAReachableNodeIsSelected(
+            InGameNodeType nextNode, BattleScenePage nextPage, int savedNodeIndex)
+        {
+            var saves = new FakeRunSaveService();
+            RuntimeCard finisher = CreateCard(1001, "Finisher", 1, 99);
+            RuntimePotion droppedPotion = CreatePotion(3001, "Reward Potion", PotionUseContext.Both, PotionTargetMode.Self, null);
+            RuntimePotion ownedPotion = CreatePotion(3002, "Owned Potion", PotionUseContext.Both, PotionTargetMode.Self, null);
+            RuntimeRunDefinition run = CreateRunDefinition(
+                potionDropChance: 100,
+                starterDeck: new[] { finisher },
+                nodes: new[]
+                {
+                    CreateNode(5301, 1, InGameNodeType.Battle, "First", new[] { 1 }),
+                    CreateNode(5302, 2, nextNode, "Next", new[] { 2 }),
+                    CreateNode(5303, 3, InGameNodeType.Boss, "Boss", Array.Empty<int>())
+                },
+                potionCatalog: new Dictionary<int, RuntimePotion>
+                {
+                    { droppedPotion.Id, droppedPotion },
+                    { ownedPotion.Id, ownedPotion }
+                });
+            BattleSceneFlowService service = CreateServiceWithRunSave(run, saves, 0, 0, 0, 0, 0);
+            service.Initialize(5501);
+            RunSaveData startingCheckpoint = CloneSaveData(saves.LastSavedData);
+            startingCheckpoint.MaxPotionCount = 1;
+            startingCheckpoint.OwnedPotionIds.Add(ownedPotion.Id);
+            service.InitializeFromSave(startingCheckpoint);
+            service.SelectMapNode(0);
+            service.SelectHandCard(0);
+            service.TryPlaySelectedCard();
+            BattleSceneSnapshot victory = service.CreateSnapshot();
+            int savesBeforeLeaving = saves.SaveCallCount;
+            Assert.That(victory.CurrentPage, Is.EqualTo(BattleScenePage.Reward));
+            Assert.That(victory.Reward.CanPickCard, Is.True);
+            Assert.That(victory.Reward.CanClaimGold, Is.True);
+
+            service.OpenRewardMap();
+            service.SelectMapNode(2);
+            BattleSceneSnapshot map = service.CreateSnapshot();
+            Assert.That(map.CurrentPage, Is.EqualTo(BattleScenePage.Map));
+            Assert.That(map.Map.CanReturnToReward, Is.True);
+            Assert.That(map.Map.MapRouteNodeIndices, Is.EqualTo(new[] { 0 }));
+            Assert.That(map.Map.AvailableNodeIndices, Is.EqualTo(new[] { 1 }));
+            Assert.That(saves.SaveCallCount, Is.EqualTo(savesBeforeLeaving));
+
+            service.ReturnToReward();
+            BattleSceneSnapshot returned = service.CreateSnapshot();
+            Assert.That(returned.CurrentPage, Is.EqualTo(BattleScenePage.Reward));
+            Assert.That(returned.Reward.RewardChoices, Is.EqualTo(victory.Reward.RewardChoices));
+            Assert.That(returned.Reward.BattleGoldReward, Is.EqualTo(victory.Reward.BattleGoldReward));
+            Assert.That(returned.Reward.PendingPotionReward, Is.SameAs(droppedPotion));
+            service.ClaimGold();
+            service.ClaimGold();
+            service.ClaimPotion();
+            Assert.That(service.CreateSnapshot().PotionReplace.PendingPotionOffer, Is.Not.Null);
+            service.CancelPendingPotionReplace();
+            Assert.That(service.CreateSnapshot().Reward.PendingPotionReward, Is.SameAs(droppedPotion));
+            service.ClaimPotion();
+            service.ReplaceOwnedPotion(0);
+            Assert.That(service.CreateSnapshot().Reward.PotionClaimed, Is.True);
+            Assert.That(saves.SaveCallCount, Is.EqualTo(savesBeforeLeaving));
+            service.OpenRewardMap();
+            service.SelectMapNode(1);
+            service.ReturnToReward();
+
+            BattleSceneSnapshot next = service.CreateSnapshot();
+            Assert.That(next.CurrentPage, Is.EqualTo(nextPage));
+            Assert.That(next.Map.CanReturnToReward, Is.False);
+            Assert.That(next.Map.MapRouteNodeIndices, Is.EqualTo(new[] { 0, 1 }));
+            Assert.That(next.Reward.HasPendingRewards, Is.False);
+            Assert.That(next.Map.Gold, Is.EqualTo(victory.Map.Gold + victory.Reward.BattleGoldReward));
+            Assert.That(saves.SaveCallCount, Is.EqualTo(savesBeforeLeaving + 1));
+            Assert.That(saves.LastSavedData.CurrentNodeIndex, Is.EqualTo(savedNodeIndex));
+            Assert.That(saves.LastSavedData.Gold, Is.EqualTo(next.Map.Gold));
+            Assert.That(saves.LastSavedData.OwnedPotionIds, Is.EqualTo(new[] { droppedPotion.Id }));
+        }
+
         [Test]
         public void ClaimRelic_AddsOwnedRelicAndSavesOwnedRelicIds()
         {

@@ -214,9 +214,19 @@ namespace Dungeon.Runtime.InGame.Battle.Services
                 return;
             }
 
+            InGameNodeType nodeType = _state.Nodes[index].NodeType;
+            if (_state.IsRewardMapOpen)
+            {
+                // 次の行き先が確定するまで現在の部屋の報酬を保持する
+                CompleteReward();
+                if (nodeType != InGameNodeType.RestShop)
+                {
+                    RequestSave();
+                }
+            }
+
             _state.CurrentNodeIndex = index;
             AppendMapRouteNode(index);
-            InGameNodeType nodeType = _state.Nodes[index].NodeType;
             if (nodeType == InGameNodeType.RestShop)
             {
                 // 新規ノード受理時だけ訪問状態を初期化し、発火後の状態でラインナップを生成する
@@ -426,13 +436,40 @@ namespace Dungeon.Runtime.InGame.Battle.Services
             _rewardFlowService.SelectReward(_state, rewardEntry);
         }
 
+        public void OpenRewardMap()
+        {
+            if (_state.CurrentPage != BattleScenePage.Reward)
+            {
+                return;
+            }
+
+            _state.IsRewardMapOpen = true;
+            SetCurrentPage(BattleScenePage.Map);
+        }
+
+        public void ReturnToReward()
+        {
+            if (!_state.IsRewardMapOpen)
+            {
+                return;
+            }
+
+            _state.IsRewardMapOpen = false;
+            SetCurrentPage(BattleScenePage.Reward);
+        }
+
         /// <summary>
         /// 報酬画面継続処理
         /// </summary>
         public void ContinueFromReward()
         {
-            _rewardFlowService.ContinueFromReward(_state, OpenMap);
+            CompleteReward();
             RequestSave();
+        }
+
+        private void CompleteReward()
+        {
+            _rewardFlowService.ContinueFromReward(_state, OpenMap);
         }
 
         /// <summary>
@@ -603,7 +640,10 @@ namespace Dungeon.Runtime.InGame.Battle.Services
 
             _state.PendingPotionOffer = null;
             _state.ClearOwnedPotionInspection();
-            RequestSave();
+            if (offer.Source != PotionOfferSource.Reward)
+            {
+                RequestSave();
+            }
         }
 
         /// <summary>
@@ -732,6 +772,7 @@ namespace Dungeon.Runtime.InGame.Battle.Services
         /// </summary>
         private void OpenMap()
         {
+            _state.IsRewardMapOpen = false;
             SetCurrentPage(BattleScenePage.Map);
             _state.BattleFinished = false;
             _state.SelectedCardIndex = BattleSceneConstants.UnselectedCardIndex;

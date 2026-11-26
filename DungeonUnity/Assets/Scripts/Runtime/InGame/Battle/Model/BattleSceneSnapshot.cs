@@ -91,7 +91,8 @@ namespace Dungeon.Runtime.InGame.Battle.Model
             IReadOnlyList<MapNodeLayout> nodeLayouts = null,
             int playerHp = 0,
             int playerMaxHp = 0,
-            int gold = 0)
+            int gold = 0,
+            bool canReturnToReward = false)
         {
             Nodes = nodes ?? Array.Empty<RuntimeMapNode>();
             AvailableNodeIndices = availableNodeIndices ?? Array.Empty<int>();
@@ -104,6 +105,7 @@ namespace Dungeon.Runtime.InGame.Battle.Model
             PlayerHp = playerHp;
             PlayerMaxHp = playerMaxHp;
             Gold = gold;
+            CanReturnToReward = canReturnToReward;
         }
 
         public IReadOnlyList<RuntimeMapNode> Nodes { get; }
@@ -117,6 +119,7 @@ namespace Dungeon.Runtime.InGame.Battle.Model
         public int PlayerHp { get; }
         public int PlayerMaxHp { get; }
         public int Gold { get; }
+        public bool CanReturnToReward { get; }
     }
 
     /// <summary>
@@ -251,6 +254,12 @@ namespace Dungeon.Runtime.InGame.Battle.Model
         public bool RelicDropped { get; }
         public RuntimePotion PendingPotionReward { get; }
         public RuntimeRelic PendingRelicReward { get; }
+
+        public bool CanClaimGold => !GoldClaimed && BattleGoldReward > 0;
+        public bool CanPickCard => !CardRewardPicked && RewardChoices.Count > 0;
+        public bool CanClaimPotion => !PotionClaimed && PendingPotionReward != null;
+        public bool CanClaimRelic => !RelicClaimed && PendingRelicReward != null;
+        public bool HasPendingRewards => CanClaimGold || CanPickCard || CanClaimPotion || CanClaimRelic;
     }
 
     public sealed class BattleRestShopSnapshot
