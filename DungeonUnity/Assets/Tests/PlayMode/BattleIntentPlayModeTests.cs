@@ -144,6 +144,7 @@ namespace Dungeon.Tests.PlayMode
         private IEnumerator VerifyRewardRoundTrip(BattleSceneSnapshot victory)
         {
             _harness.Presenter.OnHandCardSelectionCanceled();
+            yield return WaitForVisibleRewardRows(victory.Reward);
             yield return WaitForOpenWindow<RewardDialog>();
             var reward = UnityEngine.Object.FindFirstObjectByType<RewardDialog>();
             var board = UnityEngine.Object.FindFirstObjectByType<BattlePage>();
@@ -174,6 +175,7 @@ namespace Dungeon.Tests.PlayMode
                 .Any(node => node.GetComponent<Button>().interactable), Is.True);
             int randomBeforeReturn = _harness.RandomCounter;
             Tap(back);
+            yield return WaitForVisibleRewardRows(victory.Reward);
             yield return WaitForOpenWindow<RewardDialog>();
             reward = UnityEngine.Object.FindFirstObjectByType<RewardDialog>();
             Assert.That(_harness.RandomCounter, Is.EqualTo(randomBeforeReturn));
@@ -213,6 +215,25 @@ namespace Dungeon.Tests.PlayMode
                 .Single(button => button.interactable).onClick.Invoke();
             Assert.That(_harness.QueryService.CreateSnapshot().Reward.HasPendingRewards, Is.False);
             Assert.That(_harness.SavedRun.DeckCardIds.Count(id => id == chosenCardId), Is.EqualTo(savedCopiesBefore + 1));
+        }
+
+        private static IEnumerator WaitForVisibleRewardRows(BattleRewardSnapshot snapshot)
+        {
+            int expectedCount = (snapshot.CanClaimGold ? 1 : 0) + (snapshot.CanPickCard ? 1 : 0)
+                + (snapshot.CanClaimPotion ? 1 : 0) + (snapshot.CanClaimRelic ? 1 : 0);
+            for (int frame = 0; frame < SceneInitializationFrameLimit; frame++)
+            {
+                var dialog = UnityEngine.Object.FindFirstObjectByType<RewardDialog>();
+                if (dialog != null && dialog.CanvasGroup.alpha > 0)
+                {
+                    var rows = dialog.GetComponentsInChildren<BattleOptionButtonView>();
+                    Assert.That(rows, Has.Length.EqualTo(expectedCount), "報酬の表示開始時に一覧が揃っていない");
+                    Assert.That(rows.All(row => ((RectTransform)row.transform).rect.height > 0), Is.True);
+                    yield break;
+                }
+                yield return null;
+            }
+            Assert.Fail("報酬の表示が開始されなかった");
         }
 
         private static IEnumerator WaitForOpenWindow<T>() where T : MonoBehaviour

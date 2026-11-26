@@ -55,16 +55,12 @@ namespace Dungeon.Runtime.InGame.Battle.View
         {
             ct.ThrowIfCancellationRequested();
             _param = param as BattleRewardDialogParam;
-            return UniTask.CompletedTask;
-        }
-
-        protected override void OnOpened()
-        {
             _submitted = false;
             BuildRows();
             ApplyHeaderAndFooter();
             ResetRewardScroll();
             WireButtons();
+            return UniTask.CompletedTask;
         }
 
         protected override void OnClosed()

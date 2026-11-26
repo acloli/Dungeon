@@ -211,7 +211,6 @@ namespace Dungeon.Tests.EditMode
                 IUIDialog lifecycle = dialog;
                 lifecycle.OnPreOpenAsync(new BattleRewardDialogParam(reward), System.Threading.CancellationToken.None)
                     .GetAwaiter().GetResult();
-                lifecycle.OnOpened();
 
                 var rows = dialog.GetComponentsInChildren<BattleOptionButtonView>();
                 Assert.That(rows, Has.Length.EqualTo(withExtraRow ? 5 : 4));
