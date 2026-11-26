@@ -40,6 +40,24 @@ namespace Dungeon.Tests.EditMode
         }
 
         [Test]
+        public void ShowRewardAsync_PassesOnRewardClaimedCallback()
+        {
+            FakeUIService uiService = new FakeUIService();
+            BattleSceneUiCoordinator coordinator = new BattleSceneUiCoordinator(uiService);
+            FakeBattleSceneHostView hostView = new FakeBattleSceneHostView();
+            BattleSceneSnapshot snapshot = CreateSnapshot(BattleScenePage.Reward);
+            Func<RewardDialogActionType, BattleRewardSnapshot> onRewardClaimed = _ => snapshot.Reward;
+
+            coordinator.InitializeAsync(hostView, CancellationToken.None).GetAwaiter().GetResult();
+            coordinator.ShowRewardAsync(snapshot.Reward, CancellationToken.None, onRewardClaimed).GetAwaiter().GetResult();
+
+            BattleRewardDialogParam payload = ExtractPayload<BattleRewardDialogParam>(uiService.LastRewardDialogParam);
+            Assert.That(payload, Is.Not.Null);
+            Assert.That(payload.Snapshot, Is.SameAs(snapshot.Reward));
+            Assert.That(payload.OnRewardClaimed, Is.SameAs(onRewardClaimed));
+        }
+
+        [Test]
         public void ShowShopAsync_DispatchesCorrectDialog()
         {
             FakeUIService uiService = new FakeUIService();

@@ -32,14 +32,16 @@ namespace Dungeon.Runtime.InGame.Battle.Model
     /// </summary>
     public sealed class BattleRewardDialogParam
     {
-        public BattleRewardDialogParam(BattleRewardSnapshot snapshot, ILocalizationService localization = null)
+        public BattleRewardDialogParam(BattleRewardSnapshot snapshot, ILocalizationService localization = null, Func<RewardDialogActionType, BattleRewardSnapshot> onRewardClaimed = null)
         {
             Snapshot = snapshot;
             Localization = localization;
+            OnRewardClaimed = onRewardClaimed;
         }
 
         public BattleRewardSnapshot Snapshot { get; }
         public ILocalizationService Localization { get; }
+        public Func<RewardDialogActionType, BattleRewardSnapshot> OnRewardClaimed { get; }
     }
 
     /// <summary>

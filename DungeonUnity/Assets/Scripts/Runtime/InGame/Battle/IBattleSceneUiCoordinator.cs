@@ -18,7 +18,7 @@ namespace Dungeon.Runtime.InGame.Battle
         UniTask ShowBattleMapAsync(BattleMapSnapshot snapshot, CancellationToken ct);
         UniTask<bool> ShowBattleMenuAsync(CancellationToken ct);
         UniTask ShowBattleAsync(CancellationToken ct);
-        UniTask<RewardDialogResult> ShowRewardAsync(BattleRewardSnapshot snapshot, CancellationToken ct);
+        UniTask<RewardDialogResult> ShowRewardAsync(BattleRewardSnapshot snapshot, CancellationToken ct, Func<RewardDialogActionType, BattleRewardSnapshot> onRewardClaimed = null);
         UniTask<RestShopDialogAction> ShowRestShopAsync(BattleRestShopSnapshot snapshot, CancellationToken ct);
         UniTask ShowResultAsync(BattleResultSnapshot snapshot, CancellationToken ct);
         UniTask<ShopDialogResult> ShowShopAsync(BattleShopSnapshot snapshot, CancellationToken ct);

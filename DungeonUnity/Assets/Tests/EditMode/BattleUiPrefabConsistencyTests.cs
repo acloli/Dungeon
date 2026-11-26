@@ -183,6 +183,171 @@ namespace Dungeon.Tests.EditMode
             }
         }
 
+        [Test]
+        public void RewardDialog_RefreshesInPlaceForClaimsAndClosesForCardPick()
+        {
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{UiFolder}/RewardDialog.prefab");
+            GameObject instance = Object.Instantiate(prefab);
+
+            try
+            {
+                RewardDialog dialog = instance.GetComponent<RewardDialog>();
+                RuntimeCard card = CreateCard(1001, "Strike", 1);
+                RuntimeRewardEntry choice = new RuntimeRewardEntry(RewardType.Card, card.Id, card, null, null, 10, 1, 99);
+                RuntimePotion potion = new RuntimePotion(7, "potion_prism_blast", "Prism Blast", "", "", "", "",
+                    CardRarity.Rare, default, default, null);
+                RuntimeRelic relic = new RuntimeRelic(1, "echo", "Echo Bell", "", "", "", "relic_art_echo_vessel", CardRarity.Uncommon);
+                bool goldClaimed = false;
+                bool potionClaimed = false;
+                bool relicClaimed = false;
+                List<RewardDialogActionType> claimedActions = new List<RewardDialogActionType>();
+
+                BattleRewardSnapshot BuildSnapshot() => new BattleRewardSnapshot(
+                    rewardChoices: new[] { choice },
+                    goldClaimed: goldClaimed,
+                    battleGoldReward: goldClaimed ? 0 : 25,
+                    potionDropped: true,
+                    potionClaimed: potionClaimed,
+                    pendingPotionReward: potionClaimed ? null : potion,
+                    relicDropped: true,
+                    relicClaimed: relicClaimed,
+                    pendingRelicReward: relicClaimed ? null : relic);
+
+                BattleRewardDialogParam param = new BattleRewardDialogParam(
+                    BuildSnapshot(),
+                    onRewardClaimed: action =>
+                    {
+                        claimedActions.Add(action);
+                        switch (action)
+                        {
+                            case RewardDialogActionType.ClaimGold:
+                                goldClaimed = true;
+                                break;
+                            case RewardDialogActionType.ClaimPotion:
+                                potionClaimed = true;
+                                break;
+                            case RewardDialogActionType.ClaimRelic:
+                                relicClaimed = true;
+                                break;
+                        }
+
+                        return BuildSnapshot();
+                    });
+
+                IUIDialog lifecycle = dialog;
+                lifecycle.OnPreOpenAsync(param, System.Threading.CancellationToken.None).GetAwaiter().GetResult();
+                lifecycle.OnOpened();
+                Cysharp.Threading.Tasks.UniTask<RewardDialogResult> resultTask =
+                    dialog.WaitForResultAsync(System.Threading.CancellationToken.None);
+
+                Assert.That(GetRewardRowLabels(dialog), Is.EqualTo(new[] { "+25 Gold", "Pick a Card", "Prism Blast", "Echo Bell" }));
+
+                InvokeRewardRow(dialog, "+25 Gold");
+                Assert.That(resultTask.Status, Is.EqualTo(Cysharp.Threading.Tasks.UniTaskStatus.Pending));
+                Assert.That(GetRewardRowLabels(dialog), Is.EqualTo(new[] { "Pick a Card", "Prism Blast", "Echo Bell" }));
+
+                InvokeRewardRow(dialog, "Prism Blast");
+                Assert.That(resultTask.Status, Is.EqualTo(Cysharp.Threading.Tasks.UniTaskStatus.Pending));
+                Assert.That(GetRewardRowLabels(dialog), Is.EqualTo(new[] { "Pick a Card", "Echo Bell" }));
+
+                InvokeRewardRow(dialog, "Echo Bell");
+                Assert.That(resultTask.Status, Is.EqualTo(Cysharp.Threading.Tasks.UniTaskStatus.Pending));
+                Assert.That(GetRewardRowLabels(dialog), Is.EqualTo(new[] { "Pick a Card" }));
+                Assert.That(claimedActions, Is.EqualTo(new[]
+                {
+                    RewardDialogActionType.ClaimGold,
+                    RewardDialogActionType.ClaimPotion,
+                    RewardDialogActionType.ClaimRelic
+                }));
+
+                InvokeRewardRow(dialog, "Pick a Card");
+                Assert.That(resultTask.Status, Is.EqualTo(Cysharp.Threading.Tasks.UniTaskStatus.Succeeded));
+                Assert.That(resultTask.GetAwaiter().GetResult().Action, Is.EqualTo(RewardDialogActionType.PickCard));
+                Assert.That(claimedActions, Has.Count.EqualTo(3));
+            }
+            finally
+            {
+                Object.DestroyImmediate(instance);
+            }
+        }
+
+        [Test]
+        public void RewardDialog_UpdatesContinueToProceedAfterLastRewardClaimedInPlace()
+        {
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{UiFolder}/RewardDialog.prefab");
+            GameObject instance = Object.Instantiate(prefab);
+
+            try
+            {
+                RewardDialog dialog = instance.GetComponent<RewardDialog>();
+                BattleRewardSnapshot initial = new BattleRewardSnapshot(
+                    rewardChoices: System.Array.Empty<RuntimeRewardEntry>(),
+                    battleGoldReward: 25);
+                BattleRewardDialogParam param = new BattleRewardDialogParam(
+                    initial,
+                    onRewardClaimed: _ => new BattleRewardSnapshot(
+                        rewardChoices: System.Array.Empty<RuntimeRewardEntry>(),
+                        goldClaimed: true));
+
+                IUIDialog lifecycle = dialog;
+                lifecycle.OnPreOpenAsync(param, System.Threading.CancellationToken.None).GetAwaiter().GetResult();
+                lifecycle.OnOpened();
+                Cysharp.Threading.Tasks.UniTask<RewardDialogResult> resultTask =
+                    dialog.WaitForResultAsync(System.Threading.CancellationToken.None);
+
+                Component continueLabel = GetSerializedReference<Component>(dialog, "_continueLabel");
+                Assert.That(ReadText(continueLabel), Is.EqualTo("Skip Rewards"));
+
+                InvokeRewardRow(dialog, "+25 Gold");
+
+                Assert.That(resultTask.Status, Is.EqualTo(Cysharp.Threading.Tasks.UniTaskStatus.Pending));
+                Assert.That(GetRewardRowLabels(dialog), Is.Empty);
+                Assert.That(ReadText(continueLabel), Is.EqualTo("Proceed"));
+
+                InvokeButton(GetSerializedReference<Button>(dialog, "_continueButton"));
+                Assert.That(resultTask.Status, Is.EqualTo(Cysharp.Threading.Tasks.UniTaskStatus.Succeeded));
+                Assert.That(resultTask.GetAwaiter().GetResult().Action, Is.EqualTo(RewardDialogActionType.Continue));
+            }
+            finally
+            {
+                Object.DestroyImmediate(instance);
+            }
+        }
+
+        [Test]
+        public void RewardDialog_ClosesWhenClaimCallbackReturnsNull()
+        {
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{UiFolder}/RewardDialog.prefab");
+            GameObject instance = Object.Instantiate(prefab);
+
+            try
+            {
+                RewardDialog dialog = instance.GetComponent<RewardDialog>();
+                RuntimePotion potion = new RuntimePotion(7, "potion_prism_blast", "Prism Blast", "", "", "", "",
+                    CardRarity.Rare, default, default, null);
+                BattleRewardSnapshot snapshot = new BattleRewardSnapshot(
+                    rewardChoices: System.Array.Empty<RuntimeRewardEntry>(),
+                    potionDropped: true,
+                    pendingPotionReward: potion);
+                BattleRewardDialogParam param = new BattleRewardDialogParam(snapshot, onRewardClaimed: _ => null);
+
+                IUIDialog lifecycle = dialog;
+                lifecycle.OnPreOpenAsync(param, System.Threading.CancellationToken.None).GetAwaiter().GetResult();
+                lifecycle.OnOpened();
+                Cysharp.Threading.Tasks.UniTask<RewardDialogResult> resultTask =
+                    dialog.WaitForResultAsync(System.Threading.CancellationToken.None);
+
+                InvokeRewardRow(dialog, "Prism Blast");
+
+                Assert.That(resultTask.Status, Is.EqualTo(Cysharp.Threading.Tasks.UniTaskStatus.Succeeded));
+                Assert.That(resultTask.GetAwaiter().GetResult().Action, Is.EqualTo(RewardDialogActionType.ClaimPotion));
+            }
+            finally
+            {
+                Object.DestroyImmediate(instance);
+            }
+        }
+
         [TestCase(false)]
         [TestCase(true)]
         public void RewardDialog_EnablesScrollOnlyPastFourRows(bool withExtraRow)
@@ -975,6 +1140,22 @@ namespace Dungeon.Tests.EditMode
             }
 
             return labels;
+        }
+
+        private static void InvokeRewardRow(RewardDialog dialog, string expectedLabel)
+        {
+            BattleOptionButtonView[] rows = dialog.GetComponentsInChildren<BattleOptionButtonView>(false);
+            for (int i = 0; i < rows.Length; i++)
+            {
+                Component labelText = GetSerializedReference<Component>(rows[i], "_labelText");
+                if (ReadText(labelText) == expectedLabel)
+                {
+                    InvokeButton(rows[i]);
+                    return;
+                }
+            }
+
+            Assert.Fail($"Reward row '{expectedLabel}' was not found.");
         }
 
         private static string ReadText(Component textComponent)

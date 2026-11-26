@@ -672,6 +672,96 @@ namespace Dungeon.Tests.EditMode
             Assert.That(uiCoordinator.LastEventSnapshot, Is.Not.Null);
         }
 
+        [Test]
+        public void InitializeAsync_RewardState_InPlaceClaimRefreshesWithoutReopeningAndProceeds()
+        {
+            BattleSceneSnapshotBuilder initialBuilder = BattleTestData.Snapshot(BattleScenePage.Reward);
+            initialBuilder.Combat = new BattleCombatSnapshot(40, 40, 3, 0, gold: 100);
+            initialBuilder.Map = new BattleMapSnapshot(Array.Empty<RuntimeMapNode>(), Array.Empty<int>(), string.Empty, 1, 8, -1);
+            initialBuilder.Reward = new BattleRewardSnapshot(
+                rewardChoices: Array.Empty<RuntimeRewardEntry>(),
+                battleGoldReward: 25);
+
+            BattleSceneSnapshotBuilder claimedBuilder = BattleTestData.Snapshot(BattleScenePage.Reward);
+            claimedBuilder.Combat = new BattleCombatSnapshot(40, 40, 3, 0, gold: 125);
+            claimedBuilder.Map = initialBuilder.Map;
+            claimedBuilder.HostChrome = new BattleHostChromeSnapshot(
+                ownedRelics: new[]
+                {
+                    new MultiIconViewModel(MultiIconKind.Relic, "Echo Bell", "Desc", "relic_1", CardRarity.Uncommon)
+                });
+            claimedBuilder.Reward = new BattleRewardSnapshot(
+                rewardChoices: Array.Empty<RuntimeRewardEntry>(),
+                goldClaimed: true,
+                battleGoldReward: 0);
+
+            FakeBattleSceneFlowService flowService = new FakeBattleSceneFlowService(initialBuilder.Build())
+            {
+                SnapshotAfterClaimGold = claimedBuilder.Build()
+            };
+            FakeBattleSceneHostView view = new FakeBattleSceneHostView();
+            FakeBattleSceneUiCoordinator uiCoordinator = new FakeBattleSceneUiCoordinator();
+            uiCoordinator.RewardActionsToClaimBeforeResult.Add(RewardDialogActionType.ClaimGold);
+            BattleScenePresenter presenter = new BattleScenePresenter(flowService, flowService, new BattlePagePresenter(), uiCoordinator);
+
+            presenter.InitializeAsync(view, 5501, () => { }, CancellationToken.None).GetAwaiter().GetResult();
+
+            Assert.That(uiCoordinator.ShowRewardCallCount, Is.EqualTo(1));
+            Assert.That(flowService.ClaimGoldCallCount, Is.EqualTo(1));
+            Assert.That(uiCoordinator.RewardRefreshSnapshots, Has.Count.EqualTo(1));
+            Assert.That(uiCoordinator.RewardRefreshSnapshots[0].CanClaimGold, Is.False);
+            Assert.That(view.BattlePageView.LastRunHeaderGold, Is.EqualTo(125));
+            Assert.That(view.OwnedRelicBuildCounts, Is.EqualTo(new[] { 0, 0, 1, 0 }));
+            Assert.That(flowService.ContinueFromRewardCallCount, Is.EqualTo(1));
+            Assert.That(flowService.OpenRewardMapCallCount, Is.Zero);
+        }
+
+        [Test]
+        public void InitializeAsync_RewardState_FullPotionClaimFallsBackToPotionReplaceDialog()
+        {
+            RuntimePotion potion = new RuntimePotion(7, "potion_prism_blast", "Prism Blast", "", "", "", "",
+                CardRarity.Rare, default, default, null);
+
+            BattleSceneSnapshotBuilder initialBuilder = BattleTestData.Snapshot(BattleScenePage.Reward);
+            initialBuilder.Reward = new BattleRewardSnapshot(
+                rewardChoices: Array.Empty<RuntimeRewardEntry>(),
+                potionDropped: true,
+                pendingPotionReward: potion);
+
+            BattleSceneSnapshotBuilder fullOfferBuilder = BattleTestData.Snapshot(BattleScenePage.Reward);
+            fullOfferBuilder.Reward = initialBuilder.Reward;
+            fullOfferBuilder.PotionReplace = new BattlePotionReplaceSnapshot(
+                Array.Empty<MultiIconViewModel>(),
+                new PendingPotionOffer(potion, PotionOfferSource.Reward));
+
+            BattleSceneSnapshotBuilder afterReplaceBuilder = BattleTestData.Snapshot(BattleScenePage.Reward);
+            afterReplaceBuilder.Reward = new BattleRewardSnapshot(
+                rewardChoices: Array.Empty<RuntimeRewardEntry>(),
+                potionDropped: true,
+                potionClaimed: true);
+
+            FakeBattleSceneFlowService flowService = new FakeBattleSceneFlowService(initialBuilder.Build())
+            {
+                SnapshotAfterClaimPotion = fullOfferBuilder.Build(),
+                SnapshotAfterReplaceOwnedPotion = afterReplaceBuilder.Build()
+            };
+            FakeBattleSceneHostView view = new FakeBattleSceneHostView();
+            FakeBattleSceneUiCoordinator uiCoordinator = new FakeBattleSceneUiCoordinator
+            {
+                PotionReplaceResult = new PotionReplaceDialogResult { IsCanceled = false, SelectedPotionIndex = 0 }
+            };
+            uiCoordinator.RewardActionsToClaimBeforeResult.Add(RewardDialogActionType.ClaimPotion);
+            BattleScenePresenter presenter = new BattleScenePresenter(flowService, flowService, new BattlePagePresenter(), uiCoordinator);
+
+            presenter.InitializeAsync(view, 5501, () => { }, CancellationToken.None).GetAwaiter().GetResult();
+
+            Assert.That(flowService.ClaimPotionCallCount, Is.EqualTo(1));
+            Assert.That(uiCoordinator.ShowPotionReplaceCallCount, Is.EqualTo(1));
+            Assert.That(flowService.ReplaceOwnedPotionCallCount, Is.EqualTo(1));
+            Assert.That(uiCoordinator.ShowRewardCallCount, Is.EqualTo(2));
+            Assert.That(flowService.ContinueFromRewardCallCount, Is.EqualTo(1));
+        }
+
         private sealed class FakeBattleSceneFlowService : IBattleSceneFlowService
         {
             private BattleSceneSnapshot _snapshot;
@@ -698,12 +788,20 @@ namespace Dungeon.Tests.EditMode
             public int ClearOwnedInspectionsCallCount { get; private set; }
             public int ConfirmCardSelectCallCount { get; private set; }
             public int CancelCardSelectCallCount { get; private set; }
+            public int ClaimGoldCallCount { get; private set; }
+            public int ClaimPotionCallCount { get; private set; }
+            public int ClaimRelicCallCount { get; private set; }
+            public int ContinueFromRewardCallCount { get; private set; }
+            public int OpenRewardMapCallCount { get; private set; }
             public int InitializeCallCount { get; private set; }
             public int InitializeFromSaveCallCount { get; private set; }
             public bool DoesSelectedCardRequireEnemyTargetResult { get; set; } = true;
             public BattleSceneSnapshot SnapshotAfterUsePotion { get; set; }
             public BattleSceneSnapshot SnapshotAfterReplaceOwnedPotion { get; set; }
             public BattleSceneSnapshot SnapshotAfterCancelPendingPotionReplace { get; set; }
+            public BattleSceneSnapshot SnapshotAfterClaimGold { get; set; }
+            public BattleSceneSnapshot SnapshotAfterClaimPotion { get; set; }
+            public BattleSceneSnapshot SnapshotAfterClaimRelic { get; set; }
             public IReadOnlyList<RuntimeCard> CardSelectCards { get; set; } = Array.Empty<RuntimeCard>();
             public IReadOnlyDictionary<int, int> CardSelectPrices { get; set; } = new Dictionary<int, int>();
             public IReadOnlyDictionary<int, RuntimeCard> CardSelectUpgradedCards { get; set; } = new Dictionary<int, RuntimeCard>();
@@ -799,14 +897,29 @@ namespace Dungeon.Tests.EditMode
 
             public void ClaimGold()
             {
+                ClaimGoldCallCount++;
+                if (SnapshotAfterClaimGold != null)
+                {
+                    _snapshot = SnapshotAfterClaimGold;
+                }
             }
 
             public void ClaimPotion()
             {
+                ClaimPotionCallCount++;
+                if (SnapshotAfterClaimPotion != null)
+                {
+                    _snapshot = SnapshotAfterClaimPotion;
+                }
             }
 
             public void ClaimRelic()
             {
+                ClaimRelicCallCount++;
+                if (SnapshotAfterClaimRelic != null)
+                {
+                    _snapshot = SnapshotAfterClaimRelic;
+                }
             }
 
             public void InspectOwnedRelic(int index)
@@ -908,10 +1021,15 @@ namespace Dungeon.Tests.EditMode
 
             public void ContinueFromReward()
             {
+                ContinueFromRewardCallCount++;
                 _snapshot = BattleScenePresenterTests.CreateSnapshot(BattleScenePage.Map);
             }
 
-            public void OpenRewardMap() => _snapshot = BattleScenePresenterTests.CreateSnapshot(BattleScenePage.Map);
+            public void OpenRewardMap()
+            {
+                OpenRewardMapCallCount++;
+                _snapshot = BattleScenePresenterTests.CreateSnapshot(BattleScenePage.Map);
+            }
 
             public void ReturnToReward() => _snapshot = BattleScenePresenterTests.CreateSnapshot(BattleScenePage.Reward);
 
@@ -949,6 +1067,7 @@ namespace Dungeon.Tests.EditMode
             public bool IsOwnedPotionUseVisible { get; private set; }
             public bool LastHostChromeInteractable { get; private set; } = true;
             public int HostBackgroundWireCallCount { get; private set; }
+            public List<int> OwnedRelicBuildCounts { get; } = new List<int>();
             private Action _onSaveQuitClicked;
             private Action _onUsePotionClicked;
             private Action _onHostBackgroundClicked;
@@ -956,6 +1075,7 @@ namespace Dungeon.Tests.EditMode
             public void BuildOwnedRelics(IReadOnlyList<MultiIconViewModel> relics, Action<int> onClicked)
             {
                 LastOwnedRelics = relics ?? Array.Empty<MultiIconViewModel>();
+                OwnedRelicBuildCounts.Add(LastOwnedRelics.Count);
             }
 
             public void SetOwnedRelicHint(string message, int selectedIndex)
@@ -1052,7 +1172,11 @@ namespace Dungeon.Tests.EditMode
             public void WireHeaderButtons(Action onMap, Action onMenu) { }
             public void WireCardInteractions(Action<int> onInspected, Func<int, int, bool> onPlay, Action onCanceled) { }
             public void SetCombatSnapshot(BattleCombatSnapshot snapshot) { }
-            public void SetRunHeader(int currentFloor, int totalFloors, int gold) { }
+            public void SetRunHeader(int currentFloor, int totalFloors, int gold)
+            {
+                LastRunHeaderGold = gold;
+            }
+            public int LastRunHeaderGold { get; private set; }
             public int BuildCallCount { get; private set; }
             public int LastEnemyButtonCount { get; private set; }
             public string LastPlayerText { get; private set; }
@@ -1128,6 +1252,7 @@ namespace Dungeon.Tests.EditMode
             public int ShowBattleCallCount { get; private set; }
             public int ShowShopCallCount { get; private set; }
             public int ShowEventCallCount { get; private set; }
+            public int ShowRewardCallCount { get; private set; }
             public int ShowPotionReplaceCallCount { get; private set; }
             public int ShowPileInspectCallCount { get; private set; }
             public BattlePileInspectSnapshot LastPileInspectSnapshot { get; private set; }
@@ -1138,6 +1263,8 @@ namespace Dungeon.Tests.EditMode
             public PotionReplaceDialogResult PotionReplaceResult { get; set; }
             public CardSelectDialogResult CardSelectResult { get; set; }
             public RuntimeCard CardToSelectBeforeResult { get; set; }
+            public List<RewardDialogActionType> RewardActionsToClaimBeforeResult { get; } = new List<RewardDialogActionType>();
+            public List<BattleRewardSnapshot> RewardRefreshSnapshots { get; } = new List<BattleRewardSnapshot>();
             public BattleCardSelectDialogParam LastCardSelectParam { get; private set; }
             public CardSelectMode LastCardSelectMode { get; private set; }
             public bool LastCardSelectShowPrice { get; private set; }
@@ -1170,8 +1297,25 @@ namespace Dungeon.Tests.EditMode
                 return UniTask.CompletedTask;
             }
 
-            public UniTask<RewardDialogResult> ShowRewardAsync(BattleRewardSnapshot snapshot, CancellationToken ct)
+            public UniTask<RewardDialogResult> ShowRewardAsync(
+                BattleRewardSnapshot snapshot,
+                CancellationToken ct,
+                Func<RewardDialogActionType, BattleRewardSnapshot> onRewardClaimed = null)
             {
+                ShowRewardCallCount++;
+                while (RewardActionsToClaimBeforeResult.Count > 0)
+                {
+                    RewardDialogActionType action = RewardActionsToClaimBeforeResult[0];
+                    RewardActionsToClaimBeforeResult.RemoveAt(0);
+                    BattleRewardSnapshot refreshed = onRewardClaimed?.Invoke(action);
+                    if (refreshed == null)
+                    {
+                        return UniTask.FromResult(new RewardDialogResult { Action = action });
+                    }
+
+                    RewardRefreshSnapshots.Add(refreshed);
+                }
+
                 return UniTask.FromResult(new RewardDialogResult { Action = RewardDialogActionType.Continue });
             }
 

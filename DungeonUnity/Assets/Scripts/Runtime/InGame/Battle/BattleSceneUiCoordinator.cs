@@ -132,14 +132,14 @@ namespace Dungeon.Runtime.InGame.Battle
         /// <summary>
         /// 報酬ダイアログ表示
         /// </summary>
-        public async UniTask<RewardDialogResult> ShowRewardAsync(BattleRewardSnapshot snapshot, CancellationToken ct)
+        public async UniTask<RewardDialogResult> ShowRewardAsync(BattleRewardSnapshot snapshot, CancellationToken ct, Func<RewardDialogActionType, BattleRewardSnapshot> onRewardClaimed = null)
         {
             await _uiService.ClearStackAsync(ct);
             _hostView?.ShowRewardBackdrop();
 
             return await ShowHostChromeModalAsync(
                 () => _uiService.ShowDialogAsync<RewardDialog, RewardDialogResult>(
-                    BattleDialogOpenParams.Cached(new BattleRewardDialogParam(snapshot, _localization)), ct));
+                    BattleDialogOpenParams.Cached(new BattleRewardDialogParam(snapshot, _localization, onRewardClaimed)), ct));
         }
 
         /// <summary>

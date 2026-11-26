@@ -49,6 +49,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
         private static readonly Color SelectionRowSurface = new Color32(245, 238, 253, 255);
         private readonly List<BattleOptionButtonView> _rows = new();
         private BattleRewardDialogParam _param;
+        private BattleRewardSnapshot _snapshot;
         private bool _submitted;
 
         protected override UniTask OnPreOpenAsync(object param, CancellationToken ct)
@@ -56,9 +57,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
             ct.ThrowIfCancellationRequested();
             _param = param as BattleRewardDialogParam;
             _submitted = false;
-            BuildRows();
-            ApplyHeaderAndFooter();
-            ResetRewardScroll();
+            Refresh(_param?.Snapshot);
             WireButtons();
             return UniTask.CompletedTask;
         }
@@ -67,13 +66,22 @@ namespace Dungeon.Runtime.InGame.Battle.View
         {
             UnwireButtons();
             ClearRows();
+            _snapshot = null;
+        }
+
+        private void Refresh(BattleRewardSnapshot snapshot)
+        {
+            _snapshot = snapshot;
+            BuildRows();
+            ApplyHeaderAndFooter();
+            ResetRewardScroll();
         }
 
         private void BuildRows()
         {
             ClearRows();
 
-            BattleRewardSnapshot snapshot = _param?.Snapshot;
+            BattleRewardSnapshot snapshot = _snapshot;
             if (snapshot == null || _rewardRoot == null || _rewardButtonTemplate == null)
             {
                 return;
@@ -112,7 +120,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
         {
             BattleOptionButtonView row = Instantiate(_rewardButtonTemplate, _rewardRoot);
             bool opensSelection = action == RewardDialogActionType.PickCard;
-            row.Configure(label, () => Submit(action));
+            row.Configure(label, () => OnRowClicked(action));
             row.SetIcon(icon);
             row.SetDecoration(
                 opensSelection ? SelectionRowRim : DefaultRowRim,
@@ -181,7 +189,14 @@ namespace Dungeon.Runtime.InGame.Battle.View
                 if (row == null) continue;
                 row.Clear();
                 row.gameObject.SetActive(false);
-                Destroy(row.gameObject);
+                if (Application.isPlaying)
+                {
+                    Destroy(row.gameObject);
+                }
+                else
+                {
+                    DestroyImmediate(row.gameObject);
+                }
             }
             _rows.Clear();
         }
@@ -197,6 +212,28 @@ namespace Dungeon.Runtime.InGame.Battle.View
         {
             if (_continueButton != null)
                 _continueButton.onClick.RemoveAllListeners();
+        }
+
+        private void OnRowClicked(RewardDialogActionType action)
+        {
+            if (_submitted)
+            {
+                return;
+            }
+
+            if (action != RewardDialogActionType.PickCard
+                && action != RewardDialogActionType.Continue
+                && _param?.OnRewardClaimed != null)
+            {
+                BattleRewardSnapshot refreshedSnapshot = _param.OnRewardClaimed.Invoke(action);
+                if (refreshedSnapshot != null)
+                {
+                    Refresh(refreshedSnapshot);
+                    return;
+                }
+            }
+
+            Submit(action);
         }
 
         private void OnContinueClicked()

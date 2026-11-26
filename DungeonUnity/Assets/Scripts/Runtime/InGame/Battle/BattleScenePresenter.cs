@@ -423,31 +423,32 @@ namespace Dungeon.Runtime.InGame.Battle
             while (snapshot.CurrentPage == BattleScenePage.Reward)
             {
                 ct.ThrowIfCancellationRequested();
-                _lastSnapshot = snapshot;
-                RenderHostChrome(snapshot);
-                _battlePagePresenter.RenderBackdrop(snapshot.Combat, snapshot.Map);
+                RenderRewardBackdrop(snapshot);
                 BattleRewardSnapshot reward = snapshot.Reward;
-                RewardDialogResult result = await _uiCoordinator.ShowRewardAsync(reward, ct);
+                RewardDialogResult result = await _uiCoordinator.ShowRewardAsync(reward, ct, OnRewardClaimed);
                 switch (result.Action)
                 {
                     case RewardDialogActionType.ClaimGold:
-                        _flowService.ClaimGold();
+                    case RewardDialogActionType.ClaimRelic:
+                        TryClaimReward(result.Action);
                         break;
                     case RewardDialogActionType.ClaimPotion:
-                        _flowService.ClaimPotion();
-                        break;
-                    case RewardDialogActionType.ClaimRelic:
-                        _flowService.ClaimRelic();
+                        if (_queryService.CreateSnapshot().PotionReplace.PendingPotionOffer == null)
+                        {
+                            TryClaimReward(result.Action);
+                        }
                         break;
                     case RewardDialogActionType.PickCard:
-                        RuntimeRewardEntry card = await _uiCoordinator.ShowCardPickAsync(reward, ct);
+                        RuntimeRewardEntry card = await _uiCoordinator.ShowCardPickAsync(
+                            _queryService.CreateSnapshot().Reward, ct);
                         if (card != null)
                         {
                             _flowService.SelectReward(card);
                         }
                         break;
                     case RewardDialogActionType.Continue:
-                        if (reward.HasPendingRewards)
+                        BattleRewardSnapshot latestReward = _queryService.CreateSnapshot().Reward;
+                        if (latestReward.HasPendingRewards)
                         {
                             _flowService.OpenRewardMap();
                         }
@@ -464,6 +465,48 @@ namespace Dungeon.Runtime.InGame.Battle
                     snapshot = _queryService.CreateSnapshot();
                 }
             }
+        }
+
+        private BattleRewardSnapshot OnRewardClaimed(RewardDialogActionType action)
+        {
+            if (!TryClaimReward(action))
+            {
+                return null;
+            }
+
+            BattleSceneSnapshot snapshot = _queryService.CreateSnapshot();
+            if (action == RewardDialogActionType.ClaimPotion && snapshot.PotionReplace.PendingPotionOffer != null)
+            {
+                return null;
+            }
+
+            RenderRewardBackdrop(snapshot);
+            return snapshot.Reward;
+        }
+
+        private bool TryClaimReward(RewardDialogActionType action)
+        {
+            switch (action)
+            {
+                case RewardDialogActionType.ClaimGold:
+                    _flowService.ClaimGold();
+                    return true;
+                case RewardDialogActionType.ClaimPotion:
+                    _flowService.ClaimPotion();
+                    return true;
+                case RewardDialogActionType.ClaimRelic:
+                    _flowService.ClaimRelic();
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
+        private void RenderRewardBackdrop(BattleSceneSnapshot snapshot)
+        {
+            _lastSnapshot = snapshot;
+            RenderHostChrome(snapshot);
+            _battlePagePresenter.RenderBackdrop(snapshot.Combat, snapshot.Map);
         }
 
         private BattleCardSelectDialogRefreshData OnUpgradeCardConfirmed(RuntimeCard card)
