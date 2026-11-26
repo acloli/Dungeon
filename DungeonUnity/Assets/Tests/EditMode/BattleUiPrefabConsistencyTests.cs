@@ -15,6 +15,7 @@ using TFramework.UI;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace Dungeon.Tests.EditMode
@@ -135,6 +136,7 @@ namespace Dungeon.Tests.EditMode
                 Assert.That(labels, Does.Contain(RewardGold25Label));
                 Assert.That(labels, Does.Not.Contain(CardPickedLabel));
                 Assert.That(labels, Does.Not.Contain(PickCardLabel));
+                AssertFixedRewardViewport(dialog, overflows: false);
             }
             finally
             {
@@ -143,7 +145,7 @@ namespace Dungeon.Tests.EditMode
         }
 
         [Test]
-        public void RewardDialog_ShowsCardPickedWhenCardChoicesExist()
+        public void RewardDialog_KeepsFullPanelAfterAllRewardsAreClaimed()
         {
             GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{UiFolder}/RewardDialog.prefab");
             GameObject instance = Object.Instantiate(prefab);
@@ -164,19 +166,85 @@ namespace Dungeon.Tests.EditMode
                 BattleRewardSnapshot snapshot = new BattleRewardSnapshot(
                     rewardChoices: new[] { rewardEntry },
                     cardRewardPicked: true,
-                    battleGoldReward: 25);
+                    goldClaimed: true);
 
                 IUIDialog lifecycle = dialog;
                 lifecycle.OnPreOpenAsync(new BattleRewardDialogParam(snapshot), System.Threading.CancellationToken.None).GetAwaiter().GetResult();
                 lifecycle.OnOpened();
 
                 List<string> labels = GetRewardRowLabels(dialog);
-                Assert.That(labels, Does.Contain(CardPickedLabel));
+                Assert.That(labels, Is.Empty);
+                Assert.That(ReadText(GetSerializedReference<Component>(dialog, "_continueLabel")), Is.EqualTo("Proceed"));
+                AssertFixedRewardViewport(dialog, overflows: false);
             }
             finally
             {
                 Object.DestroyImmediate(instance);
             }
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void RewardDialog_EnablesScrollOnlyPastFourRows(bool withExtraRow)
+        {
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{UiFolder}/RewardDialog.prefab");
+            GameObject instance = Object.Instantiate(prefab);
+
+            try
+            {
+                RewardDialog dialog = instance.GetComponent<RewardDialog>();
+                RuntimeCard card = CreateCard(1001, "Strike", 1);
+                var choice = new RuntimeRewardEntry(RewardType.Card, card.Id, card, null, null, 10, 1, 99);
+                var potion = new RuntimePotion(7, "potion_prism_blast", "Prism Blast", "", "", "", "",
+                    CardRarity.Rare, default, default, null);
+                var relic = new RuntimeRelic(1, "echo", "Echo Bell", "", "", "", "relic_art_echo_vessel", CardRarity.Uncommon);
+                var reward = new BattleRewardSnapshot(new[] { choice }, battleGoldReward: 14,
+                    pendingPotionReward: potion, pendingRelicReward: relic);
+                var scroll = GetSerializedReference<ScrollRect>(dialog, "_rewardScroll");
+                if (withExtraRow)
+                {
+                    var template = GetSerializedReference<BattleOptionButtonView>(dialog, "_rewardButtonTemplate");
+                    var extra = Object.Instantiate(template, scroll.content);
+                    extra.gameObject.SetActive(true);
+                }
+
+                IUIDialog lifecycle = dialog;
+                lifecycle.OnPreOpenAsync(new BattleRewardDialogParam(reward), System.Threading.CancellationToken.None)
+                    .GetAwaiter().GetResult();
+                lifecycle.OnOpened();
+
+                var rows = dialog.GetComponentsInChildren<BattleOptionButtonView>();
+                Assert.That(rows, Has.Length.EqualTo(withExtraRow ? 5 : 4));
+                Assert.That(dialog.CanvasGroup.alpha, Is.Zero);
+                Assert.That(dialog.CanvasGroup.blocksRaycasts, Is.False);
+                AssertFixedRewardViewport(dialog, withExtraRow);
+                for (int i = 0; i < rows.Length; i++)
+                {
+                    var rect = (RectTransform)rows[i].transform;
+                    Assert.That(rect.rect.height, Is.EqualTo(100).Within(.01));
+                    Assert.That(rect.anchoredPosition.y, Is.EqualTo(-8 - 118 * i).Within(.01));
+                }
+                for (int i = withExtraRow ? 1 : 0; i < rows.Length; i++)
+                    Assert.That(rows[i].transform.Find("Icon").GetComponent<Image>().sprite, Is.Not.Null);
+
+                Assert.That(scroll.content.anchoredPosition.y, Is.Zero.Within(.01));
+                scroll.OnScroll(new PointerEventData(EventSystem.current) { scrollDelta = Vector2.down });
+                Assert.That(scroll.content.anchoredPosition.y, Is.EqualTo(withExtraRow ? 118 : 0).Within(.01));
+            }
+            finally
+            {
+                Object.DestroyImmediate(instance);
+            }
+        }
+
+        private static void AssertFixedRewardViewport(RewardDialog dialog, bool overflows)
+        {
+            var scroll = GetSerializedReference<ScrollRect>(dialog, "_rewardScroll");
+            Assert.That(((RectTransform)scroll.viewport.parent).rect.height, Is.EqualTo(581).Within(.01));
+            Assert.That(scroll.viewport.rect.height, Is.EqualTo(470).Within(.01));
+            Assert.That(scroll.viewport.GetComponent<RectMask2D>(), Is.Not.Null);
+            Assert.That(scroll.enabled, Is.EqualTo(overflows));
+            Assert.That(scroll.verticalScrollbar.gameObject.activeSelf, Is.EqualTo(overflows));
         }
 
         [Test]

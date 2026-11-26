@@ -292,6 +292,8 @@ namespace Dungeon.Tests.EditMode
                 IsBattleVisible = visible;
             }
 
+            public void ShowRewardBackdrop() => SetBattleVisible(true);
+
             public void SetSaveQuitVisible(bool visible)
             {
                 IsSaveQuitVisible = visible;

@@ -252,6 +252,16 @@ namespace Dungeon.Runtime.InGame.Battle.View
         /// </summary>
         public void SetBattleVisible(bool visible)
         {
+            SetBattlePresentation(visible, false);
+        }
+
+        public void ShowRewardBackdrop()
+        {
+            SetBattlePresentation(true, true);
+        }
+
+        private void SetBattlePresentation(bool visible, bool rewardBackdrop)
+        {
             if (_battlePanel != null)
             {
                 if (!_battlePanel.activeSelf)
@@ -287,6 +297,11 @@ namespace Dungeon.Runtime.InGame.Battle.View
                         (_hostBackgroundButton != null && child.gameObject == _hostBackgroundButton.gameObject))
                     {
                         continue;
+                    }
+
+                    if (visible && child.TryGetComponent(out BattlePage battlePage))
+                    {
+                        battlePage.SetRewardBackdrop(rewardBackdrop);
                     }
 
                     child.gameObject.SetActive(visible);

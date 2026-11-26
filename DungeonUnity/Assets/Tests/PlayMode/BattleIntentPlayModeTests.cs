@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using Dungeon.Runtime.Common.UI.MultiIcon;
 using Dungeon.Runtime.InGame.Battle.Model;
 using Dungeon.Runtime.InGame.Domain;
 using Dungeon.Runtime.InGame.Save.Model;
@@ -9,7 +10,9 @@ using Dungeon.Runtime.InGame.Battle.View;
 using Dungeon.Tests.PlayMode.Support;
 using Game.MasterData.Generated;
 using NUnit.Framework;
+using TFramework.UI;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
 
@@ -102,7 +105,8 @@ namespace Dungeon.Tests.PlayMode
             durableCheckpoint.PlayerMaxHp = 5000;
             durableCheckpoint.PlayerHp = 5000;
             _harness.FlowService.InitializeFromSave(durableCheckpoint);
-            _harness.FlowService.SelectMapNode(0);
+            _harness.Presenter.OnMapNodeClicked(0);
+            yield return WaitForOpenWindow<BattlePage>();
             RuntimeEnemy firstEnemy = _harness.QueryService.CreateSnapshot().Combat.CurrentEnemy;
 
             int battleTurns = 0;
@@ -121,9 +125,7 @@ namespace Dungeon.Tests.PlayMode
             Assert.That(rewardSnapshot.CurrentPage, Is.EqualTo(BattleScenePage.Reward));
             Assert.That(rewardSnapshot.Combat.Enemies.All(enemy => enemy.Intent == null), Is.True);
 
-            _harness.FlowService.ContinueFromReward();
-            Assert.That(_harness.QueryService.CreateSnapshot().CurrentPage, Is.EqualTo(BattleScenePage.Map));
-            _harness.FlowService.SelectMapNode(1);
+            yield return VerifyRewardRoundTrip(rewardSnapshot);
             BattleSceneSnapshot nextBattleSnapshot = _harness.QueryService.CreateSnapshot();
             int randomCounterAfterNextBattlePreparation = _harness.RandomCounter;
             BattleSceneSnapshot repeatedNextBattleSnapshot = _harness.QueryService.CreateSnapshot();
@@ -137,6 +139,123 @@ namespace Dungeon.Tests.PlayMode
                 repeatedNextBattleSnapshot.Combat.Enemies.Select(enemy => enemy.Intent?.ActionOrder),
                 Is.EqualTo(nextBattleSnapshot.Combat.Enemies.Select(enemy => enemy.Intent?.ActionOrder)));
             Assert.That(_harness.RandomCounter, Is.EqualTo(randomCounterAfterNextBattlePreparation));
+        }
+
+        private IEnumerator VerifyRewardRoundTrip(BattleSceneSnapshot victory)
+        {
+            _harness.Presenter.OnHandCardSelectionCanceled();
+            yield return WaitForOpenWindow<RewardDialog>();
+            var reward = UnityEngine.Object.FindFirstObjectByType<RewardDialog>();
+            var board = UnityEngine.Object.FindFirstObjectByType<BattlePage>();
+            var content = board.GetComponent<BattleViewportFitter>().Content;
+            Assert.That(board.CanvasGroup.blocksRaycasts, Is.False);
+            Assert.That(board.CanvasGroup.alpha, Is.EqualTo(1));
+            Assert.That(content.localScale.x, Is.GreaterThan(.1f));
+            Assert.That(content.Find("FloorValue").gameObject.activeInHierarchy, Is.True);
+            Assert.That(content.Find("PlayerPortrait").gameObject.activeInHierarchy, Is.True);
+            Assert.That(content.Find("Hand").gameObject.activeInHierarchy, Is.False);
+            Assert.That(content.Find("EndTurnButton").gameObject.activeInHierarchy, Is.False);
+            Assert.That(reward.GetComponent<Image>().color.a, Is.EqualTo(.64f).Within(.001f));
+            Assert.That(RaycastAt((RectTransform)content.Find("MapButton")).gameObject, Is.EqualTo(reward.gameObject));
+            Assert.That(victory.Reward.CanPickCard, Is.True);
+            Assert.That(victory.Reward.CanClaimGold, Is.True);
+
+            System.IO.Directory.CreateDirectory("Temp/BattleUiAcceptance");
+            yield return new WaitForEndOfFrame();
+            ScreenCapture.CaptureScreenshot("Temp/BattleUiAcceptance/native-reward.png");
+            yield return null;
+
+            Tap(reward.GetComponentsInChildren<Button>().Single(button => button.name == "ContinueButton"));
+            yield return WaitForOpenWindow<MapPage>();
+            var map = UnityEngine.Object.FindFirstObjectByType<MapPage>();
+            var back = map.transform.Find("ReturnToBattleButton").GetComponent<Button>();
+            Assert.That(back.GetComponentInChildren<TFTextUGUI>().LocalizationKey, Is.EqualTo("battle.reward.return"));
+            Assert.That(map.GetComponentsInChildren<BattleOptionButtonView>()
+                .Any(node => node.GetComponent<Button>().interactable), Is.True);
+            int randomBeforeReturn = _harness.RandomCounter;
+            Tap(back);
+            yield return WaitForOpenWindow<RewardDialog>();
+            reward = UnityEngine.Object.FindFirstObjectByType<RewardDialog>();
+            Assert.That(_harness.RandomCounter, Is.EqualTo(randomBeforeReturn));
+            Assert.That(_harness.QueryService.CreateSnapshot().Reward.RewardChoices, Is.EqualTo(victory.Reward.RewardChoices));
+
+            Tap(RewardRow(reward, "ItemIcon_Money_Bill"));
+            yield return WaitForOpenWindow<RewardDialog>();
+            reward = UnityEngine.Object.FindFirstObjectByType<RewardDialog>();
+            Assert.That(_harness.QueryService.CreateSnapshot().Map.Gold, Is.EqualTo(victory.Map.Gold + victory.Reward.BattleGoldReward));
+            Assert.That(reward.GetComponentsInChildren<BattleOptionButtonView>()
+                .Any(row => row.transform.Find("Icon").GetComponent<Image>().sprite?.name == "ItemIcon_Money_Bill"), Is.False);
+
+            Tap(RewardRow(reward, "ItemIcon_Card_Hologram"));
+            yield return WaitForOpenWindow<CardPickDialog>();
+            var cardPick = UnityEngine.Object.FindFirstObjectByType<CardPickDialog>();
+            Tap(cardPick.transform.Find("BackButton").GetComponent<Button>());
+            yield return WaitForOpenWindow<RewardDialog>();
+            reward = UnityEngine.Object.FindFirstObjectByType<RewardDialog>();
+            Assert.That(_harness.QueryService.CreateSnapshot().Reward.CanPickCard, Is.True);
+            Tap(RewardRow(reward, "ItemIcon_Card_Hologram"));
+            yield return WaitForOpenWindow<CardPickDialog>();
+            cardPick = UnityEngine.Object.FindFirstObjectByType<CardPickDialog>();
+            var choices = cardPick.GetComponentsInChildren<CardIconView>();
+            Assert.That(choices, Has.Length.EqualTo(victory.Reward.RewardChoices.Count));
+            int chosenCardId = victory.Reward.RewardChoices[0].Card.Id;
+            int savedCopiesBefore = _harness.SavedRun.DeckCardIds.Count(id => id == chosenCardId);
+            Tap(choices[0].GetComponentInChildren<Button>());
+            yield return WaitForOpenWindow<RewardDialog>();
+            reward = UnityEngine.Object.FindFirstObjectByType<RewardDialog>();
+            Assert.That(_harness.QueryService.CreateSnapshot().Reward.CardRewardPicked, Is.True);
+            Assert.That(reward.GetComponentsInChildren<BattleOptionButtonView>()
+                .Any(row => row.transform.Find("Icon").GetComponent<Image>().sprite?.name == "ItemIcon_Card_Hologram"), Is.False);
+            Tap(reward.GetComponentsInChildren<Button>().Single(button => button.name == "ContinueButton"));
+            yield return WaitForOpenWindow<MapPage>();
+            map = UnityEngine.Object.FindFirstObjectByType<MapPage>();
+            map.GetComponentsInChildren<BattleOptionButtonView>().Select(node => node.GetComponent<Button>())
+                .Single(button => button.interactable).onClick.Invoke();
+            Assert.That(_harness.QueryService.CreateSnapshot().Reward.HasPendingRewards, Is.False);
+            Assert.That(_harness.SavedRun.DeckCardIds.Count(id => id == chosenCardId), Is.EqualTo(savedCopiesBefore + 1));
+        }
+
+        private static IEnumerator WaitForOpenWindow<T>() where T : MonoBehaviour
+        {
+            for (int frame = 0; frame < SceneInitializationFrameLimit; frame++)
+            {
+                var view = UnityEngine.Object.FindFirstObjectByType<T>();
+                if (view != null && view.GetComponent<CanvasGroup>().interactable)
+                {
+                    yield return null;
+                    yield break;
+                }
+                yield return null;
+            }
+            Assert.Fail(typeof(T).Name + "の表示が完了しなかった");
+        }
+
+        private static Button RewardRow(RewardDialog dialog, string spriteName) => dialog
+            .GetComponentsInChildren<BattleOptionButtonView>()
+            .Single(row => row.transform.Find("Icon").GetComponent<Image>().sprite?.name == spriteName)
+            .GetComponent<Button>();
+
+        private static void Tap(Button button)
+        {
+            RaycastResult hit = RaycastAt((RectTransform)button.transform);
+            Assert.That(hit.gameObject?.GetComponentInParent<Button>(), Is.SameAs(button),
+                button.name + "への入力が " + (hit.gameObject != null ? hit.gameObject.name : "なし") + " に当たった");
+            ExecuteEvents.ExecuteHierarchy(hit.gameObject,
+                new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Left },
+                ExecuteEvents.pointerClickHandler);
+        }
+
+        private static RaycastResult RaycastAt(RectTransform rect)
+        {
+            var rootCanvas = rect.GetComponentInParent<Canvas>()?.rootCanvas;
+            var camera = rootCanvas?.renderMode == RenderMode.ScreenSpaceOverlay ? null : rootCanvas?.worldCamera;
+            var pointer = new PointerEventData(EventSystem.current)
+            {
+                position = RectTransformUtility.WorldToScreenPoint(camera, rect.TransformPoint(rect.rect.center))
+            };
+            var hits = new List<RaycastResult>();
+            EventSystem.current.RaycastAll(pointer, hits);
+            return hits.FirstOrDefault();
         }
 
         [UnityTest]

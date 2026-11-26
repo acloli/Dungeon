@@ -25,6 +25,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
         /// 戦闘基底表示切り替え
         /// </summary>
         void SetBattleVisible(bool visible);
+        void ShowRewardBackdrop();
 
         /// <summary>
         /// 中断ボタン表示切り替え

@@ -11,6 +11,10 @@ namespace Dungeon.Runtime.InGame.Battle.View
         [SerializeField] private Button _button;
         [SerializeField] private TFTextUGUI _labelText;
         [SerializeField] private Image _icon;
+        [SerializeField] private Image _iconFrame;
+        [SerializeField] private Image _rim;
+        [SerializeField] private Image _surface;
+        [SerializeField] private Image _arrow;
 
         public void Configure(string label, Action onClick)
         {
@@ -35,6 +39,26 @@ namespace Dungeon.Runtime.InGame.Battle.View
 
             _icon.sprite = icon;
             _icon.gameObject.SetActive(icon != null);
+        }
+
+        public void SetDecoration(Color border, Color surface, Color iconFrame, bool showsArrow)
+        {
+            if (_rim != null)
+            {
+                _rim.color = border;
+            }
+            if (_surface != null)
+            {
+                _surface.color = surface;
+            }
+            if (_iconFrame != null)
+            {
+                _iconFrame.color = iconFrame;
+            }
+            if (_arrow != null)
+            {
+                _arrow.gameObject.SetActive(showsArrow);
+            }
         }
 
         public void SetInteractable(bool interactable)

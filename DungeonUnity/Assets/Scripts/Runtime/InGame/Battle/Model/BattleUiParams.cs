@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using TFramework.Localization;
 using TFramework.UI;
 
 namespace Dungeon.Runtime.InGame.Battle.Model
@@ -31,12 +32,14 @@ namespace Dungeon.Runtime.InGame.Battle.Model
     /// </summary>
     public sealed class BattleRewardDialogParam
     {
-        public BattleRewardDialogParam(BattleRewardSnapshot snapshot)
+        public BattleRewardDialogParam(BattleRewardSnapshot snapshot, ILocalizationService localization = null)
         {
             Snapshot = snapshot;
+            Localization = localization;
         }
 
         public BattleRewardSnapshot Snapshot { get; }
+        public ILocalizationService Localization { get; }
     }
 
     /// <summary>

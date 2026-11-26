@@ -29,7 +29,11 @@ namespace Dungeon.Runtime.InGame.Battle.View
             var rect = transform as RectTransform;
             if (rect == null || _safeArea == null || _content == null || Screen.width <= 0 || Screen.height <= 0)
                 return;
-            _lastSize = rect.rect.size;
+            Vector2 size = rect.rect.size;
+            if (size.x <= 0 || size.y <= 0)
+                return;
+
+            _lastSize = size;
             _lastSafeArea = Screen.safeArea;
             _safeArea.anchorMin = new Vector2(_lastSafeArea.xMin / Screen.width, _lastSafeArea.yMin / Screen.height);
             _safeArea.anchorMax = new Vector2(_lastSafeArea.xMax / Screen.width, _lastSafeArea.yMax / Screen.height);

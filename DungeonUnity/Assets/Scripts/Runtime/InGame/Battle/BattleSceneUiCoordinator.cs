@@ -135,14 +135,11 @@ namespace Dungeon.Runtime.InGame.Battle
         public async UniTask<RewardDialogResult> ShowRewardAsync(BattleRewardSnapshot snapshot, CancellationToken ct)
         {
             await _uiService.ClearStackAsync(ct);
-            if (_hostView != null)
-            {
-                _hostView.SetBattleVisible(false);
-            }
+            _hostView?.ShowRewardBackdrop();
 
-            return await _uiService.ShowDialogAsync<RewardDialog, RewardDialogResult>(
-                BattleDialogOpenParams.Cached(new BattleRewardDialogParam(snapshot)),
-                ct);
+            return await ShowHostChromeModalAsync(
+                () => _uiService.ShowDialogAsync<RewardDialog, RewardDialogResult>(
+                    BattleDialogOpenParams.Cached(new BattleRewardDialogParam(snapshot, _localization)), ct));
         }
 
         /// <summary>

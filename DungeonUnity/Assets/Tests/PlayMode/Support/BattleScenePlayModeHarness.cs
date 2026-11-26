@@ -43,6 +43,7 @@ namespace Dungeon.Tests.PlayMode.Support
 
         public IBattleSceneFlowService FlowService { get; private set; }
         public IBattleSceneQueryService QueryService { get; private set; }
+        public BattleScenePresenter Presenter { get; private set; }
         public RunSaveData SavedRun => _runSaveService.SavedRun;
         public int RandomCounter => _randomProvider.Counter;
         public bool IsLoaded => _battleScene.IsValid() && _battleScene.isLoaded;
@@ -97,6 +98,7 @@ namespace Dungeon.Tests.PlayMode.Support
 
             FlowService = lifetimeScope.Container.Resolve<IBattleSceneFlowService>();
             QueryService = lifetimeScope.Container.Resolve<IBattleSceneQueryService>();
+            Presenter = lifetimeScope.Container.Resolve<BattleScenePresenter>();
             yield return WaitForInitialUiReady();
         }
 
@@ -107,6 +109,7 @@ namespace Dungeon.Tests.PlayMode.Support
         {
             FlowService = null;
             QueryService = null;
+            Presenter = null;
 
             if (IsLoaded)
             {

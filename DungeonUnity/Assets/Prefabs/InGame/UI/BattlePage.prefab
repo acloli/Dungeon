@@ -5614,6 +5614,22 @@ MonoBehaviour:
   _pageAddress: BattlePage
   _cacheOnClose: 1
   _persistAcrossScenes: 0
+  _battleControls:
+  - {fileID: 4754723545555134740}
+  - {fileID: 1341312160372237781}
+  - {fileID: 263976146141351026}
+  - {fileID: 6480888780357772370}
+  - {fileID: 8119610359747679808}
+  - {fileID: 4687073622062596583}
+  - {fileID: 7903262272203067565}
+  - {fileID: 8524054043071649981}
+  - {fileID: 8822663835607145512}
+  - {fileID: 2777916603677453401}
+  - {fileID: 6790424437210456456}
+  - {fileID: 2794083553235595665}
+  - {fileID: 840455068580335221}
+  - {fileID: 815118371698510145}
+  - {fileID: 8436843383250042584}
 --- !u!114 &4430063947626466621
 MonoBehaviour:
   m_ObjectHideFlags: 0

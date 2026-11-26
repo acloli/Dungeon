@@ -47,8 +47,7 @@ namespace Dungeon.Runtime.InGame.Battle
                 return;
             }
 
-            _view.SetCombatSnapshot(snapshot);
-            if (map != null) _view.SetRunHeader(map.CurrentFloor, map.TotalFloors, snapshot.Gold);
+            RenderBackdrop(snapshot, map);
             _view.BuildHandCards(snapshot.HandCards, _onHandCardClicked);
             _view.BuildEnemyButtons(snapshot.Enemies, snapshot.SelectedEnemyIndex, _onEnemyTargetClicked);
             _view.SetBattleStateText(
@@ -57,6 +56,20 @@ namespace Dungeon.Runtime.InGame.Battle
                 snapshot.BattleHintMessage);
             _view.SetPileCounters(snapshot.DrawPileCount, snapshot.DiscardPileCount, snapshot.ExhaustPileCount, snapshot.HandCount, snapshot.MaxHandCount);
             _view.SetBattleHud(BuildBattleHud(snapshot));
+        }
+
+        public void RenderBackdrop(BattleCombatSnapshot snapshot, BattleMapSnapshot map)
+        {
+            if (_view == null)
+            {
+                return;
+            }
+
+            _view.SetCombatSnapshot(snapshot);
+            if (map != null)
+            {
+                _view.SetRunHeader(map.CurrentFloor, map.TotalFloors, snapshot.Gold);
+            }
         }
 
         /// <summary>

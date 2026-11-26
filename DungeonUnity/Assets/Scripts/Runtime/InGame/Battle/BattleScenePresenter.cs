@@ -425,6 +425,7 @@ namespace Dungeon.Runtime.InGame.Battle
                 ct.ThrowIfCancellationRequested();
                 _lastSnapshot = snapshot;
                 RenderHostChrome(snapshot);
+                _battlePagePresenter.RenderBackdrop(snapshot.Combat, snapshot.Map);
                 BattleRewardSnapshot reward = snapshot.Reward;
                 RewardDialogResult result = await _uiCoordinator.ShowRewardAsync(reward, ct);
                 switch (result.Action)
