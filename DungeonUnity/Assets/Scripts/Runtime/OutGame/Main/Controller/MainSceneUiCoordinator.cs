@@ -8,7 +8,6 @@ using Dungeon.Runtime.Common.UI.Dialog;
 using Dungeon.Runtime.Common.UI.MultiIcon;
 using Dungeon.Runtime.Common.UI.Page;
 using Dungeon.Runtime.OutGame.CardDetail;
-using Dungeon.Runtime.OutGame.CardDetail.UI;
 using Dungeon.Runtime.OutGame.CharacterSelect;
 using Dungeon.Runtime.OutGame.Collection.Card;
 using Dungeon.Runtime.OutGame.Collection.Character;
