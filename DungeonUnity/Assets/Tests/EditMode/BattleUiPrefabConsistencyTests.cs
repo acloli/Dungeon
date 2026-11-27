@@ -46,6 +46,7 @@ namespace Dungeon.Tests.EditMode
         [TestCase("CommonDialog", false, null)]
         [TestCase("MapPage", true, "CommonPage")]
         [TestCase("RewardDialog", true, "CommonDialog")]
+        [TestCase("CardPickDialog", true, "CommonDialog")]
         [TestCase("RestShopDialog", true, "CommonDialog")]
         [TestCase("ResultDialog", true, "CommonDialog")]
         [TestCase("ShopDialog", true, "CommonDialog")]
@@ -82,6 +83,7 @@ namespace Dungeon.Tests.EditMode
         {
             AssertPrefabContainsComponent<MapPage>("MapPage");
             AssertPrefabContainsComponent<RewardDialog>("RewardDialog");
+            AssertPrefabContainsComponent<CardPickDialog>("CardPickDialog");
             AssertPrefabContainsComponent<RestShopDialog>("RestShopDialog");
             AssertPrefabContainsComponent<ResultDialog>("ResultDialog");
             AssertPrefabContainsComponent<ShopDialog>("ShopDialog");
@@ -844,6 +846,7 @@ namespace Dungeon.Tests.EditMode
 
             StringAssert.Contains($"m_Address: {BattleUiAddressCatalog.MapPage}", yaml);
             StringAssert.Contains($"m_Address: {BattleUiAddressCatalog.RewardDialog}", yaml);
+            StringAssert.Contains($"m_Address: {BattleUiAddressCatalog.CardPickDialog}", yaml);
             StringAssert.Contains($"m_Address: {BattleUiAddressCatalog.RestShopDialog}", yaml);
             StringAssert.Contains($"m_Address: {BattleUiAddressCatalog.ResultDialog}", yaml);
             StringAssert.Contains($"m_Address: {BattleUiAddressCatalog.ShopDialog}", yaml);

@@ -16,6 +16,10 @@ namespace Dungeon.Runtime.Common.UI.MultiIcon
         [SerializeField] private TFTextUGUI _typeText;
         [SerializeField] private Image _nameplateImage;
 
+        private const string SkillDefaultName = "スキル";
+        private static readonly Color SkillColor = new(0.28f, 0.46f, 0.49f);
+        private static readonly Color ItemDefaultColor = new(0.36f, 0.33f, 0.5f);
+
         public override void Bind(MultiIconViewModel icon, Action onClick)
         {
             base.Bind(icon, onClick);
@@ -25,11 +29,11 @@ namespace Dungeon.Runtime.Common.UI.MultiIcon
         /// <summary>
         /// 共通カードの図柄と発見状態を反映
         /// </summary>
-        public void SetPresentation(Sprite artwork, string category, bool isDiscovered)
+        public void SetPresentation(Sprite artwork, string category, bool isDiscovered, bool? isSkill = null)
         {
             SetArtSprite(artwork);
-            if (_cardFace != null) _cardFace.SetActive(isDiscovered);
-            if (_undiscoveredState != null) _undiscoveredState.SetActive(!isDiscovered);
+            _cardFace?.SetActive(isDiscovered);
+            _undiscoveredState?.SetActive(!isDiscovered);
             if (_typeText != null)
             {
                 _typeText.text = category ?? string.Empty;
@@ -37,9 +41,9 @@ namespace Dungeon.Runtime.Common.UI.MultiIcon
             }
 
             if (_nameplateImage != null)
-                _nameplateImage.color = category == "スキル"
-                    ? new Color(0.28f, 0.46f, 0.49f)
-                    : new Color(0.36f, 0.33f, 0.5f);
+            {
+                _nameplateImage.color = (isSkill ?? category == SkillDefaultName) ? SkillColor : ItemDefaultColor;
+            }
         }
     }
 }

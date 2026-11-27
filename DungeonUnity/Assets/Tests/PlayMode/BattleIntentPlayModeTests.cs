@@ -191,7 +191,7 @@ namespace Dungeon.Tests.PlayMode
             Tap(RewardRow(reward, "ItemIcon_Card_Hologram"));
             yield return WaitForOpenWindow<CardPickDialog>();
             var cardPick = UnityEngine.Object.FindFirstObjectByType<CardPickDialog>();
-            Tap(cardPick.transform.Find("BackButton").GetComponent<Button>());
+            Tap(CardPickButton(cardPick, "BackButton"));
             yield return WaitForOpenWindow<RewardDialog>();
             reward = UnityEngine.Object.FindFirstObjectByType<RewardDialog>();
             Assert.That(_harness.QueryService.CreateSnapshot().Reward.CanPickCard, Is.True);
@@ -202,7 +202,64 @@ namespace Dungeon.Tests.PlayMode
             Assert.That(choices, Has.Length.EqualTo(victory.Reward.RewardChoices.Count));
             int chosenCardId = victory.Reward.RewardChoices[0].Card.Id;
             int savedCopiesBefore = _harness.SavedRun.DeckCardIds.Count(id => id == chosenCardId);
+            var confirm = CardPickButton(cardPick, "ConfirmButton");
+            var reselect = CardPickButton(cardPick, "ReselectButton");
+            var detailInputs = confirm.GetComponentInParent<CanvasGroup>();
+            var confirmRect = (RectTransform)confirm.transform;
+            var reselectRect = (RectTransform)reselect.transform;
+            Assert.That(confirmRect.rect.size, Is.EqualTo(reselectRect.rect.size));
+            foreach (RectTransform button in new[] { confirmRect, reselectRect })
+            {
+                var label = (RectTransform)button.Find("Label");
+                Assert.That(Vector3.Distance(label.TransformPoint(label.rect.center),
+                    button.TransformPoint(button.rect.center)), Is.LessThan(.01f));
+            }
+
+            yield return new WaitForEndOfFrame();
+            ScreenCapture.CaptureScreenshot("Temp/BattleUiAcceptance/native-reward-card-choices.png");
+            yield return null;
+            for (int i = 0; i < choices.Length; i++)
+            {
+                var rect = (RectTransform)choices[i].transform;
+                Vector3 home = rect.position;
+                Vector3 originalScale = rect.localScale;
+                Sprite art = rect.Find("CardFace/Artwork").GetComponent<Image>().sprite;
+                Assert.That(art, Is.Not.Null);
+                Assert.That(art.name, Is.Not.EqualTo("Icon_Dot3_"));
+
+                Tap(choices[i].GetComponentInChildren<Button>());
+                Assert.That(_harness.QueryService.CreateSnapshot().Reward.CanPickCard, Is.True);
+                Assert.That(_harness.SavedRun.DeckCardIds.Count(id => id == chosenCardId), Is.EqualTo(savedCopiesBefore));
+                Assert.That(detailInputs.interactable, Is.False);
+                Assert.That(rect.parent.name, Is.EqualTo("CardFlight"));
+                Assert.That(Vector3.Distance(rect.position, home), Is.LessThan(.01f));
+                yield return new WaitForSecondsRealtime(.45f);
+                Assert.That(detailInputs.interactable, Is.True);
+                Assert.That(rect.localScale.x, Is.EqualTo(originalScale.x * 2f).Within(.001f));
+                Assert.That(rect.position.x, Is.EqualTo(rect.parent.position.x).Within(.01f));
+
+                RuntimeCard selectedCard = victory.Reward.RewardChoices[i].Card;
+                int expectedTerms = selectedCard.Effects
+                    .Where(effect => effect.EffectType == EffectType.ApplyStatus &&
+                        (effect.StatusType == StatusType.Weak || effect.StatusType == StatusType.Vulnerable))
+                    .Select(effect => effect.StatusType).Distinct().Count() + (selectedCard.ExhaustsOnPlay ? 1 : 0);
+                Assert.That(cardPick.GetComponentsInChildren<KeywordTooltip>(), Has.Length.EqualTo(expectedTerms));
+                if (expectedTerms > 0)
+                {
+                    yield return new WaitForEndOfFrame();
+                    ScreenCapture.CaptureScreenshot("Temp/BattleUiAcceptance/native-reward-card-detail.png");
+                    yield return null;
+                }
+
+                Tap(reselect);
+                yield return new WaitForSecondsRealtime(.375f);
+                Assert.That(Vector3.Distance(rect.position, home), Is.LessThan(.01f));
+                Assert.That(rect.localScale, Is.EqualTo(originalScale));
+            }
+            Assert.That(_harness.QueryService.CreateSnapshot().Reward.CanPickCard, Is.True);
             Tap(choices[0].GetComponentInChildren<Button>());
+            yield return new WaitForSecondsRealtime(.45f);
+            Tap(confirm);
             yield return WaitForOpenWindow<RewardDialog>();
             reward = UnityEngine.Object.FindFirstObjectByType<RewardDialog>();
             Assert.That(_harness.QueryService.CreateSnapshot().Reward.CardRewardPicked, Is.True);
@@ -255,6 +312,9 @@ namespace Dungeon.Tests.PlayMode
             .GetComponentsInChildren<BattleOptionButtonView>()
             .Single(row => row.transform.Find("Icon").GetComponent<Image>().sprite?.name == spriteName)
             .GetComponent<Button>();
+
+        private static Button CardPickButton(CardPickDialog dialog, string name) =>
+            dialog.GetComponentsInChildren<Button>().Single(button => button.name == name);
 
         private static void Tap(Button button)
         {

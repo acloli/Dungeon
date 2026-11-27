@@ -229,7 +229,7 @@ namespace Dungeon.Runtime.InGame.Battle
         {
             return await ShowHostChromeModalAsync(
                 () => _uiService.ShowDialogAsync<CardPickDialog, RuntimeRewardEntry>(
-                    BattleDialogOpenParams.SingleUse(new BattleCardPickDialogParam(snapshot)),
+                    BattleDialogOpenParams.SingleUse(new BattleCardPickDialogParam(snapshot, _localization)),
                     ct));
         }
 

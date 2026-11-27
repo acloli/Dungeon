@@ -49,12 +49,14 @@ namespace Dungeon.Runtime.InGame.Battle.Model
     /// </summary>
     public sealed class BattleCardPickDialogParam
     {
-        public BattleCardPickDialogParam(BattleRewardSnapshot snapshot)
+        public BattleCardPickDialogParam(BattleRewardSnapshot snapshot, ILocalizationService localization = null)
         {
             Snapshot = snapshot;
+            Localization = localization;
         }
 
         public BattleRewardSnapshot Snapshot { get; }
+        public ILocalizationService Localization { get; }
     }
 
     /// <summary>
