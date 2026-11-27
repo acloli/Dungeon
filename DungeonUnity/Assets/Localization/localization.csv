@@ -148,3 +148,12 @@ battle.reward.card,カードを選ぶ,Choose a Card,选择卡牌,選擇卡牌,�
 battle.reward.skip,報酬をスキップ,Skip Rewards,跳过奖励,略過獎勵,보상 건너뛰기
 battle.reward.next,進む,Proceed,继续,繼續,계속
 battle.reward.return,報酬に戻る,Back to Rewards,返回奖励,返回獎勵,보상으로 돌아가기
+battle.reward.reselect,選び直す,Choose Again,重新选择,重新選擇,다시 선택
+battle.reward.add_card,デッキに加える,Add to Deck,加入牌组,加入牌組,덱에 추가
+battle.card.type.attack,アタック,Attack,攻击,攻擊,공격
+battle.card.type.skill,スキル,Skill,技能,技能,스킬
+battle.card.type.power,パワー,Power,能力,能力,파워
+battle.keyword.vulnerable,受けるダメージが50%増える。,Take 50% more damage.,受到的伤害增加50%。,受到的傷害增加50%。,받는 피해가 50% 증가합니다.
+battle.keyword.weak,与えるダメージが25%減る。,Deal 25% less damage.,造成的伤害减少25%。,造成的傷害減少25%。,주는 피해가 25% 감소합니다.
+battle.keyword.exhaust.title,廃棄,Exhaust,消耗,消耗,소멸
+battle.keyword.exhaust,"使用後、この戦闘中は使えない。","After use, this card cannot be used again this battle.",打出后本场战斗无法再次使用。,打出後本場戰鬥無法再次使用。,사용하면 이번 전투에서 다시 사용할 수 없습니다.
