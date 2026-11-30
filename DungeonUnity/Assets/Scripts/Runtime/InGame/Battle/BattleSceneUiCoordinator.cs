@@ -51,7 +51,7 @@ namespace Dungeon.Runtime.InGame.Battle
             _hostView.SetBattleVisible(false);
 
             BattleMapPageParam param = new BattleMapPageParam(snapshot, onMapNodeClicked, onReturnToReward, onSaveQuit,
-                canTravelWithReturn: true);
+                canTravelWithReturn: true, localization: _localization);
             if (_uiService.CurrentPage is MapPage currentMapPage)
             {
                 currentMapPage.Apply(param);
@@ -72,7 +72,7 @@ namespace Dungeon.Runtime.InGame.Battle
             try
             {
                 await _uiService.ShowPageAsync<MapPage>(new BattleMapPageParam(snapshot, null,
-                    () => returned.TrySetResult()), ct);
+                    () => returned.TrySetResult(), localization: _localization), ct);
                 await returned.Task.AttachExternalCancellation(ct);
             }
             finally
@@ -164,7 +164,7 @@ namespace Dungeon.Runtime.InGame.Battle
             }
 
             await _uiService.ShowDialogAsync<ResultDialog>(
-                BattleDialogOpenParams.SingleUse(new BattleResultDialogParam(snapshot)),
+                BattleDialogOpenParams.SingleUse(new BattleResultDialogParam(snapshot, _localization)),
                 ct);
         }
 

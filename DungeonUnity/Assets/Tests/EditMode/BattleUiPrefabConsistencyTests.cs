@@ -818,9 +818,9 @@ namespace Dungeon.Tests.EditMode
                 }
                 else if (lifecycle is ResultDialog result)
                 {
-                    lifecycle.OnPreOpenAsync(new BattleResultDialogParam(new BattleResultSnapshot("Cleared")), token)
+                    lifecycle.OnPreOpenAsync(new BattleResultDialogParam(new BattleResultSnapshot(victory: false)), token)
                         .GetAwaiter().GetResult();
-                    Assert.That(ReadText(GetSerializedReference<Component>(result, "_resultText")), Is.EqualTo("Cleared"));
+                    Assert.That(ReadText(GetSerializedReference<Component>(result, "_resultText")), Is.EqualTo("Run Failed"));
                 }
                 else
                 {
@@ -866,7 +866,6 @@ namespace Dungeon.Tests.EditMode
                 PileInspectDialog dialog = instance.GetComponent<PileInspectDialog>();
                 BattlePileInspectSnapshot snapshot = new BattlePileInspectSnapshot(
                     BattlePileType.Exhaust,
-                    "Exhaust",
                     new[] { strike, guard },
                     isOpen: true);
 
@@ -877,7 +876,7 @@ namespace Dungeon.Tests.EditMode
                 Button backgroundButton = GetSerializedReference<Button>(dialog, "_backgroundAreaButton");
 
                 Assert.That(cardViews.Count, Is.EqualTo(2));
-                Assert.That(ReadText(GetSerializedReference<Component>(dialog, "_titleText")), Is.EqualTo("Exhaust"));
+                Assert.That(ReadText(GetSerializedReference<Component>(dialog, "_titleText")), Is.EqualTo("廃棄札"));
                 var catalog = GetSerializedReference<BattlePresentationCatalog>(dialog, "_presentationCatalog");
                 Assert.That(catalog, Is.Not.Null);
                 Assert.That(GetSerializedReference<Image>((Component)cardViews[0], "_artImage").sprite,

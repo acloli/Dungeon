@@ -1144,7 +1144,7 @@ namespace Dungeon.Tests.EditMode
             BattleSceneSnapshot snapshot = service.CreateSnapshot();
 
             Assert.That(snapshot.CurrentPage, Is.EqualTo(BattleScenePage.Result));
-            Assert.That(Result(snapshot).ResultMessage, Is.EqualTo("Run Failed"));
+            Assert.That(Result(snapshot).Victory, Is.False);
         }
 
         [Test]

@@ -4,6 +4,7 @@ using Cysharp.Threading.Tasks;
 using Dungeon.Runtime.Common.UI.MultiIcon;
 using Dungeon.Runtime.InGame.Battle.Model;
 using Dungeon.Runtime.InGame.Battle.Services;
+using Dungeon.Runtime.InGame.Domain;
 using TFramework.UI;
 using UnityEngine;
 using UnityEngine.UI;
@@ -40,7 +41,15 @@ namespace Dungeon.Runtime.InGame.Battle.View
 
             if (_titleText != null)
             {
-                _titleText.text = snapshot.Title ?? string.Empty;
+                (string key, string fallback) = snapshot.PileType switch
+                {
+                    BattlePileType.Draw => ("battle.pile.draw", "山札"),
+                    BattlePileType.Discard => ("battle.pile.discard", "捨て札"),
+                    BattlePileType.Exhaust => ("battle.pile.exhaust", "廃棄札"),
+                    _ => (string.Empty, string.Empty)
+                };
+                _titleText.text = string.IsNullOrEmpty(key) ? string.Empty
+                    : BattleIconViewModelFactory.Localize(_param.Localization, key, fallback);
             }
 
             BuildCards(snapshot.Cards);

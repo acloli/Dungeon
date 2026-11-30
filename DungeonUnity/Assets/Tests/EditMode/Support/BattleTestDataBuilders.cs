@@ -67,7 +67,7 @@ namespace Dungeon.Tests.EditMode.Support
                 RestShop = new BattleRestShopSnapshot("rest"),
                 Shop = new BattleShopSnapshot(gold: 100),
                 Event = new BattleEventSnapshot(),
-                Result = new BattleResultSnapshot("result"),
+                Result = new BattleResultSnapshot(),
                 PotionReplace = new BattlePotionReplaceSnapshot()
             };
         }

@@ -343,12 +343,18 @@ namespace Dungeon.Runtime.InGame.Battle.Model
 
     public sealed class BattleResultSnapshot
     {
-        public BattleResultSnapshot(string resultMessage = null)
+        public BattleResultSnapshot(bool? victory = null, int hp = 0, int maxHp = 0, int gold = 0)
         {
-            ResultMessage = resultMessage ?? string.Empty;
+            Victory = victory;
+            Hp = hp;
+            MaxHp = maxHp;
+            Gold = gold;
         }
 
-        public string ResultMessage { get; }
+        public bool? Victory { get; }
+        public int Hp { get; }
+        public int MaxHp { get; }
+        public int Gold { get; }
     }
 
     public sealed class BattlePotionReplaceSnapshot
@@ -372,18 +378,15 @@ namespace Dungeon.Runtime.InGame.Battle.Model
     {
         public BattlePileInspectSnapshot(
             BattlePileType pileType = BattlePileType.Draw,
-            string title = null,
             IReadOnlyList<RuntimeCard> cards = null,
             bool isOpen = false)
         {
             PileType = pileType;
-            Title = title ?? string.Empty;
             Cards = cards ?? Array.Empty<RuntimeCard>();
             IsOpen = isOpen;
         }
 
         public BattlePileType PileType { get; }
-        public string Title { get; }
         public IReadOnlyList<RuntimeCard> Cards { get; }
         public bool IsOpen { get; }
     }

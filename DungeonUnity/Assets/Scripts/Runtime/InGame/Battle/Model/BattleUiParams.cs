@@ -11,13 +11,14 @@ namespace Dungeon.Runtime.InGame.Battle.Model
     public sealed class BattleMapPageParam
     {
         public BattleMapPageParam(BattleMapSnapshot snapshot, Action<int> onMapNodeClicked, Action onReturn = null,
-            Action onSaveQuit = null, bool canTravelWithReturn = false)
+            Action onSaveQuit = null, bool canTravelWithReturn = false, ILocalizationService localization = null)
         {
             Snapshot = snapshot;
             OnMapNodeClicked = onMapNodeClicked;
             OnReturn = onReturn;
             OnSaveQuit = onSaveQuit;
             IsReadOnly = onReturn != null && !canTravelWithReturn;
+            Localization = localization;
         }
 
         public BattleMapSnapshot Snapshot { get; }
@@ -25,6 +26,7 @@ namespace Dungeon.Runtime.InGame.Battle.Model
         public Action OnReturn { get; }
         public Action OnSaveQuit { get; }
         public bool IsReadOnly { get; }
+        public ILocalizationService Localization { get; }
     }
 
     /// <summary>
@@ -64,12 +66,14 @@ namespace Dungeon.Runtime.InGame.Battle.Model
     /// </summary>
     public sealed class BattleResultDialogParam
     {
-        public BattleResultDialogParam(BattleResultSnapshot snapshot)
+        public BattleResultDialogParam(BattleResultSnapshot snapshot, ILocalizationService localization = null)
         {
             Snapshot = snapshot;
+            Localization = localization;
         }
 
         public BattleResultSnapshot Snapshot { get; }
+        public ILocalizationService Localization { get; }
     }
 
     /// <summary>

@@ -234,7 +234,7 @@ namespace Dungeon.Runtime.InGame.Battle.Services
 
         private static BattleResultSnapshot BuildResultSnapshot(BattleSceneState state)
         {
-            return new BattleResultSnapshot(state.ResultMessage);
+            return new BattleResultSnapshot(state.RunVictory, state.PlayerHp, state.PlayerMaxHp, state.Gold);
         }
 
         private BattlePotionReplaceSnapshot BuildPotionReplaceSnapshot(BattleSceneState state)
@@ -576,11 +576,8 @@ namespace Dungeon.Runtime.InGame.Battle.Services
             IReadOnlyList<RuntimeCard> sourceCards = GetPileCards(state, openedPileType.Value);
             IReadOnlyList<RuntimeCard> orderedCards = _pileOrderService.Order(openedPileType.Value, sourceCards, state);
 
-            string title = GetPileTitle(openedPileType.Value);
-
             return new BattlePileInspectSnapshot(
                 openedPileType.Value,
-                title,
                 orderedCards,
                 isOpen: true);
         }
@@ -600,24 +597,6 @@ namespace Dungeon.Runtime.InGame.Battle.Services
                     return state.ExhaustPile;
                 default:
                     return System.Array.Empty<RuntimeCard>();
-            }
-        }
-
-        /// <summary>
-        /// パイル種別に対応するタイトルを取得する
-        /// </summary>
-        private static string GetPileTitle(BattlePileType pileType)
-        {
-            switch (pileType)
-            {
-                case BattlePileType.Draw:
-                    return "山札";
-                case BattlePileType.Discard:
-                    return "捨て札";
-                case BattlePileType.Exhaust:
-                    return "廃棄札";
-                default:
-                    return string.Empty;
             }
         }
     }

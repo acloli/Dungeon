@@ -174,3 +174,6 @@ battle.keyword.vulnerable,受けるダメージが50%増える。,Take 50% more 
 battle.keyword.weak,与えるダメージが25%減る。,Deal 25% less damage.,造成的伤害减少25%。,造成的傷害減少25%。,주는 피해가 25% 감소합니다.
 battle.keyword.exhaust.title,廃棄,Exhaust,消耗,消耗,소멸
 battle.keyword.exhaust,"使用後、この戦闘中は使えない。","After use, this card cannot be used again this battle.",打出后本场战斗无法再次使用。,打出後本場戰鬥無法再次使用。,사용하면 이번 전투에서 다시 사용할 수 없습니다.
+battle.map.choose_destination,次の行き先を選択,Choose the next destination,选择下一处目的地,選擇下一處目的地,다음 목적지를 선택하세요
+battle.result.clear,探索クリア！\nHP {0}/{1}\nゴールド {2},Run Clear!\nHP {0}/{1}\nGold {2},探索完成！\n生命 {0}/{1}\n金币 {2},探索完成！\n生命 {0}/{1}\n金幣 {2},탐험 완료!\n체력 {0}/{1}\n골드 {2}
+battle.result.failed,探索失敗,Run Failed,探索失败,探索失敗,탐험 실패

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using Dungeon.Runtime.InGame.Battle.Model;
+using Dungeon.Runtime.InGame.Battle.Services;
 using Dungeon.Runtime.InGame.Domain;
 using TFramework.UI;
 using UnityEngine;
@@ -84,7 +85,8 @@ namespace Dungeon.Runtime.InGame.Battle.View
                 readOnly ? Array.Empty<int>() : snapshot.AvailableNodeIndices,
                 snapshot.CurrentFloor, snapshot.CurrentNodeIndex, snapshot.MapRouteNodeIndices,
                 readOnly ? null : _param.OnMapNodeClicked);
-            SetMapStateText(readOnly ? string.Empty : "次の行き先を選択");
+            SetMapStateText(readOnly ? string.Empty : BattleIconViewModelFactory.Localize(
+                _param.Localization, "battle.map.choose_destination", "次の行き先を選択"));
 
             if (keepScroll && _scrollRect != null && _scrollRect.content != null)
             {

@@ -88,7 +88,7 @@ namespace Dungeon.Runtime.InGame.Battle.Model
         public int SelectedEnemyIndex { get; set; } = BattleSceneConstants.DefaultEnemyTargetIndex;
         public bool BattleFinished { get; set; }
         public string BattleHintMessage { get; set; } = string.Empty;
-        public string ResultMessage { get; set; } = string.Empty;
+        public bool? RunVictory { get; set; }
 
         #endregion
 

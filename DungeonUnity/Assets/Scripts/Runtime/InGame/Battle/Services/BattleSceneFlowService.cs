@@ -935,10 +935,7 @@ namespace Dungeon.Runtime.InGame.Battle.Services
             _state.BattleFinished = true;
             ClearPlannedEnemyActions();
             SetCurrentPage(BattleScenePage.Result);
-            _state.ResultMessage = victory
-                ? string.Format(BattleSceneConstants.ResultVictoryFormat, _state.PlayerHp, _state.PlayerMaxHp, _state.Gold)
-                : BattleSceneConstants.RunFailedMessage;
-                
+            _state.RunVictory = victory;
             if (_progress != null)
             {
                 var completed = _state.MapRouteNodeIndices.Distinct()
