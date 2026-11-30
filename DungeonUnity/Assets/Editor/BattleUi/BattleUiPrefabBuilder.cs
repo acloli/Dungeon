@@ -176,13 +176,6 @@ namespace Dungeon.Editor.BattleUi
                 if (bg.sprite == null) throw new InvalidOperationException("背景の既存グラデーション部分を先に取り込んでください");
                 var content = MakeViewport(root);
                 Picture("LowerGradient", content,"Gradient_Bottom_05",0,1100,1080,820,ColorOf("#211B42"));
-                Picture("Resources",content,"ResourcesBar_01_Bg",92,59,562,112,ColorOf("#F6F4FF"));
-                Picture("FloorBadge",content,"Label_Badge_Circle_Colorful_l",40,44,142,142);
-                Text("FloorValue",content,40,64,142,88,"1",68,ColorOf("#4E3B95"));
-                Text("FloorTotal",content,193,76,150,60,"/ 8",41,ColorOf("#4A426E"));
-                Text("FloorSuffix",content,321,82,65,48,"階",34,ColorOf("#4A426E"),"battle.floor_suffix");
-                Picture("GoldIcon",content,"ItemIcon_Money_Bill",456,77,66,66);
-                Text("GoldValue",content,523,76,112,66,"0",46,ColorOf("#4A426E"));
                 Button("MapButton",content,"Button_Border_Round_127_Bg_Single_Sky",704,62,210,108,"マップ","battle.map",38);
                 var menuButton=Button("MenuButton",content,"Button_Border_Circle_78_Bg",951,75,78,78,null,null);
                 Picture("Gear",menuButton.transform,"Icon_SettingGear_l",16,16,46,46);
@@ -318,7 +311,7 @@ namespace Dungeon.Editor.BattleUi
                 Set(view,"_menuButton",content.Find("MenuButton").GetComponent<Button>());
                 foreach(var binding in new[]{new[]{"_playerPortrait","PlayerPortrait"},new[]{"_playerHpFill","PlayerHp/Fill"}})
                     Set(view,binding[0],content.Find(binding[1]).GetComponent<Image>());
-                foreach(var binding in new[]{new[]{"_playerHpValue","PlayerHp/Value"},new[]{"_playerBlockValue","PlayerBlockValue"},new[]{"_playerEnergyValue","EnergyValue"},new[]{"_energyCapacityValue","EnergyCapacity"},new[]{"_floorValue","FloorValue"},new[]{"_floorTotalValue","FloorTotal"},new[]{"_goldValue","GoldValue"},new[]{"_nativePlayerStatuses","PlayerStatuses"},new[]{"_drawPileCountText","DrawPilePanel/Count"},new[]{"_discardPileCountText","DiscardPilePanel/Count"},new[]{"_exhaustPileCountText","ExhaustPilePanel/Count"}})
+                foreach(var binding in new[]{new[]{"_playerHpValue","PlayerHp/Value"},new[]{"_playerBlockValue","PlayerBlockValue"},new[]{"_playerEnergyValue","EnergyValue"},new[]{"_energyCapacityValue","EnergyCapacity"},new[]{"_nativePlayerStatuses","PlayerStatuses"},new[]{"_drawPileCountText","DrawPilePanel/Count"},new[]{"_discardPileCountText","DiscardPilePanel/Count"},new[]{"_exhaustPileCountText","ExhaustPilePanel/Count"}})
                     Set(view,binding[0],content.Find(binding[1]).GetComponent<TFTextUGUI>());
                 foreach(var binding in new[]{new[]{"_drawPileButton","DrawPilePanel"},new[]{"_discardPileButton","DiscardPilePanel"},new[]{"_exhaustPileButton","ExhaustPilePanel"}})
                     Set(view,binding[0],content.Find(binding[1]).GetComponent<Button>());

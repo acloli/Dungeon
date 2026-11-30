@@ -152,7 +152,10 @@ namespace Dungeon.Tests.PlayMode
             Assert.That(board.CanvasGroup.blocksRaycasts, Is.False);
             Assert.That(board.CanvasGroup.alpha, Is.EqualTo(1));
             Assert.That(content.localScale.x, Is.GreaterThan(.1f));
-            Assert.That(content.Find("FloorValue").gameObject.activeInHierarchy, Is.True);
+            var hud = UnityEngine.Object.FindFirstObjectByType<BattleSupplyHudView>();
+            Assert.That(hud, Is.Not.Null);
+            Assert.That(hud.transform.parent.name, Is.EqualTo("System"));
+            Assert.That(hud.isActiveAndEnabled, Is.True);
             Assert.That(content.Find("PlayerPortrait").gameObject.activeInHierarchy, Is.True);
             Assert.That(content.Find("Hand").gameObject.activeInHierarchy, Is.False);
             Assert.That(content.Find("EndTurnButton").gameObject.activeInHierarchy, Is.False);
@@ -169,6 +172,7 @@ namespace Dungeon.Tests.PlayMode
             Tap(reward.GetComponentsInChildren<Button>().Single(button => button.name == "ContinueButton"));
             yield return WaitForOpenWindow<MapPage>();
             var map = UnityEngine.Object.FindFirstObjectByType<MapPage>();
+            Assert.That(UnityEngine.Object.FindFirstObjectByType<BattleSupplyHudView>(), Is.SameAs(hud));
             var back = map.transform.Find("ReturnToBattleButton").GetComponent<Button>();
             Assert.That(back.GetComponentInChildren<TFTextUGUI>().LocalizationKey, Is.EqualTo("battle.reward.return"));
             Assert.That(map.GetComponentsInChildren<BattleOptionButtonView>()
@@ -184,7 +188,10 @@ namespace Dungeon.Tests.PlayMode
             Tap(RewardRow(reward, "ItemIcon_Money_Bill"));
             yield return WaitForOpenWindow<RewardDialog>();
             reward = UnityEngine.Object.FindFirstObjectByType<RewardDialog>();
-            Assert.That(_harness.QueryService.CreateSnapshot().Map.Gold, Is.EqualTo(victory.Map.Gold + victory.Reward.BattleGoldReward));
+            int claimedGold = victory.Map.Gold + victory.Reward.BattleGoldReward;
+            Assert.That(_harness.QueryService.CreateSnapshot().Map.Gold, Is.EqualTo(claimedGold));
+            Assert.That(hud.GetComponent<BattleViewportFitter>().Content.Find("Wallet/GoldText")
+                .GetComponent<TFTextUGUI>().text, Is.EqualTo(claimedGold.ToString()));
             Assert.That(reward.GetComponentsInChildren<BattleOptionButtonView>()
                 .Any(row => row.transform.Find("Icon").GetComponent<Image>().sprite?.name == "ItemIcon_Money_Bill"), Is.False);
 

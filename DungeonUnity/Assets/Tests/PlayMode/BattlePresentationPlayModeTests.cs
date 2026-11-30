@@ -41,13 +41,24 @@ namespace Dungeon.Tests.PlayMode
             Assert.That(cards.Length, Is.EqualTo(_harness.QueryService.CreateSnapshot().Combat.HandCount));
             Assert.That(cards.All(card => card.Icon != null), Is.True);
             Assert.That(GameObject.Find("EndTurnButton").GetComponent<Button>().interactable, Is.True);
-            foreach (string name in new[] { "FloorValue", "EnergyValue", "PlayerHp/Value", "Enemies" })
+            var hud = UnityEngine.Object.FindFirstObjectByType<BattleSupplyHudView>();
+            Assert.That(hud, Is.Not.Null);
+            Assert.That(hud.transform.parent.name, Is.EqualTo("System"));
+            var hudContent = hud.GetComponent<BattleViewportFitter>().Content;
+            foreach (Transform label in new[]
+                     {
+                         hudContent.Find("Floor/CurrentFloor"),
+                         hudContent.Find("HP/HpText"),
+                         hudContent.Find("Wallet/GoldText"),
+                         view.PresentationRoot.Find("EnergyValue"),
+                         view.PresentationRoot.Find("PlayerHp/Value")
+                     })
             {
-                if (name == "Enemies") continue;
-                var text = view.PresentationRoot.Find(name).GetComponent<TMPro.TMP_Text>();
+                Assert.That(label, Is.Not.Null);
+                var text = label.GetComponent<TMPro.TMP_Text>();
                 text.ForceMeshUpdate();
                 Assert.That(text.textInfo.characterInfo.Take(text.textInfo.characterCount).Any(item => item.isVisible),
-                    Is.True, name + "の数値が描画されていない");
+                    Is.True, label.name + "の数値が描画されていない");
             }
             Directory.CreateDirectory("Temp/BattleUiAcceptance");
             yield return new WaitForEndOfFrame();
@@ -147,12 +158,16 @@ namespace Dungeon.Tests.PlayMode
             yield return OpenBattle();
             var view = UnityEngine.Object.FindFirstObjectByType<BattlePageView>();
             var before = _harness.QueryService.CreateSnapshot().Combat;
+            var hud = UnityEngine.Object.FindFirstObjectByType<BattleSupplyHudView>();
+            Assert.That(hud, Is.Not.Null);
+            Assert.That(hud.transform.parent.name, Is.EqualTo("System"));
             view.PresentationRoot.Find("MapButton").GetComponent<Button>().onClick.Invoke();
             MapPage map = null;
             for (int frame = 0; frame < 300; frame++)
             {
                 map = UnityEngine.Object.FindObjectsByType<MapPage>(FindObjectsSortMode.None)
                     .FirstOrDefault(page => page.gameObject.activeInHierarchy && page.CanvasGroup.interactable);
+                Assert.That(UnityEngine.Object.FindFirstObjectByType<BattleSupplyHudView>(), Is.SameAs(hud));
                 if (map != null) break;
                 yield return null;
             }
@@ -162,7 +177,11 @@ namespace Dungeon.Tests.PlayMode
             var back = map.transform.Find("ReturnToBattleButton").GetComponent<Button>();
             Assert.That(back.gameObject.activeInHierarchy, Is.True);
             back.onClick.Invoke();
-            for (int frame = 0; frame < 300 && !view.PresentationRoot.gameObject.activeInHierarchy; frame++) yield return null;
+            for (int frame = 0; frame < 300 && !view.PresentationRoot.gameObject.activeInHierarchy; frame++)
+            {
+                Assert.That(UnityEngine.Object.FindFirstObjectByType<BattleSupplyHudView>(), Is.SameAs(hud));
+                yield return null;
+            }
             Assert.That(view.PresentationRoot.gameObject.activeInHierarchy, Is.True);
             var after = _harness.QueryService.CreateSnapshot();
             Assert.That(after.CurrentPage, Is.EqualTo(BattleScenePage.Battle));
@@ -253,10 +272,15 @@ namespace Dungeon.Tests.PlayMode
             var view = UnityEngine.Object.FindFirstObjectByType<BattlePageView>();
             var results = new System.Collections.Generic.List<RaycastResult>();
             var system = UnityEngine.Object.FindFirstObjectByType<EventSystem>();
-            var pointer = Pointer(view,new Vector2(540,1565));
-            system.RaycastAll(pointer,results);
+            var card = view.PresentationRoot.GetComponentsInChildren<BattleHandCard>().Last();
+            var pointer = new PointerEventData(system)
+            {
+                position = RectTransformUtility.WorldToScreenPoint(null, card.Rect.TransformPoint(card.Rect.rect.center))
+            };
+            system.RaycastAll(pointer, results);
             Assert.That(results, Is.Not.Empty);
-            Assert.That(results[0].gameObject.GetComponentInParent<BattleHandCard>(), Is.Not.Null);
+            Assert.That(results[0].gameObject.GetComponentInParent<BattleHandCard>(), Is.SameAs(card),
+                results[0].gameObject.name + "が手札への入力を遮っている");
             results.Clear();
             var target = view.EnemyActors.First(actor => actor.IsTargetable);
             pointer.position = RectTransformUtility.WorldToScreenPoint(null,target.Rect.TransformPoint(target.Rect.rect.center));

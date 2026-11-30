@@ -3128,9 +3128,6 @@ MonoBehaviour:
   _playerBlockValue: {fileID: 1221670120}
   _playerEnergyValue: {fileID: 1221670118}
   _energyCapacityValue: {fileID: 1221670117}
-  _floorValue: {fileID: 1221670128}
-  _floorTotalValue: {fileID: 1221670127}
-  _goldValue: {fileID: 1221670126}
   _nativePlayerStatuses: {fileID: 1221670119}
   _mapButton: {fileID: 1221670125}
   _menuButton: {fileID: 1221670124}
@@ -4275,39 +4272,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4e29b1a8efbd4b44bb3f3716e73f07ff, type: 3}
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Button
---- !u!114 &1221670126 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 3577408065869674720, guid: 270ff72b9ec914629bb3302e2ea03ab8, type: 3}
-  m_PrefabInstance: {fileID: 1221670104}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: cbdadf6957f12b44f9b15593c81b12fb, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: TFramework.UI::TFramework.UI.TFTextUGUI
---- !u!114 &1221670127 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 2379597959884528971, guid: 270ff72b9ec914629bb3302e2ea03ab8, type: 3}
-  m_PrefabInstance: {fileID: 1221670104}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: cbdadf6957f12b44f9b15593c81b12fb, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: TFramework.UI::TFramework.UI.TFTextUGUI
---- !u!114 &1221670128 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 5667044940697841330, guid: 270ff72b9ec914629bb3302e2ea03ab8, type: 3}
-  m_PrefabInstance: {fileID: 1221670104}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: cbdadf6957f12b44f9b15593c81b12fb, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: TFramework.UI::TFramework.UI.TFTextUGUI
 --- !u!1 &1273755345
 GameObject:
   m_ObjectHideFlags: 0

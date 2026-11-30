@@ -347,7 +347,7 @@ namespace Dungeon.Runtime.InGame.Battle
                 case BattleScenePage.Battle:
                     _view.SetSaveQuitVisible(false);
                     await _uiCoordinator.ShowBattleAsync(ct);
-                    _battlePagePresenter.Render(snapshot.Combat, snapshot.Map);
+                    _battlePagePresenter.Render(snapshot.Combat);
                     if (_battleOverlayRequest != 0)
                     {
                         int overlay = _battleOverlayRequest;
@@ -507,7 +507,7 @@ namespace Dungeon.Runtime.InGame.Battle
         {
             _lastSnapshot = snapshot;
             RenderHostChrome(snapshot);
-            _battlePagePresenter.RenderBackdrop(snapshot.Combat, snapshot.Map);
+            _battlePagePresenter.RenderBackdrop(snapshot.Combat);
         }
 
         private BattleRestShopSnapshot OnRestApplied()
@@ -565,15 +565,7 @@ namespace Dungeon.Runtime.InGame.Battle
 
         private void RenderHostChrome(BattleSceneSnapshot snapshot)
         {
-            if (snapshot.CurrentPage is BattleScenePage.RestShop or BattleScenePage.Shop or BattleScenePage.CardSelect)
-            {
-                _view.RenderRunHud(snapshot.RunHud, 0);
-            }
-            else
-            {
-                _view.ReleaseRunHud();
-            }
-
+            _view.RenderRunHud(snapshot.RunHud, 0);
             BattleHostChromeSnapshot hostChrome = snapshot.HostChrome;
             _view.ClearOwnedRelics();
             _view.BuildOwnedRelics(hostChrome.OwnedRelics, OnOwnedRelicClicked);

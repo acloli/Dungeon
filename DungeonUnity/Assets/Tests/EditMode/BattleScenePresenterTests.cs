@@ -677,14 +677,14 @@ namespace Dungeon.Tests.EditMode
         {
             BattleSceneSnapshotBuilder initialBuilder = BattleTestData.Snapshot(BattleScenePage.Reward);
             initialBuilder.Combat = new BattleCombatSnapshot(40, 40, 3, 0, gold: 100);
-            initialBuilder.Map = new BattleMapSnapshot(Array.Empty<RuntimeMapNode>(), Array.Empty<int>(), string.Empty, 1, 8, -1);
+            initialBuilder.Map = new BattleMapSnapshot(currentFloor: 1, totalFloors: 8, playerHp: 40, playerMaxHp: 40, gold: 100);
             initialBuilder.Reward = new BattleRewardSnapshot(
                 rewardChoices: Array.Empty<RuntimeRewardEntry>(),
                 battleGoldReward: 25);
 
             BattleSceneSnapshotBuilder claimedBuilder = BattleTestData.Snapshot(BattleScenePage.Reward);
             claimedBuilder.Combat = new BattleCombatSnapshot(40, 40, 3, 0, gold: 125);
-            claimedBuilder.Map = initialBuilder.Map;
+            claimedBuilder.Map = new BattleMapSnapshot(currentFloor: 1, totalFloors: 8, playerHp: 40, playerMaxHp: 40, gold: 125);
             claimedBuilder.HostChrome = new BattleHostChromeSnapshot(
                 ownedRelics: new[]
                 {
@@ -710,7 +710,7 @@ namespace Dungeon.Tests.EditMode
             Assert.That(flowService.ClaimGoldCallCount, Is.EqualTo(1));
             Assert.That(uiCoordinator.RewardRefreshSnapshots, Has.Count.EqualTo(1));
             Assert.That(uiCoordinator.RewardRefreshSnapshots[0].CanClaimGold, Is.False);
-            Assert.That(view.BattlePageView.LastRunHeaderGold, Is.EqualTo(125));
+            Assert.That(view.RenderedRunHudGold, Does.Contain(125));
             Assert.That(view.OwnedRelicBuildCounts, Is.EqualTo(new[] { 0, 0, 1, 0 }));
             Assert.That(flowService.ContinueFromRewardCallCount, Is.EqualTo(1));
             Assert.That(flowService.OpenRewardMapCallCount, Is.Zero);
@@ -1178,11 +1178,6 @@ namespace Dungeon.Tests.EditMode
             public void WireHeaderButtons(Action onMap, Action onMenu) { }
             public void WireCardInteractions(Action<int> onInspected, Func<int, int, bool> onPlay, Action onCanceled) { }
             public void SetCombatSnapshot(BattleCombatSnapshot snapshot) { }
-            public void SetRunHeader(int currentFloor, int totalFloors, int gold)
-            {
-                LastRunHeaderGold = gold;
-            }
-            public int LastRunHeaderGold { get; private set; }
             public int BuildCallCount { get; private set; }
             public int LastEnemyButtonCount { get; private set; }
             public string LastPlayerText { get; private set; }

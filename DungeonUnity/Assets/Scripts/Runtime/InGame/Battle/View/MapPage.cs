@@ -25,10 +25,6 @@ namespace Dungeon.Runtime.InGame.Battle.View
         [SerializeField] private BattleOptionButtonView _bossNodeButtonTemplate;
         [SerializeField] private BattleOptionButtonView _treasureNodeButtonTemplate;
         [SerializeField] private TFTextUGUI _stateText;
-        [SerializeField] private TFTextUGUI _floorText;
-        [SerializeField] private TFTextUGUI _totalFloorsText;
-        [SerializeField] private TFTextUGUI _goldText;
-        [SerializeField] private TFTextUGUI _hpText;
         [SerializeField] private ScrollRect _scrollRect;
         [SerializeField] private Transform _connectionRoot;
         [SerializeField] private Image _connectionLineTemplate;
@@ -88,10 +84,6 @@ namespace Dungeon.Runtime.InGame.Battle.View
                 readOnly ? Array.Empty<int>() : snapshot.AvailableNodeIndices,
                 snapshot.CurrentFloor, snapshot.CurrentNodeIndex, snapshot.MapRouteNodeIndices,
                 readOnly ? null : _param.OnMapNodeClicked);
-            if (_floorText != null) _floorText.text = snapshot.CurrentFloor.ToString();
-            if (_totalFloorsText != null) _totalFloorsText.text = $"/ {snapshot.TotalFloors} 階";
-            if (_goldText != null) _goldText.text = snapshot.Gold.ToString();
-            if (_hpText != null) _hpText.text = $"{snapshot.PlayerHp} / {snapshot.PlayerMaxHp}";
             SetMapStateText(readOnly ? string.Empty : "次の行き先を選択");
 
             if (keepScroll && _scrollRect != null && _scrollRect.content != null)

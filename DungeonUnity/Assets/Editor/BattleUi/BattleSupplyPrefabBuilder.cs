@@ -266,6 +266,18 @@ namespace Dungeon.Editor.BattleUi
             if (SceneManager.GetActiveScene().isDirty)
                 throw new InvalidOperationException("現在のSceneに未保存の変更があります");
 
+            EditPageHeader("MapPage", root =>
+            {
+                Transform header = root.GetComponentsInChildren<RectTransform>(true).First(rect => rect.name == "MapHeader");
+                DeleteChildren(header, "RunProgressBar", "FloorBadge", "FloorValue", "TotalFloors", "HealthPill",
+                    "HealthValue", "Heart", "GoldIcon", "GoldValue");
+            });
+            EditPageHeader("BattlePage", root =>
+            {
+                var content = root.GetComponent<BattleViewportFitter>().Content;
+                DeleteChildren(content, "Resources", "FloorBadge", "FloorValue", "FloorTotal", "FloorSuffix", "GoldIcon", "GoldValue");
+            });
+
             var setup = EditorSceneManager.GetSceneManagerSetup();
             try
             {
@@ -278,6 +290,30 @@ namespace Dungeon.Editor.BattleUi
             finally
             {
                 EditorSceneManager.RestoreSceneManagerSetup(setup);
+            }
+        }
+
+        private static void EditPageHeader(string name, Action<GameObject> edit)
+        {
+            string path = Ui + name + ".prefab";
+            GameObject root = PrefabUtility.LoadPrefabContents(path);
+            try
+            {
+                edit(root);
+                SaveSupplyAsset(root, path);
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+        }
+
+        private static void DeleteChildren(Transform parent, params string[] names)
+        {
+            foreach (string name in names)
+            {
+                Transform child = parent.Find(name);
+                if (child != null) Object.DestroyImmediate(child.gameObject);
             }
         }
 

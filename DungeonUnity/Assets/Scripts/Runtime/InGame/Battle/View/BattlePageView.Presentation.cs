@@ -21,9 +21,6 @@ namespace Dungeon.Runtime.InGame.Battle.View
         [SerializeField] private TFTextUGUI _playerBlockValue;
         [SerializeField] private TFTextUGUI _playerEnergyValue;
         [SerializeField] private TFTextUGUI _energyCapacityValue;
-        [SerializeField] private TFTextUGUI _floorValue;
-        [SerializeField] private TFTextUGUI _floorTotalValue;
-        [SerializeField] private TFTextUGUI _goldValue;
         [SerializeField] private TFTextUGUI _nativePlayerStatuses;
         [SerializeField] private Button _mapButton;
         [SerializeField] private Button _menuButton;
@@ -45,13 +42,6 @@ namespace Dungeon.Runtime.InGame.Battle.View
                 _menuButton.onClick.RemoveAllListeners();
                 if (onMenu != null) _menuButton.onClick.AddListener(() => { if (IsHandTransitioning) return; CancelCardPresentation(false); onMenu(); });
             }
-        }
-
-        public void SetRunHeader(int currentFloor, int totalFloors, int gold)
-        {
-            SetText(_floorValue, currentFloor.ToString());
-            SetText(_floorTotalValue, $"/ {totalFloors}");
-            SetText(_goldValue, gold.ToString());
         }
 
         public void SetCombatSnapshot(BattleCombatSnapshot snapshot)
