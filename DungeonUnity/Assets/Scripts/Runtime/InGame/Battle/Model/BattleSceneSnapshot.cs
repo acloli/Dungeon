@@ -60,7 +60,8 @@ namespace Dungeon.Runtime.InGame.Battle.Model
             int selectedOwnedPotionIndex = BattleSceneConstants.UnselectedCardIndex,
             string ownedRelicHintMessage = null,
             string ownedPotionHintMessage = null,
-            bool canUseSelectedPotion = false)
+            bool canUseSelectedPotion = false,
+            int potionCapacity = BattleSceneConstants.DefaultMaxPotionCount)
         {
             OwnedRelics = ownedRelics ?? Array.Empty<MultiIconViewModel>();
             OwnedPotions = ownedPotions ?? Array.Empty<MultiIconViewModel>();
@@ -69,6 +70,7 @@ namespace Dungeon.Runtime.InGame.Battle.Model
             OwnedRelicHintMessage = ownedRelicHintMessage ?? string.Empty;
             OwnedPotionHintMessage = ownedPotionHintMessage ?? string.Empty;
             CanUseSelectedPotion = canUseSelectedPotion;
+            PotionCapacity = Math.Max(0, potionCapacity);
         }
 
         public IReadOnlyList<MultiIconViewModel> OwnedRelics { get; }
@@ -78,6 +80,7 @@ namespace Dungeon.Runtime.InGame.Battle.Model
         public string OwnedRelicHintMessage { get; }
         public string OwnedPotionHintMessage { get; }
         public bool CanUseSelectedPotion { get; }
+        public int PotionCapacity { get; }
     }
 
     public sealed class BattleMapSnapshot

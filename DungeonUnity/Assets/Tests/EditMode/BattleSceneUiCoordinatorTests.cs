@@ -294,7 +294,7 @@ namespace Dungeon.Tests.EditMode
             {
             }
 
-            public void BuildOwnedPotions(System.Collections.Generic.IReadOnlyList<MultiIconViewModel> potions, Action<int> onClicked)
+            public void BuildOwnedPotions(System.Collections.Generic.IReadOnlyList<MultiIconViewModel> potions, int capacity, Action<int> onClicked)
             {
             }
 

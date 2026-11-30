@@ -190,11 +190,6 @@ namespace Dungeon.Editor.BattleUi
                 Picture("Gear",menuButton.transform,"Icon_SettingGear_l",16,16,46,46);
                 Picture("RelicRibbon",content,"Title_Ribbon_Navy",51,236,430,78,new Color(1,1,1,.85f));
                 Text("PotionLabel",content,744,191,262,50,"ポーション",23,ColorOf("#D6CDE6"),"battle.potions");
-                for (int i=0;i<3;i++)
-                {
-                    Picture("PotionEmpty"+i,content,"Label_Oval_48_Bg",744+i*94,242,74,74,ColorOf("#373153"));
-                    Picture("PotionBorder"+i,content,"Label_Oval_48_Border",744+i*94,242,74,74,ColorOf("#B5AECF"));
-                }
                 Picture("PlayerShadow",content,"Glow_Oval_02",112,972,246,66,new Color(.61f,.54f,.72f,.28f));
                 var portrait=Picture("PlayerPortrait",content,null,152,696,164,304);portrait.sprite=catalog.PlayerPortrait;portrait.preserveAspect=true;
                 Health(content,"PlayerHp",91,1070,302,34,out var playerHp,out var playerFill);
@@ -352,8 +347,23 @@ namespace Dungeon.Editor.BattleUi
             var button=template.gameObject.AddComponent<Button>();button.targetGraphic=hit;
             var icon=template.gameObject.AddComponent<MultiIconView>();
             var art=Picture("Artwork",template,null,0,0,size,size);art.preserveAspect=true;
+            Stretch(art.rectTransform);
+            if (rootField == "_ownedPotionRoot") AddPotionSlotDecoration(template);
             Set(icon,"_button",button);Set(icon,"_artImage",art);Set(host,templateField,icon);
             template.gameObject.SetActive(false);
+        }
+
+        private static void AddPotionSlotDecoration(RectTransform slot)
+        {
+            if (slot.Find("SlotBackground") != null) return;
+
+            var background = Picture("SlotBackground", slot, "Label_Oval_48_Bg", 0, 0, 74, 74, ColorOf("#373153"));
+            var border = Picture("SlotBorder", slot, "Label_Oval_48_Border", 0, 0, 74, 74, ColorOf("#B5AECF"));
+            Stretch(background.rectTransform);
+            Stretch(border.rectTransform);
+            background.transform.SetSiblingIndex(0);
+            border.transform.SetSiblingIndex(1);
+            if (slot.Find("Artwork") is RectTransform art) Stretch(art);
         }
 
         private static void PlaceExisting(SerializedObject owner,string field,RectTransform parent,float x,float y,float w,float h)

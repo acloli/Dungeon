@@ -57,7 +57,8 @@ namespace Dungeon.Runtime.InGame.Battle.Services
                 state.SelectedOwnedPotionIndex,
                 state.OwnedRelicHintMessage,
                 state.OwnedPotionHintMessage,
-                CanUseSelectedPotion(state));
+                CanUseSelectedPotion(state),
+                state.MaxPotionCount);
         }
 
         private BattleMapSnapshot BuildMapSnapshot(BattleSceneState state)

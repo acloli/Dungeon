@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.IO;
 using System.Linq;
+using Dungeon.Runtime.Common.UI.MultiIcon;
 using Dungeon.Runtime.InGame.Battle.Model;
 using Dungeon.Runtime.InGame.Battle.View;
 using Dungeon.Runtime.InGame.Domain;
@@ -150,6 +151,29 @@ namespace Dungeon.Tests.PlayMode
             var after = _harness.QueryService.CreateSnapshot().Combat;
             Assert.That(after.PlayerEnergy, Is.EqualTo(before.PlayerEnergy - cost));
             Assert.That(after.PlayerBlock, Is.GreaterThan(before.PlayerBlock));
+        }
+
+        [UnityTest]
+        public IEnumerator PotionStrip_UsesCapacityAndKeepsExistingSlotInstances()
+        {
+            yield return OpenBattle();
+            var host = UnityEngine.Object.FindFirstObjectByType<BattleSceneView>();
+            var strip = GameObject.Find("PotionStrip");
+            Assert.That(strip, Is.Not.Null);
+            var initial = strip.GetComponentsInChildren<MultiIconView>();
+            Assert.That(initial, Has.Length.EqualTo(_harness.QueryService.CreateSnapshot().HostChrome.PotionCapacity));
+
+            host.BuildOwnedPotions(Array.Empty<MultiIconViewModel>(), 5, null);
+            var enlarged = strip.GetComponentsInChildren<MultiIconView>();
+            Assert.That(enlarged, Has.Length.EqualTo(5));
+            Assert.That(enlarged[0], Is.SameAs(initial[0]));
+            Assert.That(enlarged.All(slot => !slot.GetComponent<Button>().interactable), Is.True);
+            Assert.That(enlarged.All(slot => slot.transform.Find("SlotBackground") != null), Is.True);
+
+            host.BuildOwnedPotions(Array.Empty<MultiIconViewModel>(), 1, null);
+            var reduced = strip.GetComponentsInChildren<MultiIconView>();
+            Assert.That(reduced, Has.Length.EqualTo(1));
+            Assert.That(reduced[0], Is.SameAs(initial[0]));
         }
 
         [UnityTest]

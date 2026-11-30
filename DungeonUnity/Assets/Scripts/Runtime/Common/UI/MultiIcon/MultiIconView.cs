@@ -81,6 +81,11 @@ namespace Dungeon.Runtime.Common.UI.MultiIcon
             _artImage.sprite = sprite;
         }
 
+        public void SetArtVisible(bool visible)
+        {
+            if (_artImage != null) _artImage.enabled = visible;
+        }
+
         /// <summary>
         /// 利用先の表示色を枠へ反映
         /// </summary>

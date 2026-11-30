@@ -567,12 +567,10 @@ namespace Dungeon.Runtime.InGame.Battle
         {
             _view.RenderRunHud(snapshot.RunHud, 0);
             BattleHostChromeSnapshot hostChrome = snapshot.HostChrome;
-            _view.ClearOwnedRelics();
             _view.BuildOwnedRelics(hostChrome.OwnedRelics, OnOwnedRelicClicked);
             _view.SetOwnedRelicHint(hostChrome.OwnedRelicHintMessage, hostChrome.SelectedOwnedRelicIndex);
 
-            _view.ClearOwnedPotions();
-            _view.BuildOwnedPotions(hostChrome.OwnedPotions, OnOwnedPotionClicked);
+            _view.BuildOwnedPotions(hostChrome.OwnedPotions, hostChrome.PotionCapacity, OnOwnedPotionClicked);
             _view.SetOwnedPotionHint(hostChrome.OwnedPotionHintMessage, hostChrome.SelectedOwnedPotionIndex);
             _view.SetOwnedPotionUseVisible(hostChrome.CanUseSelectedPotion, OnUsePotionClicked);
         }

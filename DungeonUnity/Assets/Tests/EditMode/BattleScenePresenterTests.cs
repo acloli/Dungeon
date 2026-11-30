@@ -1089,7 +1089,7 @@ namespace Dungeon.Tests.EditMode
                 LastOwnedRelics = Array.Empty<MultiIconViewModel>();
             }
 
-            public void BuildOwnedPotions(IReadOnlyList<MultiIconViewModel> potions, Action<int> onClicked)
+            public void BuildOwnedPotions(IReadOnlyList<MultiIconViewModel> potions, int capacity, Action<int> onClicked)
             {
                 LastOwnedPotions = potions ?? Array.Empty<MultiIconViewModel>();
             }

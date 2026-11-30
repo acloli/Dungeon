@@ -43,6 +43,8 @@ namespace Dungeon.Runtime.InGame.Battle.View
         private bool _localizationInitialized;
         private ILocalizationService _localization;
         private BattleSupplyHudView _runHud;
+        private bool _showBattleHud;
+        private int _visiblePotionCount;
 
         public void RenderRunHud(BattleRunHudSnapshot snapshot, int recovery)
         {
@@ -91,69 +93,70 @@ namespace Dungeon.Runtime.InGame.Battle.View
 
         public void BuildOwnedRelics(IReadOnlyList<MultiIconViewModel> relics, Action<int> onClicked)
         {
-            ClearOwnedRelics();
+            if (_ownedRelicRoot == null || _ownedRelicTemplate == null) return;
 
-            if (_ownedRelicRoot == null || _ownedRelicTemplate == null || relics == null || relics.Count == 0)
+            int count = relics?.Count ?? 0;
+            _ownedRelicRoot.gameObject.SetActive(count > 0);
+            Transform parent = _ownedRelicContent != null ? _ownedRelicContent : _ownedRelicRoot;
+            var layout = parent.GetComponent<HorizontalLayoutGroup>();
+            if (_ownedRelicContent != null && layout != null)
             {
-                SetOwnedRelicHint(string.Empty, Model.BattleSceneConstants.UnselectedCardIndex);
-                return;
+                float width = ((RectTransform)_ownedRelicTemplate.transform).rect.width;
+                float contentWidth = count * width + Mathf.Max(0, count - 1) * layout.spacing;
+                _ownedRelicContent.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,
+                    Mathf.Max(((RectTransform)_ownedRelicRoot).rect.width, contentWidth));
             }
 
-            _ownedRelicRoot.gameObject.SetActive(true);
-            _ownedRelicTemplate.gameObject.SetActive(false);
-
-            Transform relicParent = _ownedRelicContent != null ? _ownedRelicContent : _ownedRelicRoot;
-            if (_ownedRelicContent != null)
-                _ownedRelicContent.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, Mathf.Max(490, relics.Count * 120 - 38));
-            for (int i = 0; i < relics.Count; i++)
-            {
-                int relicIndex = i;
-                MultiIconViewModel relic = relics[relicIndex];
-                if (relic == null)
-                {
-                    continue;
-                }
-
-                MultiIconView relicView = Instantiate(_ownedRelicTemplate, relicParent);
-                relicView.gameObject.SetActive(true);
-                relicView.Bind(relic, () => onClicked?.Invoke(relicIndex));
-                relicView.SetCompactLayout(true);
-                if (_presentationCatalog != null)
-                    relicView.SetArtSprite(_presentationCatalog.FindItemArtwork(relic));
-                _ownedRelicViews.Add(relicView);
-            }
+            RefreshOwnedIcons(_ownedRelicViews, _ownedRelicTemplate, parent, relics, count, onClicked);
         }
 
-        public void BuildOwnedPotions(IReadOnlyList<MultiIconViewModel> potions, Action<int> onClicked)
+        public void BuildOwnedPotions(IReadOnlyList<MultiIconViewModel> potions, int capacity, Action<int> onClicked)
         {
-            ClearOwnedPotions();
+            if (_ownedPotionRoot == null || _ownedPotionTemplate == null) return;
 
-            if (_ownedPotionRoot == null || _ownedPotionTemplate == null || potions == null || potions.Count == 0)
+            _visiblePotionCount = Mathf.Max(capacity, potions?.Count ?? 0);
+            bool visibility = _showBattleHud && _visiblePotionCount > 0;
+            _ownedPotionRoot.gameObject.SetActive(visibility);
+            RefreshOwnedIcons(_ownedPotionViews, _ownedPotionTemplate, _ownedPotionRoot, potions, _visiblePotionCount, onClicked);
+            if (_visiblePotionCount == 0) return;
+
+            var row = _ownedPotionRoot.GetComponent<HorizontalLayoutGroup>();
+            var root = (RectTransform)_ownedPotionRoot;
+            var slot = (RectTransform)_ownedPotionTemplate.transform;
+            float spacing = _visiblePotionCount > Model.BattleSceneConstants.DefaultMaxPotionCount
+                ? root.rect.width * .12f / _visiblePotionCount
+                : Mathf.Max(0f, (root.rect.width - slot.rect.width * Model.BattleSceneConstants.DefaultMaxPotionCount) /
+                    (Model.BattleSceneConstants.DefaultMaxPotionCount - 1));
+            if (row != null) row.spacing = spacing;
+            float size = Mathf.Max(0, Mathf.Min(slot.rect.width, (root.rect.width - spacing * (_visiblePotionCount - 1)) / _visiblePotionCount));
+            for (int i = 0; i < _visiblePotionCount; i++)
+                ((RectTransform)_ownedPotionViews[i].transform).sizeDelta = new Vector2(size, size);
+        }
+
+        private void RefreshOwnedIcons(List<MultiIconView> views, MultiIconView template, Transform parent,
+            IReadOnlyList<MultiIconViewModel> models, int count, Action<int> onClicked)
+        {
+            template.gameObject.SetActive(false);
+            while (views.Count < count)
+                views.Add(Instantiate(template, parent));
+
+            for (int i = 0; i < views.Count; i++)
             {
-                SetOwnedPotionHint(string.Empty, Model.BattleSceneConstants.UnselectedCardIndex);
-                SetOwnedPotionUseVisible(false, null);
-                return;
-            }
-
-            _ownedPotionRoot.gameObject.SetActive(true);
-            _ownedPotionTemplate.gameObject.SetActive(false);
-
-            for (int i = 0; i < potions.Count; i++)
-            {
-                int potionIndex = i;
-                MultiIconViewModel potion = potions[potionIndex];
-                if (potion == null)
+                MultiIconView view = views[i];
+                if (i >= count)
                 {
+                    view.Clear();
+                    view.gameObject.SetActive(false);
                     continue;
                 }
 
-                MultiIconView potionView = Instantiate(_ownedPotionTemplate, _ownedPotionRoot);
-                potionView.gameObject.SetActive(true);
-                potionView.Bind(potion, () => onClicked?.Invoke(potionIndex));
-                potionView.SetCompactLayout(true);
-                if (_presentationCatalog != null)
-                    potionView.SetArtSprite(_presentationCatalog.FindItemArtwork(potion));
-                _ownedPotionViews.Add(potionView);
+                int index = i;
+                MultiIconViewModel model = i < (models?.Count ?? 0) ? models[i] : null;
+                view.Bind(model, model == null ? null : () => onClicked?.Invoke(index));
+                view.SetCompactLayout(true);
+                view.SetArtSprite(_presentationCatalog?.FindItemArtwork(model));
+                view.SetArtVisible(model != null);
+                view.gameObject.SetActive(true);
             }
         }
 
@@ -226,6 +229,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
 
         public void ClearOwnedPotions()
         {
+            _visiblePotionCount = 0;
             for (int i = 0; i < _ownedPotionViews.Count; i++)
             {
                 MultiIconView potionView = _ownedPotionViews[i];
@@ -295,6 +299,9 @@ namespace Dungeon.Runtime.InGame.Battle.View
 
         private void SetBattlePresentation(bool visible, bool rewardBackdrop)
         {
+            _showBattleHud = visible;
+            if (_ownedPotionRoot != null)
+                _ownedPotionRoot.gameObject.SetActive(visible && _visiblePotionCount > 0);
             if (_battlePanel != null)
             {
                 if (!_battlePanel.activeSelf)
