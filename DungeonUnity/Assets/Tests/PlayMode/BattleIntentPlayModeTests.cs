@@ -193,7 +193,7 @@ namespace Dungeon.Tests.PlayMode
             Assert.That(hud.GetComponent<BattleViewportFitter>().Content.Find("Wallet/GoldText")
                 .GetComponent<TFTextUGUI>().text, Is.EqualTo(claimedGold.ToString()));
             Assert.That(reward.GetComponentsInChildren<BattleOptionButtonView>()
-                .Any(row => row.transform.Find("Icon").GetComponent<Image>().sprite?.name == "ItemIcon_Money_Bill"), Is.False);
+                .Any(row => HasRewardActionIcon(row, "ItemIcon_Money_Bill")), Is.False);
 
             Tap(RewardRow(reward, "ItemIcon_Card_Hologram"));
             yield return WaitForOpenWindow<CardPickDialog>();
@@ -271,7 +271,7 @@ namespace Dungeon.Tests.PlayMode
             reward = UnityEngine.Object.FindFirstObjectByType<RewardDialog>();
             Assert.That(_harness.QueryService.CreateSnapshot().Reward.CardRewardPicked, Is.True);
             Assert.That(reward.GetComponentsInChildren<BattleOptionButtonView>()
-                .Any(row => row.transform.Find("Icon").GetComponent<Image>().sprite?.name == "ItemIcon_Card_Hologram"), Is.False);
+                .Any(row => HasRewardActionIcon(row, "ItemIcon_Card_Hologram")), Is.False);
             Tap(reward.GetComponentsInChildren<Button>().Single(button => button.name == "ContinueButton"));
             yield return WaitForOpenWindow<MapPage>();
             map = UnityEngine.Object.FindFirstObjectByType<MapPage>();
@@ -317,8 +317,14 @@ namespace Dungeon.Tests.PlayMode
 
         private static Button RewardRow(RewardDialog dialog, string spriteName) => dialog
             .GetComponentsInChildren<BattleOptionButtonView>()
-            .Single(row => row.transform.Find("Icon").GetComponent<Image>().sprite?.name == spriteName)
+            .Single(row => HasRewardActionIcon(row, spriteName))
             .GetComponent<Button>();
+
+        private static bool HasRewardActionIcon(BattleOptionButtonView row, string spriteName)
+        {
+            Transform icon = row.transform.Find("Icon");
+            return icon.gameObject.activeSelf && icon.GetComponent<Image>().sprite is Sprite sprite && sprite.name == spriteName;
+        }
 
         private static Button CardPickButton(CardPickDialog dialog, string name) =>
             dialog.GetComponentsInChildren<Button>().Single(button => button.name == name);

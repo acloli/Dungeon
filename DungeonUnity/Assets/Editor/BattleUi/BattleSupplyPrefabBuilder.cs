@@ -19,6 +19,7 @@ namespace Dungeon.Editor.BattleUi
     {
         private const string SupplyBodyPath = Ui + "BattleSupplyStationView.prefab";
         private const string SupplyHudPath = Ui + "BattleSupplyHudView.prefab";
+        private const string ItemBadgePath = Ui + "BattleItemBadge.prefab";
         private const string ProductPath = Ui + "BattleShopItemView.prefab";
         private const string Rounded = "Assets/Sprites/Common/Button/Button_Basic_Round_117.png";
         private const string PurpleButton = "Assets/Sprites/Common/Button/Button_Border_Round_127_Bg_Single_Purple_1.png";
@@ -38,6 +39,7 @@ namespace Dungeon.Editor.BattleUi
             Copies.Clear();
             BuildSupplyHud();
             BuildSupplyBody();
+            BuildItemBadge();
             EditSupplyPrefab(BaseProduct(), "BattleShopItemView", CreateProductTemplate);
             BuildSupplyPage();
             EditSupplyPrefab(null, "CardSelectDialog", CreateSupplyCardSelect);
@@ -681,18 +683,50 @@ namespace Dungeon.Editor.BattleUi
             return template;
         }
 
+        private static void BuildItemBadge()
+        {
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(ItemBadgePath) != null) return;
+
+            var scene = EditorSceneManager.NewPreviewScene();
+            try
+            {
+                RectTransform root = Node("BattleItemBadge", null, 0, 0, 137, 116);
+                SceneManager.MoveGameObjectToScene(root.gameObject, scene);
+                var rim = root.gameObject.AddComponent<Image>();
+                rim.sprite = AssetDatabase.LoadAssetAtPath<Sprite>(Rounded);
+                rim.type = Image.Type.Sliced;
+                rim.pixelsPerUnitMultiplier = 2.1f;
+                rim.color = ColorOf("#A59AC4");
+                rim.raycastTarget = false;
+                Image surface = SupplyImage("Surface", root, Rounded, 0, 0, 137, 116, ColorOf("#38306F"), 2.1f);
+                Stretch(surface.rectTransform);
+                surface.rectTransform.offsetMin = new Vector2(3, 3);
+                surface.rectTransform.offsetMax = new Vector2(-3, -3);
+                Image art = Picture("Artwork", root, null, 0, 0, 137, 116);
+                Stretch(art.rectTransform);
+                art.rectTransform.anchorMin = new Vector2(.11f, .09f);
+                art.rectTransform.anchorMax = new Vector2(.89f, .91f);
+                art.preserveAspect = true;
+                Image disabled = SupplyImage("SoldOverlay", root, Rounded, 0, 0, 137, 116, ColorOf("#100B3199"), 2.1f);
+                Stretch(disabled.rectTransform);
+                disabled.gameObject.SetActive(false);
+                var view = root.gameObject.AddComponent<MultiIconView>();
+                Set(view, "_frameImage", rim);
+                Set(view, "_artImage", art);
+                Set(view, "_disabledOverlay", disabled.gameObject);
+                SaveSupplyAsset(root.gameObject, ItemBadgePath);
+            }
+            finally
+            {
+                EditorSceneManager.ClosePreviewScene(scene);
+            }
+        }
+
         private static MultiIconView ProductIcon(string name, Transform parent, float x, float y, float w, float h)
         {
-            Image rim = SupplyImage(name, parent, Rounded, x, y, w, h, ColorOf("#A59AC4"), 2.1f);
-            SupplyImage("Surface", rim.transform, Rounded, 3, 3, w - 6, h - 6, ColorOf("#38306F"), 2.1f);
-            Image art = Picture("Artwork", rim.transform, null, w * .11f, h * .09f, w * .78f, h * .82f);
-            art.preserveAspect = true;
-            Image disabled = SupplyImage("SoldOverlay", rim.transform, Rounded, 0, 0, w, h, ColorOf("#100B3199"), 2.1f);
-            disabled.gameObject.SetActive(false);
-            var view = rim.gameObject.AddComponent<MultiIconView>();
-            Set(view, "_frameImage", rim);
-            Set(view, "_artImage", art);
-            Set(view, "_disabledOverlay", disabled.gameObject);
+            MultiIconView view = Nest<MultiIconView>(ItemBadgePath, parent);
+            view.name = name;
+            Box((RectTransform)view.transform, x, y, w, h);
             return view;
         }
 

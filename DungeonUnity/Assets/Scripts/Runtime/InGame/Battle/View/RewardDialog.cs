@@ -4,7 +4,6 @@ using Cysharp.Threading.Tasks;
 using Dungeon.Runtime.Common.UI.MultiIcon;
 using Dungeon.Runtime.InGame.Battle.Model;
 using Dungeon.Runtime.InGame.Battle.Services;
-using Game.MasterData.Generated;
 using TFramework.UI;
 using UnityEngine;
 using UnityEngine.UI;
@@ -40,8 +39,6 @@ namespace Dungeon.Runtime.InGame.Battle.View
 
         private static readonly Color DefaultIconRim = new Color32(99, 87, 165, 255);
         private static readonly Color CardIconRim = new Color32(124, 105, 198, 255);
-        private static readonly Color UncommonIconRim = new Color32(145, 200, 255, 255);
-        private static readonly Color RareIconRim = new Color32(241, 207, 125, 255);
         private static readonly Color DefaultRowRim = new Color32(202, 191, 233, 255);
         private static readonly Color SelectionRowRim = new Color32(216, 197, 243, 255);
         private static readonly Color DefaultRowSurface = new Color32(242, 237, 250, 255);
@@ -102,23 +99,24 @@ namespace Dungeon.Runtime.InGame.Battle.View
                 RuntimePotion potion = snapshot.PendingPotionReward;
                 MultiIconViewModel model = BattleIconViewModelFactory.CreatePotion(potion);
                 AddRow(potion.DisplayName, RewardDialogActionType.ClaimPotion,
-                    _presentationCatalog?.FindItemArtwork(model), RarityRim(potion.Rarity));
+                    _presentationCatalog?.FindItemArtwork(model), DefaultIconRim, model);
             }
             if (snapshot.CanClaimRelic)
             {
                 RuntimeRelic relic = snapshot.PendingRelicReward;
                 MultiIconViewModel model = BattleIconViewModelFactory.CreateRelic(relic);
                 AddRow(relic.DisplayName, RewardDialogActionType.ClaimRelic,
-                    _presentationCatalog?.FindItemArtwork(model), RarityRim(relic.Rarity));
+                    _presentationCatalog?.FindItemArtwork(model), DefaultIconRim, model);
             }
         }
 
-        private void AddRow(string label, RewardDialogActionType action, Sprite icon, Color iconFrame)
+        private void AddRow(string label, RewardDialogActionType action, Sprite icon, Color iconFrame, MultiIconViewModel item = null)
         {
             BattleOptionButtonView row = Instantiate(_rewardButtonTemplate, _rewardRoot);
             bool opensSelection = action == RewardDialogActionType.PickCard;
             row.Configure(label, () => OnRowClicked(action));
-            row.SetIcon(icon);
+            if (item != null) row.SetItemIcon(item, icon);
+            else row.SetIcon(icon);
             row.SetDecoration(
                 opensSelection ? SelectionRowRim : DefaultRowRim,
                 opensSelection ? SelectionRowSurface : DefaultRowSurface,
@@ -170,13 +168,6 @@ namespace Dungeon.Runtime.InGame.Battle.View
             string value = _param?.Localization?.Get(key);
             return string.IsNullOrEmpty(value) || value == key ? fallback : value;
         }
-
-        private static Color RarityRim(CardRarity rarity) => rarity switch
-        {
-            CardRarity.Uncommon => UncommonIconRim,
-            CardRarity.Rare => RareIconRim,
-            _ => DefaultIconRim
-        };
 
         private void ClearRows()
         {

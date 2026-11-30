@@ -792,6 +792,7 @@ RectTransform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1785193482217278811}
+  - {fileID: 7099413851704358597}
   - {fileID: 547563115958525781}
   - {fileID: 5387146879491733276}
   - {fileID: 7410385737394961724}
@@ -937,6 +938,8 @@ MonoBehaviour:
   _labelText: {fileID: 6779409048821752166}
   _icon: {fileID: 6351159549290998288}
   _iconFrame: {fileID: 67980011023584969}
+  _iconWell: {fileID: 6088751521391191057}
+  _itemIcon: {fileID: 2821665631439960992}
   _rim: {fileID: 8056956995109383674}
   _surface: {fileID: 303191227866562200}
   _arrow: {fileID: 8488393112208813502}
@@ -2154,6 +2157,123 @@ MonoBehaviour:
   m_OnValueChanged:
     m_PersistentCalls:
       m_Calls: []
+--- !u!1001 &2362200430645059208
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 3003968485052344180}
+    m_Modifications:
+    - target: {fileID: 4777782153818466381, guid: e8bedfe7ce0a44dc4b6d169cf9147bd1, type: 3}
+      propertyPath: m_Pivot.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4777782153818466381, guid: e8bedfe7ce0a44dc4b6d169cf9147bd1, type: 3}
+      propertyPath: m_Pivot.y
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 4777782153818466381, guid: e8bedfe7ce0a44dc4b6d169cf9147bd1, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4777782153818466381, guid: e8bedfe7ce0a44dc4b6d169cf9147bd1, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 4777782153818466381, guid: e8bedfe7ce0a44dc4b6d169cf9147bd1, type: 3}
+      propertyPath: m_AnchorMin.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4777782153818466381, guid: e8bedfe7ce0a44dc4b6d169cf9147bd1, type: 3}
+      propertyPath: m_AnchorMin.y
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 4777782153818466381, guid: e8bedfe7ce0a44dc4b6d169cf9147bd1, type: 3}
+      propertyPath: m_SizeDelta.x
+      value: 66
+      objectReference: {fileID: 0}
+    - target: {fileID: 4777782153818466381, guid: e8bedfe7ce0a44dc4b6d169cf9147bd1, type: 3}
+      propertyPath: m_SizeDelta.y
+      value: 66
+      objectReference: {fileID: 0}
+    - target: {fileID: 4777782153818466381, guid: e8bedfe7ce0a44dc4b6d169cf9147bd1, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4777782153818466381, guid: e8bedfe7ce0a44dc4b6d169cf9147bd1, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4777782153818466381, guid: e8bedfe7ce0a44dc4b6d169cf9147bd1, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4777782153818466381, guid: e8bedfe7ce0a44dc4b6d169cf9147bd1, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 4777782153818466381, guid: e8bedfe7ce0a44dc4b6d169cf9147bd1, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4777782153818466381, guid: e8bedfe7ce0a44dc4b6d169cf9147bd1, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4777782153818466381, guid: e8bedfe7ce0a44dc4b6d169cf9147bd1, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4777782153818466381, guid: e8bedfe7ce0a44dc4b6d169cf9147bd1, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: 24
+      objectReference: {fileID: 0}
+    - target: {fileID: 4777782153818466381, guid: e8bedfe7ce0a44dc4b6d169cf9147bd1, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: -17
+      objectReference: {fileID: 0}
+    - target: {fileID: 4777782153818466381, guid: e8bedfe7ce0a44dc4b6d169cf9147bd1, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4777782153818466381, guid: e8bedfe7ce0a44dc4b6d169cf9147bd1, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4777782153818466381, guid: e8bedfe7ce0a44dc4b6d169cf9147bd1, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6139535900577635883, guid: e8bedfe7ce0a44dc4b6d169cf9147bd1, type: 3}
+      propertyPath: m_Name
+      value: ItemIcon
+      objectReference: {fileID: 0}
+    - target: {fileID: 6139535900577635883, guid: e8bedfe7ce0a44dc4b6d169cf9147bd1, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: e8bedfe7ce0a44dc4b6d169cf9147bd1, type: 3}
+--- !u!114 &2821665631439960992 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 567639609156543784, guid: e8bedfe7ce0a44dc4b6d169cf9147bd1, type: 3}
+  m_PrefabInstance: {fileID: 2362200430645059208}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 022e11d9a2e1f43c0ae0ce9923cde098, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Dungeon.Runtime.Common.UI::Dungeon.Runtime.Common.UI.MultiIcon.MultiIconView
+--- !u!224 &7099413851704358597 stripped
+RectTransform:
+  m_CorrespondingSourceObject: {fileID: 4777782153818466381, guid: e8bedfe7ce0a44dc4b6d169cf9147bd1, type: 3}
+  m_PrefabInstance: {fileID: 2362200430645059208}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &3911991878361009075
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -2318,8 +2438,6 @@ MonoBehaviour:
   _nextSprite: {fileID: 21300000, guid: de7c0846480cc4391bf84dd58eb2ef7c, type: 3}
   _goldIcon: {fileID: 21300000, guid: f4e20b686a681453e87617f4580407cd, type: 3}
   _cardIcon: {fileID: 21300000, guid: 5c2e7de6c5f104e0f937913f21d277b1, type: 3}
-  _potionIcon: {fileID: 21300000, guid: 80fe1f627206b45bca22ce9c724df895, type: 3}
-  _prismIcon: {fileID: 21300000, guid: 10bbb10dab7a74da485718e5cf75495d, type: 3}
   _presentationCatalog: {fileID: 11400000, guid: 3b3a5e9d9f9b84050850a4bf170c9c65, type: 2}
   _rewardScroll: {fileID: 6559920797339189658}
 --- !u!114 &3644741419809198826

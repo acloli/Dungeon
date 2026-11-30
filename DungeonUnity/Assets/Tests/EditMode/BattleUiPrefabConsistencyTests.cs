@@ -391,7 +391,13 @@ namespace Dungeon.Tests.EditMode
                     Assert.That(rect.anchoredPosition.y, Is.EqualTo(-8 - 118 * i).Within(.01));
                 }
                 for (int i = withExtraRow ? 1 : 0; i < rows.Length; i++)
-                    Assert.That(rows[i].transform.Find("Icon").GetComponent<Image>().sprite, Is.Not.Null);
+                {
+                    MultiIconView badge = rows[i].GetComponentInChildren<MultiIconView>();
+                    Assert.That(badge != null, Is.EqualTo(i >= rows.Length - 2));
+                    Image icon = badge != null ? GetSerializedReference<Image>(badge, "_artImage")
+                        : rows[i].transform.Find("Icon").GetComponent<Image>();
+                    Assert.That(icon.sprite, Is.Not.Null);
+                }
 
                 Assert.That(scroll.content.anchoredPosition.y, Is.Zero.Within(.01));
                 scroll.OnScroll(new PointerEventData(EventSystem.current) { scrollDelta = Vector2.down });
