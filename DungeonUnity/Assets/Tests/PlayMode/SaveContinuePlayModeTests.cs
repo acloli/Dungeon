@@ -57,7 +57,7 @@ namespace Dungeon.Tests.PlayMode
             yield return _harness.UnloadAsync();
             yield return _harness.LoadAsync();
             yield return WaitForRestoredRestShop(expectedLineup);
-            yield return WaitForSceneObject("RestShopDialog");
+            yield return WaitForSceneObject("BattleSupplyPage");
 
             BattleSceneSnapshot restoredSnapshot = _harness.QueryService.CreateSnapshot();
             Assert.That(restoredSnapshot.CurrentPage, Is.EqualTo(BattleScenePage.RestShop));

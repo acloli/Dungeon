@@ -10,6 +10,10 @@ using Dungeon.Tests.EditMode.Support;
 using Game.MasterData.Generated;
 using NUnit.Framework;
 using TFramework.UI;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.UI;
+using System.Linq;
 
 namespace Dungeon.Tests.EditMode
 {
@@ -20,7 +24,7 @@ namespace Dungeon.Tests.EditMode
     public sealed class BattleSceneUiCoordinatorTests
     {
         [Test]
-        public void ShowRewardAndRestShop_UseCachedDialogs_ResultUsesSingleUseDialog()
+        public void ShowReward_UsesCachedDialog_ResultUsesSingleUseDialog()
         {
             FakeUIService uiService = new FakeUIService();
             BattleSceneUiCoordinator coordinator = new BattleSceneUiCoordinator(uiService);
@@ -29,12 +33,10 @@ namespace Dungeon.Tests.EditMode
 
             coordinator.InitializeAsync(hostView, CancellationToken.None).GetAwaiter().GetResult();
             coordinator.ShowRewardAsync(snapshot.Reward, CancellationToken.None).GetAwaiter().GetResult();
-            coordinator.ShowRestShopAsync(snapshot.RestShop, CancellationToken.None).GetAwaiter().GetResult();
             coordinator.ShowResultAsync(snapshot.Result, CancellationToken.None).GetAwaiter().GetResult();
 
-            Assert.That(uiService.ClearStackCallCount, Is.EqualTo(4));
+            Assert.That(uiService.ClearStackCallCount, Is.EqualTo(3));
             Assert.That(uiService.LastRewardDialogParam.CacheOnClose, Is.True);
-            Assert.That(uiService.LastRestShopDialogParam.CacheOnClose, Is.True);
             Assert.That(uiService.LastResultDialogParam.CacheOnClose, Is.False);
             Assert.That(hostView.IsBattleVisible, Is.False);
         }
@@ -58,18 +60,35 @@ namespace Dungeon.Tests.EditMode
         }
 
         [Test]
-        public void ShowShopAsync_DispatchesCorrectDialog()
+        public void SupplyStationAndShop_SharePageUntilPlayerLeaves()
         {
-            FakeUIService uiService = new FakeUIService();
-            BattleSceneUiCoordinator coordinator = new BattleSceneUiCoordinator(uiService);
-            FakeBattleSceneHostView hostView = new FakeBattleSceneHostView();
-            BattleSceneSnapshot snapshot = CreateSnapshot(BattleScenePage.Shop);
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/InGame/UI/BattleSupplyPage.prefab")?.GetComponent<BattleSupplyPage>();
+            Assert.That(prefab, Is.Not.Null);
+            BattleSupplyPage page = UnityEngine.Object.Instantiate(prefab);
+            try
+            {
+                var uiService = new FakeUIService { SupplyPage = page };
+                var coordinator = new BattleSceneUiCoordinator(uiService);
+                var host = new FakeBattleSceneHostView();
+                var snapshot = CreateSnapshot(BattleScenePage.RestShop);
 
-            coordinator.InitializeAsync(hostView, CancellationToken.None).GetAwaiter().GetResult();
-            coordinator.ShowShopAsync(snapshot.Shop, CancellationToken.None).GetAwaiter().GetResult();
+                coordinator.InitializeAsync(host, CancellationToken.None).GetAwaiter().GetResult();
+                var stationInput = coordinator.ShowRestShopAsync(snapshot.RestShop, CancellationToken.None);
+                page.GetComponentsInChildren<Button>().Single(button => button.name == "ShopButton").onClick.Invoke();
+                Assert.That(stationInput.GetAwaiter().GetResult(), Is.EqualTo(RestShopDialogAction.Shop));
 
-            Assert.That(uiService.ClearStackCallCount, Is.EqualTo(2));
-            Assert.That(uiService.LastShopDialogParam, Is.Not.Null);
+                var shopInput = coordinator.ShowShopAsync(snapshot.Shop, CancellationToken.None);
+                Assert.That(uiService.ClearStackCallCount, Is.EqualTo(2));
+                Assert.That(uiService.CurrentPage, Is.SameAs(page));
+                Assert.That(page.GetComponentInChildren<BattleShopView>(), Is.Not.Null);
+                Assert.That(uiService.LastShopDialogParam, Is.Null);
+                page.GetComponentsInChildren<Button>().Single(button => button.name == "LeaveButton").onClick.Invoke();
+                Assert.That(shopInput.GetAwaiter().GetResult().Action, Is.EqualTo(ShopDialogActionType.Leave));
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(page.gameObject);
+            }
         }
 
         [Test]
@@ -291,6 +310,10 @@ namespace Dungeon.Tests.EditMode
             {
             }
 
+            public void RenderRunHud(BattleRunHudSnapshot snapshot, int recovery) { }
+
+            public void ReleaseRunHud() { }
+
             public void SetHostChromeInteractable(bool interactable)
             {
                 LastHostChromeInteractable = interactable;
@@ -330,7 +353,6 @@ namespace Dungeon.Tests.EditMode
         {
             public int ClearStackCallCount { get; private set; }
             public UIDialogOpenParam LastRewardDialogParam { get; private set; }
-            public UIDialogOpenParam LastRestShopDialogParam { get; private set; }
             public UIDialogOpenParam LastResultDialogParam { get; private set; }
             public UIDialogOpenParam LastShopDialogParam { get; private set; }
             public UIDialogOpenParam LastEventDialogParam { get; private set; }
@@ -338,14 +360,20 @@ namespace Dungeon.Tests.EditMode
             public UIDialogOpenParam LastCardSelectDialogParam { get; private set; }
             public BattleMapPageParam LastMapPageParam { get; private set; }
 
-            public UIPageBase CurrentPage => null;
+            public BattleSupplyPage SupplyPage { get; set; }
+            public UIPageBase CurrentPage { get; private set; }
             public int PageStackCount => 0;
             public bool IsLoading => false;
 
             public UniTask InitializeAsync(CancellationToken ct) => UniTask.CompletedTask;
             public UniTask ShowPageAsync<TPage>(object param = null, CancellationToken ct = default) where TPage : UIPageBase
             {
-                if (typeof(TPage) == typeof(MapPage))
+                if (typeof(TPage) == typeof(BattleSupplyPage))
+                {
+                    CurrentPage = SupplyPage;
+                    ((Action<BattleSupplyPage>)param)(SupplyPage);
+                }
+                else if (typeof(TPage) == typeof(MapPage))
                 {
                     LastMapPageParam = param as BattleMapPageParam;
                 }
@@ -358,6 +386,7 @@ namespace Dungeon.Tests.EditMode
 
             public UniTask ClearStackAsync(CancellationToken ct = default)
             {
+                CurrentPage = null;
                 ClearStackCallCount++;
                 return UniTask.CompletedTask;
             }
@@ -374,10 +403,6 @@ namespace Dungeon.Tests.EditMode
                 if (typeof(TDialog) == typeof(RewardDialog))
                 {
                     LastRewardDialogParam = param as UIDialogOpenParam;
-                }
-                else if (typeof(TDialog) == typeof(RestShopDialog))
-                {
-                    LastRestShopDialogParam = param as UIDialogOpenParam;
                 }
                 else if (typeof(TDialog) == typeof(ShopDialog))
                 {

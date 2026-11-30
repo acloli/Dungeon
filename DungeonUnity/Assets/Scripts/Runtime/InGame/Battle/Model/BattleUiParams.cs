@@ -60,24 +60,6 @@ namespace Dungeon.Runtime.InGame.Battle.Model
     }
 
     /// <summary>
-    /// 補給ダイアログ表示パラメータクラス
-    /// </summary>
-    public sealed class BattleRestShopDialogParam
-    {
-        public BattleRestShopDialogParam(
-            BattleRestShopSnapshot snapshot, ILocalizationService localization = null, Func<BattleRestShopSnapshot> onRest = null)
-        {
-            Snapshot = snapshot;
-            Localization = localization;
-            OnRest = onRest;
-        }
-
-        public BattleRestShopSnapshot Snapshot { get; }
-        public ILocalizationService Localization { get; }
-        public Func<BattleRestShopSnapshot> OnRest { get; }
-    }
-
-    /// <summary>
     /// 結果ダイアログ表示パラメータクラス
     /// </summary>
     public sealed class BattleResultDialogParam
@@ -108,7 +90,7 @@ namespace Dungeon.Runtime.InGame.Battle.Model
     }
 
     /// <summary>
-    /// ショップダイアログのアクション種別
+    /// ショップページのアクション種別
     /// </summary>
     public enum ShopDialogActionType
     {
@@ -118,7 +100,7 @@ namespace Dungeon.Runtime.InGame.Battle.Model
     }
 
     /// <summary>
-    /// ショップダイアログの返却結果
+    /// ショップページの返却結果
     /// </summary>
     public struct ShopDialogResult
     {
@@ -132,17 +114,16 @@ namespace Dungeon.Runtime.InGame.Battle.Model
     /// </summary>
     public sealed class BattleShopDialogParam
     {
-        public BattleShopDialogParam(
-            BattleShopSnapshot snapshot, ILocalizationService localization = null, Func<int, BattleShopSnapshot> onPurchase = null)
+        public BattleShopDialogParam(BattleShopItemViewModel item, int gold, ILocalizationService localization)
         {
-            Snapshot = snapshot;
+            Item = item;
+            Gold = gold;
             Localization = localization;
-            OnPurchase = onPurchase;
         }
 
-        public BattleShopSnapshot Snapshot { get; }
+        public BattleShopItemViewModel Item { get; }
+        public int Gold { get; }
         public ILocalizationService Localization { get; }
-        public Func<int, BattleShopSnapshot> OnPurchase { get; }
     }
 
     /// <summary>
@@ -207,7 +188,6 @@ namespace Dungeon.Runtime.InGame.Battle.Model
             IReadOnlyDictionary<int, RuntimeCard> upgradedCards,
             string message,
             Func<RuntimeCard, BattleCardSelectDialogRefreshData> onCardConfirmed,
-            BattleRestShopSnapshot station = null,
             int removalPrice = 0,
             ILocalizationService localization = null)
         {
@@ -219,7 +199,6 @@ namespace Dungeon.Runtime.InGame.Battle.Model
             UpgradedCards = upgradedCards ?? new Dictionary<int, RuntimeCard>();
             Message = message ?? string.Empty;
             OnCardConfirmed = onCardConfirmed;
-            Station = station;
             RemovalPrice = removalPrice;
             Localization = localization;
         }
@@ -232,7 +211,6 @@ namespace Dungeon.Runtime.InGame.Battle.Model
         public IReadOnlyDictionary<int, RuntimeCard> UpgradedCards { get; }
         public string Message { get; }
         public Func<RuntimeCard, BattleCardSelectDialogRefreshData> OnCardConfirmed { get; }
-        public BattleRestShopSnapshot Station { get; }
         public int RemovalPrice { get; }
         public ILocalizationService Localization { get; private set; }
 

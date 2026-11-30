@@ -211,7 +211,6 @@ namespace Dungeon.Runtime.InGame.Battle.Services
             return new BattleRestShopSnapshot(
                 state.RestShopMessage,
                 state.IsRestShopContinueEnabled,
-                BuildSupplyHud(state),
                 BattleSceneRules.GetRestRecovery(state),
                 state.RestedThisVisit,
                 state.UpgradedThisVisit,
@@ -225,14 +224,7 @@ namespace Dungeon.Runtime.InGame.Battle.Services
                 BuildShopItemViews(state),
                 state.IsCardRemovalSoldOut,
                 _shopService.GetCardRemovalPrice(state),
-                BuildSupplyHud(state),
                 state.Deck.Count > 0);
-        }
-
-        private static BattleRunHudSnapshot BuildSupplyHud(BattleSceneState state)
-        {
-            return new BattleRunHudSnapshot(
-                GetCurrentFloor(state), GetTotalFloors(state), state.PlayerHp, state.PlayerMaxHp, state.Gold);
         }
 
         private static BattleEventSnapshot BuildEventSnapshot(BattleSceneState state)

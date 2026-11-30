@@ -8,7 +8,7 @@ using UnityEngine.UI;
 namespace Dungeon.Runtime.InGame.Battle.View
 {
     /// <summary>
-    /// 補給中の階層・HP・所持金を表示
+    /// ラン中の階層・HP・所持金を表示
     /// </summary>
     public sealed class BattleSupplyHudView : MonoBehaviour
     {
@@ -26,8 +26,6 @@ namespace Dungeon.Runtime.InGame.Battle.View
         private float _fillStart;
         private float _fillTarget;
 
-        public TFTextUGUI GoldLabel => _gold;
-
         public void Apply(BattleRunHudSnapshot hud, ILocalizationService localization = null, int recovery = 0)
         {
             if (!_hasRecoveryHome)
@@ -41,7 +39,10 @@ namespace Dungeon.Runtime.InGame.Battle.View
             _hp.text = $"{hud.Hp} / {hud.MaxHp}";
             _gold.text = hud.Gold.ToString();
 
-            _fillTarget = hud.MaxHp > 0 ? Mathf.Clamp01((float)hud.Hp / hud.MaxHp) : 0f;
+            float target = hud.MaxHp > 0 ? Mathf.Clamp01((float)hud.Hp / hud.MaxHp) : 0f;
+            if (recovery == 0 && target == _fillTarget && _recoveryElapsed < RecoveryDuration) return;
+
+            _fillTarget = target;
             if (recovery <= 0)
             {
                 _healthFill.fillAmount = _fillTarget;

@@ -1,11 +1,14 @@
 using System;
 using System.Linq;
 using Dungeon.Runtime.Common.UI.MultiIcon;
+using Dungeon.Runtime.InGame.Battle;
 using Dungeon.Runtime.InGame.Battle.View;
 using TMPro;
 using TFramework.UI;
 using UnityEditor;
 using UnityEditor.SceneManagement;
+using UnityEditor.AddressableAssets;
+using UnityEngine.SceneManagement;
 using UnityEngine;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
@@ -36,9 +39,10 @@ namespace Dungeon.Editor.BattleUi
             BuildSupplyHud();
             BuildSupplyBody();
             EditSupplyPrefab(BaseProduct(), "BattleShopItemView", CreateProductTemplate);
-            EditSupplyPrefab(null, "RestShopDialog", CreateRestShop);
+            BuildSupplyPage();
             EditSupplyPrefab(null, "CardSelectDialog", CreateSupplyCardSelect);
-            EditSupplyPrefab(null, "ShopDialog", CreateSupplyShop);
+            EditSupplyPrefab(null, "ShopDialog", CreateShopDialog);
+            InstallRunHud();
         }
 
         private static TMP_FontAsset LoadSupplyFont()
@@ -98,29 +102,40 @@ namespace Dungeon.Editor.BattleUi
             {
                 RectTransform root = Node("BattleSupplyHudView", null, 0, 0, 1080, 244);
                 UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(root.gameObject, scene);
+                Stretch(root);
+                RectTransform content = MakeViewport(root);
                 var view = root.gameObject.AddComponent<BattleSupplyHudView>();
                 Color surface = ColorOf("#EEEBF7");
                 Color ink = ColorOf("#3B2B63");
-                Image floor = SupplyImage("Floor", root, Rounded, 60, 55, 300, 112, surface, 1f);
-                Picture("FloorBadge", floor.transform, "Label_Badge_Circle_Colorful_l", 0, 0, 112, 112);
-                TFTextUGUI floorText = Label("CurrentFloor", floor.transform, 0, 0, 112, 112, "7", 66, ink);
-                TFTextUGUI total = Label("TotalFloors", floor.transform, 129, 23, 148, 63, "/ 8 階", 34, ink);
+                Image floor = SupplyImage("Floor", content, Rounded, 40, 55, 205, 112, surface, 1f);
+                Picture("FloorBadge", floor.transform, "Label_Badge_Circle_Colorful_l", 3, 10, 92, 92);
+                TFTextUGUI floorText = Label("CurrentFloor", floor.transform, 3, 10, 92, 92, "7", 50, ink);
+                TFTextUGUI total = Label("TotalFloors", floor.transform, 99, 24, 96, 63, "/ 8 階", 29, ink);
                 total.alignment = TextAlignmentOptions.MidlineLeft;
+                total.enableAutoSizing = true;
+                total.fontSizeMin = 22;
+                total.fontSizeMax = 29;
 
-                Image hp = SupplyImage("HP", root, Rounded, 382, 55, 368, 112, surface, 1f);
-                Picture("Heart", hp.transform, "ItemIcon_Heart", 28, 26, 52, 52);
-                TFTextUGUI hpText = Label("HpText", hp.transform, 96, 19, 246, 63, "46 / 80", 37, ink);
+                Image hp = SupplyImage("HP", content, Rounded, 261, 55, 236, 112, surface, 1f);
+                Picture("Heart", hp.transform, "ItemIcon_Heart", 15, 26, 47, 47);
+                TFTextUGUI hpText = Label("HpText", hp.transform, 72, 15, 150, 63, "46 / 80", 34, ink);
                 hpText.alignment = TextAlignmentOptions.MidlineLeft;
-                Image track = SupplyImage("HealthTrack", hp.transform, Rounded, 21, 89, 326, 11, ColorOf("#D0C7DE"), 1f);
-                Image fill = SupplyImage("HealthFill", track.transform, Rounded, 0, 0, 326, 11, ColorOf("#B75E81"));
+                hpText.enableAutoSizing = true;
+                hpText.fontSizeMin = 23;
+                hpText.fontSizeMax = 34;
+                Image track = SupplyImage("HealthTrack", hp.transform, Rounded, 15, 88, 206, 11, ColorOf("#D0C7DE"), 1f);
+                Image fill = SupplyImage("HealthFill", track.transform, Rounded, 0, 0, 206, 11, ColorOf("#B75E81"));
                 fill.type = Image.Type.Filled;
                 fill.fillMethod = Image.FillMethod.Horizontal;
                 fill.fillAmount = .575f;
 
-                Image wallet = SupplyImage("Wallet", root, Rounded, 772, 55, 248, 112, surface, 1f);
-                Picture("GoldIcon", wallet.transform, "ItemIcon_Money_Bill", 49, 28, 57, 57);
-                TFTextUGUI gold = Label("GoldText", wallet.transform, 113, 20, 88, 72, "168", 37, ink);
-                TFTextUGUI delta = Label("HpRecovery", root, 390, 181, 300, 62, "HP +24", 44, ColorOf("#BDF8D3"));
+                Image wallet = SupplyImage("Wallet", content, Rounded, 513, 55, 159, 112, surface, 1f);
+                Picture("GoldIcon", wallet.transform, "ItemIcon_Money_Bill", 12, 31, 49, 49);
+                TFTextUGUI gold = Label("GoldText", wallet.transform, 68, 20, 78, 72, "168", 34, ink);
+                gold.enableAutoSizing = true;
+                gold.fontSizeMin = 22;
+                gold.fontSizeMax = 34;
+                TFTextUGUI delta = Label("HpRecovery", content, 261, 175, 236, 52, "HP +24", 44, ColorOf("#BDF8D3"));
                 delta.gameObject.SetActive(false);
                 Set(view, "_floor", floorText);
                 Set(view, "_totalFloors", total);
@@ -200,30 +215,77 @@ namespace Dungeon.Editor.BattleUi
             return button;
         }
 
-        private static void CreateRestShop(GameObject root)
+        private static void BuildSupplyPage()
         {
-            var view = root.GetComponent<RestShopDialog>();
-            RectTransform content = SupplyViewport(root, ColorOf("#0B061E"), ColorOf("#18103B"));
-            BattleSupplyStationView station = Nest<BattleSupplyStationView>(SupplyBodyPath, content);
-            BattleSupplyHudView hud = Nest<BattleSupplyHudView>(SupplyHudPath, content);
-            TFTextUGUI notice = Label("RestShopText", content, 108, 1500, 864, 72, string.Empty, 34);
-            notice.gameObject.SetActive(false);
-            Set(view, "_station", station);
-            Set(view, "_hud", hud);
-            Set(view, "_restShopText", notice);
+            string path = Ui + BattleUiAddressCatalog.BattleSupplyPage + ".prefab";
+            Scene scene = EditorSceneManager.NewPreviewScene();
+            try
+            {
+                var source = AssetDatabase.LoadAssetAtPath<GameObject>(Common + "Page/CommonPage.prefab");
+                var root = (GameObject)PrefabUtility.InstantiatePrefab(source, scene);
+                root.name = BattleUiAddressCatalog.BattleSupplyPage;
+                Stretch((RectTransform)root.transform);
+
+                var page = root.AddComponent<BattleSupplyPage>();
+                var group = root.GetComponent<CanvasGroup>() ?? root.AddComponent<CanvasGroup>();
+                Set(page, "_canvasGroup", group);
+                SetString(page, "_pageAddress", BattleUiAddressCatalog.BattleSupplyPage);
+                if (!root.TryGetComponent(out Image _)) root.AddComponent<Image>();
+
+                RectTransform content = SupplyViewport(root, ColorOf("#0B061E"), ColorOf("#18103B"));
+                var backdrop = root.GetComponent<BattleSupplyBackdrop>();
+                var serialized = new SerializedObject(backdrop);
+                serialized.FindProperty("_shopTop").colorValue = ColorOf("#211748");
+                serialized.FindProperty("_shopBottom").colorValue = ColorOf("#14102F");
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+                Set(page, "_backdrop", backdrop);
+
+                BattleSupplyStationView station = Nest<BattleSupplyStationView>(SupplyBodyPath, content);
+                RectTransform shopRoot = Node("Shop", content, 0, 0, 1080, 1920);
+                BattleShopView shop = shopRoot.gameObject.AddComponent<BattleShopView>();
+                CreateShopView(shop, shopRoot);
+                shopRoot.gameObject.SetActive(false);
+                Set(page, "_station", station);
+                Set(page, "_shop", shop);
+
+                SaveSupplyAsset(root, path);
+                var settings = AddressableAssetSettingsDefaultObject.Settings;
+                var entry = settings.CreateOrMoveEntry(AssetDatabase.AssetPathToGUID(path), settings.DefaultGroup);
+                entry.address = BattleUiAddressCatalog.BattleSupplyPage;
+                EditorUtility.SetDirty(settings.DefaultGroup);
+                AssetDatabase.SaveAssetIfDirty(settings.DefaultGroup);
+            }
+            finally
+            {
+                EditorSceneManager.ClosePreviewScene(scene);
+            }
+        }
+
+        private static void InstallRunHud()
+        {
+            if (SceneManager.GetActiveScene().isDirty)
+                throw new InvalidOperationException("現在のSceneに未保存の変更があります");
+
+            var setup = EditorSceneManager.GetSceneManagerSetup();
+            try
+            {
+                var scene = EditorSceneManager.OpenScene("Assets/Scenes/BattleScene.unity", OpenSceneMode.Single);
+                BattleSceneView view = scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<BattleSceneView>(true)).Single();
+                Set(view, "_runHudPrefab", AssetDatabase.LoadAssetAtPath<GameObject>(SupplyHudPath).GetComponent<BattleSupplyHudView>());
+                EditorSceneManager.MarkSceneDirty(scene);
+                EditorSceneManager.SaveScene(scene);
+            }
+            finally
+            {
+                EditorSceneManager.RestoreSceneManagerSetup(setup);
+            }
         }
 
         private static void CreateSupplyCardSelect(GameObject root)
         {
             var view = root.GetComponent<CardSelectDialog>();
-            RectTransform content = SupplyViewport(root, ColorOf("#0B061E"), ColorOf("#18103B"));
-            BattleSupplyStationView backdrop = Nest<BattleSupplyStationView>(SupplyBodyPath, content);
-            var backdropInput = backdrop.gameObject.AddComponent<CanvasGroup>();
-            backdropInput.interactable = false;
-            backdropInput.blocksRaycasts = false;
-            Picture("Dim", content, null, 0, 0, 1080, 1920, ColorOf("#0A0619E3"));
-            BattleSupplyHudView hud = Nest<BattleSupplyHudView>(SupplyHudPath, content);
-            TFTextUGUI title = SupplyTitle(content, 227, 713, "強化するカードを選ぶ");
+            RectTransform content = SupplyDialogViewport(root);
+            TFTextUGUI title = Label("Title", content, 80, 227, 920, 79, "強化するカードを選ぶ", 48);
 
             ScrollRect scroll = SupplyScroll("DeckViewport", content, 64, 354, 952, 1325, out RectTransform deck);
             Grid(deck, 291, 409, 35, 40, TextAnchor.UpperCenter);
@@ -264,8 +326,6 @@ namespace Dungeon.Editor.BattleUi
             Set(view, "_afterSlot", afterSlot);
             Set(view, "_comparisonDecorations", comparisons.gameObject);
             Set(view, "_keywords", keywords);
-            Set(view, "_hud", hud);
-            Set(view, "_stationBackdrop", backdrop);
             SetSupplyArtwork(view);
             preview.gameObject.SetActive(false);
             reselect.gameObject.SetActive(false);
@@ -320,10 +380,8 @@ namespace Dungeon.Editor.BattleUi
             Set(view, "_coin", coin.gameObject);
         }
 
-        private static void CreateSupplyShop(GameObject root)
+        private static void CreateShopView(BattleShopView view, RectTransform content)
         {
-            var view = root.GetComponent<ShopDialog>();
-            RectTransform content = SupplyViewport(root, ColorOf("#211748"), ColorOf("#14102F"));
             ScrollRect scroll = SupplyScroll("ShopViewport", content, 68, 349, 944, 1372, out RectTransform inventory);
             inventory.gameObject.name = "ShopItemsContainer";
             VerticalStack(inventory, 23);
@@ -337,12 +395,33 @@ namespace Dungeon.Editor.BattleUi
             item.gameObject.SetActive(false);
             CardIconView cardTemplate = CardTemplate(content);
 
-            RectTransform footer = Node("ShopActions", content, 0, 0, 1080, 1920);
-            Button leave = SupplyAction("LeaveButton", footer, 114, PurpleButton, "補給所に戻る", out var leaveLabel);
-            Button removal = SupplySale("CardRemovalButton", footer, 556, PurpleButton, "カード削除", out var removeLabel, out var removalPrice, out var removalCoin);
+            Button leave = SupplyAction("LeaveButton", content, 114, PurpleButton, "補給所に戻る", out var leaveLabel);
+            Button removal = SupplySale("CardRemovalButton", content, 556, PurpleButton, "カード削除", out var removeLabel, out var removalPrice, out var removalCoin);
+            TFTextUGUI title = SupplyTitle(content, 227, 530, "ショップ");
+            Set(view, "_leaveButton", leave);
+            Set(view, "_cardRemovalButton", removal);
+            Set(view, "_cardRemovalPriceText", removalPrice);
+            Set(view, "_shopItemsContainer", inventory);
+            Set(view, "_shopItemTemplate", item);
+            Set(view, "_cardTemplate", cardTemplate);
+            Set(view, "_shopScroll", scroll);
+            Set(view, "_cardsGrid", cards);
+            Set(view, "_relicsGrid", relics);
+            Set(view, "_potionsGrid", potions);
+            Set(view, "_heading", title);
+            Set(view, "_leaveLabel", leaveLabel);
+            Set(view, "_removeLabel", removeLabel);
+            Set(view, "_cardsHeading", cardsTitle);
+            Set(view, "_relicsHeading", relicsTitle);
+            Set(view, "_potionsHeading", potionsTitle);
+            Set(view, "_removalCoin", removalCoin);
+            SetSupplyArtwork(view);
+        }
 
-            RectTransform detail = Node("ProductDetail", content, 0, 0, 1080, 1920);
-            Picture("Dim", detail, null, 0, 211, 1080, 1709, ColorOf("#090515EF")).raycastTarget = true;
+        private static void CreateShopDialog(GameObject root)
+        {
+            var view = root.GetComponent<ShopDialog>();
+            RectTransform detail = SupplyDialogViewport(root);
             RectTransform detailCard = Node("ProductCard", detail, 540, 989, 0, 0);
             MultiIconView detailIcon = ProductIcon("ProductIcon", detail, 385, 690, 310, 263);
             TFTextUGUI name = Label("ProductName", detail, 115, 984, 850, 100, string.Empty, 54);
@@ -352,42 +431,30 @@ namespace Dungeon.Editor.BattleUi
             TFTextUGUI message = Label("ProductMessage", detail, 130, 1585, 820, 80, string.Empty, 34, ColorOf("#FFBFCC"));
             Button back = SupplyAction("BackToShop", detail, 114, PurpleButton, "ショップに戻る", out var backLabel);
             Button buy = SupplySale("Buy", detail, 556, CyanButton, "購入する", out var buyLabel, out var buyPrice, out _);
-            detail.gameObject.SetActive(false);
-            BattleSupplyHudView hud = Nest<BattleSupplyHudView>(SupplyHudPath, content);
-            TFTextUGUI title = SupplyTitle(content, 227, 530, "ショップ");
-
-            Set(view, "_leaveButton", leave);
-            Set(view, "_goldText", hud.GoldLabel);
-            Set(view, "_cardRemovalButton", removal);
-            Set(view, "_cardRemovalPriceText", removalPrice);
-            Set(view, "_shopItemsContainer", inventory);
-            Set(view, "_shopItemTemplate", item);
-            Set(view, "_hud", hud);
-            Set(view, "_cardTemplate", cardTemplate);
-            Set(view, "_shopScroll", scroll);
-            Set(view, "_cardsGrid", cards);
-            Set(view, "_relicsGrid", relics);
-            Set(view, "_potionsGrid", potions);
-            Set(view, "_overviewFooter", footer.gameObject);
-            Set(view, "_details", detail.gameObject);
+            Set(view, "_cardTemplate", CardTemplate(detail));
             Set(view, "_backToShop", back);
             Set(view, "_buy", buy);
-            Set(view, "_heading", title);
             Set(view, "_backLabel", backLabel);
             Set(view, "_buyLabel", buyLabel);
-            Set(view, "_leaveLabel", leaveLabel);
-            Set(view, "_removeLabel", removeLabel);
-            Set(view, "_cardsHeading", cardsTitle);
-            Set(view, "_relicsHeading", relicsTitle);
-            Set(view, "_potionsHeading", potionsTitle);
             Set(view, "_detailName", name);
             Set(view, "_detailDescription", description);
             Set(view, "_detailPrice", buyPrice);
             Set(view, "_detailMessage", message);
             Set(view, "_detailCardRoot", detailCard);
             Set(view, "_detailIcon", detailIcon);
-            Set(view, "_removalCoin", removalCoin);
             SetSupplyArtwork(view);
+        }
+
+        private static RectTransform SupplyDialogViewport(GameObject root)
+        {
+            if (root.TryGetComponent(out BattleSupplyBackdrop gradient)) Object.DestroyImmediate(gradient);
+            if (root.TryGetComponent(out BattleViewportFitter fitter)) Object.DestroyImmediate(fitter);
+            var confirm = AssetDatabase.LoadAssetAtPath<GameObject>(Common + "Dialog/CommonConfirmDialog.prefab");
+            var backdrop = root.GetComponent<Image>();
+            backdrop.sprite = null;
+            backdrop.color = confirm.GetComponent<Image>().color;
+            backdrop.raycastTarget = true;
+            return MakeViewport((RectTransform)root.transform);
         }
 
         private static RectTransform Shelf(Transform parent, string name, string title, float height, float spacing, out TFTextUGUI titleText)

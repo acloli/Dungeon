@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Dungeon.Runtime.Common.UI.MultiIcon;
+using Dungeon.Runtime.InGame.Battle.Model;
 using TFramework.Localization;
 using TFramework.UI;
 using UnityEngine;
@@ -17,6 +18,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
         [SerializeField] private GameObject _battlePanel;
         [SerializeField] private Image _battlePanelBackgroundImage;
         [SerializeField] private BattlePageView _battlePageView;
+        [SerializeField] private BattleSupplyHudView _runHudPrefab;
         [SerializeField] private Transform _ownedRelicRoot;
         [SerializeField] private MultiIconView _ownedRelicTemplate;
         [SerializeField] private GameObject _ownedRelicHintRoot;
@@ -39,11 +41,41 @@ namespace Dungeon.Runtime.InGame.Battle.View
 
         [SerializeField] private RectTransform _ownedRelicContent;
         private bool _localizationInitialized;
+        private ILocalizationService _localization;
+        private BattleSupplyHudView _runHud;
+
+        public void RenderRunHud(BattleRunHudSnapshot snapshot, int recovery)
+        {
+            if (_runHud == null)
+            {
+                if (_runHudPrefab == null) return;
+
+                UIRoot root = FindFirstObjectByType<UIRoot>();
+                RectTransform parent = root != null ? root.GetLayerContainer(UILayer.System) : null;
+                if (parent == null) return;
+
+                _runHud = Instantiate(_runHudPrefab, parent, false);
+            }
+
+            _runHud.Apply(snapshot, _localization, recovery);
+        }
+
+        public void ReleaseRunHud()
+        {
+            if (_runHud == null) return;
+
+            _runHud.gameObject.SetActive(false);
+            Destroy(_runHud.gameObject);
+            _runHud = null;
+        }
+
+        private void OnDestroy() => ReleaseRunHud();
 
         public void InitializeLocalization(ILocalizationService localization)
         {
             if (_localizationInitialized || localization == null) return;
             _localizationInitialized = true;
+            _localization = localization;
             foreach (var text in GetComponentsInChildren<TFTextUGUI>(true))
                 if (!string.IsNullOrEmpty(text.LocalizationKey)) text.Construct(localization);
         }

@@ -21,11 +21,6 @@ namespace Dungeon.Runtime.InGame.Battle
         public const string BattleSupplyPage = "BattleSupplyPage";
 
         /// <summary>
-        /// 補給ダイアログPrefabキー
-        /// </summary>
-        public const string RestShopDialog = "RestShopDialog";
-
-        /// <summary>
         /// 結果ダイアログPrefabキー
         /// </summary>
         public const string ResultDialog = "ResultDialog";

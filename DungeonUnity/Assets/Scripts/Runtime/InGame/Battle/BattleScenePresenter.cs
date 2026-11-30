@@ -101,6 +101,7 @@ namespace Dungeon.Runtime.InGame.Battle
             _presenterCts.Cancel();
             if (_view != null)
             {
+                _view.ReleaseRunHud();
                 _view.UnwireSaveQuitButton();
                 _view.ClearOwnedRelics();
                 _view.SetOwnedRelicHint(string.Empty, BattleSceneConstants.UnselectedCardIndex);
@@ -393,7 +394,7 @@ namespace Dungeon.Runtime.InGame.Battle
                     _view.SetSaveQuitVisible(true);
                     CardSelectMode cardSelectMode = _queryService.GetCardSelectMode();
                     BattleCardSelectDialogParam cardSelectParam = CreateCardSelectDialogParam(snapshot, cardSelectMode);
-                    CardSelectDialogResult cardSelectResult = await _uiCoordinator.ShowCardSelectAsync(cardSelectParam, ct);
+                    CardSelectDialogResult cardSelectResult = await _uiCoordinator.ShowCardSelectAsync(cardSelectParam, ct, snapshot);
                     if (cardSelectResult.IsCanceled)
                     {
                         _flowService.CancelCardSelect();
@@ -511,9 +512,11 @@ namespace Dungeon.Runtime.InGame.Battle
 
         private BattleRestShopSnapshot OnRestApplied()
         {
+            int previousHp = _lastSnapshot.RunHud.Hp;
             _flowService.ApplyRest();
             BattleSceneSnapshot updated = _queryService.CreateSnapshot();
             _lastSnapshot = updated;
+            _view.RenderRunHud(updated.RunHud, Math.Max(0, updated.RunHud.Hp - previousHp));
             return updated.RestShop;
         }
 
@@ -535,6 +538,8 @@ namespace Dungeon.Runtime.InGame.Battle
         {
             _flowService.ConfirmCardSelect(card);
             BattleSceneSnapshot snapshot = _queryService.CreateSnapshot();
+            _lastSnapshot = snapshot;
+            _view.RenderRunHud(snapshot.RunHud, 0);
             return new BattleCardSelectDialogRefreshData(
                 _queryService.GetCardSelectCards(),
                 _queryService.GetCardSelectPrices(),
@@ -555,12 +560,20 @@ namespace Dungeon.Runtime.InGame.Battle
                 _queryService.GetCardSelectUpgradedCards(),
                 _queryService.GetCardSelectMessage(),
                 cardSelectMode == CardSelectMode.Upgrade ? OnUpgradeCardConfirmed : null,
-                snapshot.RestShop,
                 snapshot.Shop.CardRemovalPrice);
         }
 
         private void RenderHostChrome(BattleSceneSnapshot snapshot)
         {
+            if (snapshot.CurrentPage is BattleScenePage.RestShop or BattleScenePage.Shop or BattleScenePage.CardSelect)
+            {
+                _view.RenderRunHud(snapshot.RunHud, 0);
+            }
+            else
+            {
+                _view.ReleaseRunHud();
+            }
+
             BattleHostChromeSnapshot hostChrome = snapshot.HostChrome;
             _view.ClearOwnedRelics();
             _view.BuildOwnedRelics(hostChrome.OwnedRelics, OnOwnedRelicClicked);

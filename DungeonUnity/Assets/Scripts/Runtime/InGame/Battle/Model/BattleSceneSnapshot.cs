@@ -287,7 +287,6 @@ namespace Dungeon.Runtime.InGame.Battle.Model
         public BattleRestShopSnapshot(
             string restShopMessage = null,
             bool isRestShopContinueEnabled = false,
-            BattleRunHudSnapshot hud = default,
             int recovery = 0,
             bool rested = false,
             bool upgraded = false,
@@ -295,7 +294,6 @@ namespace Dungeon.Runtime.InGame.Battle.Model
         {
             RestShopMessage = restShopMessage ?? string.Empty;
             IsRestShopContinueEnabled = isRestShopContinueEnabled;
-            Hud = hud;
             Recovery = recovery;
             Rested = rested;
             Upgraded = upgraded;
@@ -304,7 +302,6 @@ namespace Dungeon.Runtime.InGame.Battle.Model
 
         public string RestShopMessage { get; }
         public bool IsRestShopContinueEnabled { get; }
-        public BattleRunHudSnapshot Hud { get; }
         public int Recovery { get; }
         public bool Rested { get; }
         public bool Upgraded { get; }
@@ -318,14 +315,12 @@ namespace Dungeon.Runtime.InGame.Battle.Model
             IReadOnlyList<BattleShopItemViewModel> shopItems = null,
             bool isCardRemovalSoldOut = false,
             int cardRemovalPrice = 0,
-            BattleRunHudSnapshot hud = default,
             bool hasRemovableCards = true)
         {
             Gold = gold;
             ShopItems = shopItems ?? Array.Empty<BattleShopItemViewModel>();
             IsCardRemovalSoldOut = isCardRemovalSoldOut;
             CardRemovalPrice = cardRemovalPrice;
-            Hud = hud;
             HasRemovableCards = hasRemovableCards;
         }
 
@@ -333,7 +328,6 @@ namespace Dungeon.Runtime.InGame.Battle.Model
         public IReadOnlyList<BattleShopItemViewModel> ShopItems { get; }
         public bool IsCardRemovalSoldOut { get; }
         public int CardRemovalPrice { get; }
-        public BattleRunHudSnapshot Hud { get; }
         public bool HasRemovableCards { get; }
     }
 

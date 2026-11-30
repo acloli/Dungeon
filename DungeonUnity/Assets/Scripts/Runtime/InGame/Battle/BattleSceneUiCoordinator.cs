@@ -143,19 +143,13 @@ namespace Dungeon.Runtime.InGame.Battle
         }
 
         /// <summary>
-        /// 補給ダイアログ表示
+        /// 補給所を表示して操作を待つ
         /// </summary>
-        public async UniTask<RestShopDialogAction> ShowRestShopAsync(BattleRestShopSnapshot snapshot, CancellationToken ct, Func<BattleRestShopSnapshot> onRest = null)
+        public async UniTask<RestShopDialogAction> ShowRestShopAsync(
+            BattleRestShopSnapshot snapshot, CancellationToken ct, Func<BattleRestShopSnapshot> onRest = null)
         {
-            await _uiService.ClearStackAsync(ct);
-            if (_hostView != null)
-            {
-                _hostView.SetBattleVisible(false);
-            }
-
-            return await _uiService.ShowDialogAsync<RestShopDialog, RestShopDialogAction>(
-                BattleDialogOpenParams.Cached(new BattleRestShopDialogParam(snapshot, _localization, onRest)),
-                ct);
+            BattleSupplyPage page = await ShowSupplyPageAsync(view => view.ShowStation(snapshot, _localization), ct);
+            return await page.WaitForStationAsync(onRest, _localization, ct);
         }
 
         /// <summary>
@@ -175,36 +169,68 @@ namespace Dungeon.Runtime.InGame.Battle
         }
 
         /// <summary>
-        /// ショップダイアログ表示
+        /// ショップの画面を保ったまま購入内容を確認する
         /// </summary>
-        public async UniTask<ShopDialogResult> ShowShopAsync(BattleShopSnapshot snapshot, CancellationToken ct, Func<int, BattleShopSnapshot> onPurchase = null)
+        public async UniTask<ShopDialogResult> ShowShopAsync(
+            BattleShopSnapshot snapshot, CancellationToken ct, Func<int, BattleShopSnapshot> onPurchase = null)
         {
-            await _uiService.ClearStackAsync(ct);
-            if (_hostView != null)
+            BattleSupplyPage page = await ShowSupplyPageAsync(view => view.ShowShop(snapshot, _localization), ct);
+            while (true)
             {
-                _hostView.SetBattleVisible(false);
-            }
+                (ShopDialogResult result, BattleShopItemViewModel item) = await page.WaitForShopAsync(ct);
+                if (item == null) return result;
 
-            return await _uiService.ShowDialogAsync<ShopDialog, ShopDialogResult>(
-                BattleDialogOpenParams.Cached(new BattleShopDialogParam(snapshot, _localization, onPurchase)),
-                ct);
+                var param = new BattleShopDialogParam(item, snapshot.Gold, _localization);
+                bool confirmed = await ShowHostChromeModalAsync(
+                    () => _uiService.ShowDialogAsync<ShopDialog, bool>(BattleDialogOpenParams.SingleUse(param), ct));
+                if (!confirmed) continue;
+                if (onPurchase == null) return result;
+
+                snapshot = onPurchase(item.SlotIndex);
+                if (snapshot == null)
+                {
+                    result.PurchaseAlreadyApplied = true;
+                    return result;
+                }
+
+                page.ShowShop(snapshot, _localization);
+            }
         }
 
         /// <summary>
-        /// カード選択ダイアログ表示
+        /// 現在の補給所またはショップにカード選択を重ねる
         /// </summary>
-        public async UniTask<CardSelectDialogResult> ShowCardSelectAsync(BattleCardSelectDialogParam param, CancellationToken ct)
+        public async UniTask<CardSelectDialogResult> ShowCardSelectAsync(
+            BattleCardSelectDialogParam param, CancellationToken ct, BattleSceneSnapshot snapshot = null)
         {
-            await _uiService.ClearStackAsync(ct);
-            if (_hostView != null)
+            if (_uiService.CurrentPage is not BattleSupplyPage && snapshot != null)
             {
-                _hostView.SetBattleVisible(false);
+                await ShowSupplyPageAsync(view =>
+                {
+                    if (param.Mode == CardSelectMode.Upgrade) view.ShowStation(snapshot.RestShop, _localization);
+                    else view.ShowShop(snapshot.Shop, _localization);
+                }, ct);
             }
 
             param.UseLocalization(_localization);
-            return await _uiService.ShowDialogAsync<CardSelectDialog, CardSelectDialogResult>(
-                BattleDialogOpenParams.Cached(param),
-                ct);
+            return await ShowHostChromeModalAsync(
+                () => _uiService.ShowDialogAsync<CardSelectDialog, CardSelectDialogResult>(
+                    BattleDialogOpenParams.Cached(param), ct));
+        }
+
+        private async UniTask<BattleSupplyPage> ShowSupplyPageAsync(Action<BattleSupplyPage> apply, CancellationToken ct)
+        {
+            if (_uiService.CurrentPage is BattleSupplyPage current)
+            {
+                apply(current);
+                return current;
+            }
+
+            _hostView?.SetBattleVisible(false);
+            await _uiService.ClearStackAsync(ct);
+            await _uiService.ShowPageAsync<BattleSupplyPage>(apply, ct);
+            return _uiService.CurrentPage as BattleSupplyPage
+                ?? throw new InvalidOperationException("補給ページを表示できませんでした");
         }
 
         /// <summary>
@@ -286,6 +312,8 @@ namespace Dungeon.Runtime.InGame.Battle
 
         private async UniTask<TResult> ShowHostChromeModalAsync<TResult>(Func<UniTask<TResult>> showDialogAsync)
         {
+            var supplyPage = _uiService.CurrentPage as BattleSupplyPage;
+            supplyPage?.SetInputEnabled(false);
             if (_hostView != null)
             {
                 _hostView.SetHostChromeInteractable(false);
@@ -297,6 +325,7 @@ namespace Dungeon.Runtime.InGame.Battle
             }
             finally
             {
+                if (supplyPage != null) supplyPage.SetInputEnabled(true);
                 if (_hostView != null)
                 {
                     _hostView.SetHostChromeInteractable(true);

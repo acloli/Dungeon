@@ -33,8 +33,6 @@ namespace Dungeon.Runtime.InGame.Battle.View
         [SerializeField] private RectTransform _afterSlot;
         [SerializeField] private GameObject _comparisonDecorations;
         [SerializeField] private TFTextUGUI _keywords;
-        [SerializeField] private BattleSupplyHudView _hud;
-        [SerializeField] private BattleSupplyStationView _stationBackdrop;
         [SerializeField] private BattleSupplyArtwork _artwork;
 
         private readonly List<CardIconView> _cardViews = new();
@@ -68,13 +66,6 @@ namespace Dungeon.Runtime.InGame.Battle.View
             _selectedCard = null;
             _selectedCardIndex = -1;
             _scrollPosition = 1f;
-            if (_stationBackdrop != null)
-            {
-                _stationBackdrop.gameObject.SetActive(IsUpgrade);
-                _stationBackdrop.Apply(_param?.Station, _param?.Localization, true);
-            }
-
-            _hud?.Apply(_param?.Station?.Hud ?? new BattleRunHudSnapshot(0, 0, 0, 0, _gold), _param?.Localization);
             SetTitleAndLabels();
             SetMessage(_param?.Message);
             ApplyVisibility();
@@ -240,11 +231,10 @@ namespace Dungeon.Runtime.InGame.Battle.View
 
         private void SetTitleAndLabels()
         {
+            _title.gameObject.SetActive(!IsPreviewOpen);
             _title.text = IsUpgrade
-                ? (IsPreviewOpen ? Text("restshop.upgrade_button", "強化") : Text("restshop.choose_upgrade", "強化するカードを選ぶ"))
-                : (IsPreviewOpen ? Text("restshop.remove", "カード削除") : Text("restshop.choose_removal", "削除するカードを選ぶ"));
-            var titleSkin = (RectTransform)_title.transform.parent;
-            titleSkin.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, IsPreviewOpen ? 530f : 713f);
+                ? Text("restshop.choose_upgrade", "強化するカードを選ぶ")
+                : Text("restshop.choose_removal", "削除するカードを選ぶ");
             _cancelLabel.text = IsUpgrade ? Text("restshop.back", "補給所に戻る") : Text("restshop.back_to_shop", "ショップに戻る");
             _previewCancelLabel.text = Text("battle.reward.reselect", "選び直す");
             _confirmLabel.text = IsUpgrade ? Text("restshop.confirm_upgrade", "強化する") : Text("restshop.confirm_removal", "削除する");
@@ -342,7 +332,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
 
         private string Text(string key, string fallback) => BattleIconViewModelFactory.Localize(_param?.Localization, key, fallback);
         private string InsufficientGold() => Text("restshop.insufficient_gold",
-            _param?.Localization == null && _param?.Station == null ? BattleSceneConstants.NotEnoughGold : "ゴールドが足りません");
+            BattleSceneConstants.NotEnoughGold);
 
         private void SetMessage(string message)
         {

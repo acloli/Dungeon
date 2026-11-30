@@ -1113,6 +1113,12 @@ namespace Dungeon.Tests.EditMode
                 _onUsePotionClicked = null;
             }
 
+            public List<int> RenderedRunHudGold { get; } = new();
+
+            public void RenderRunHud(BattleRunHudSnapshot snapshot, int recovery) => RenderedRunHudGold.Add(snapshot.Gold);
+
+            public void ReleaseRunHud() { }
+
             public void SetHostChromeInteractable(bool interactable)
             {
                 LastHostChromeInteractable = interactable;
@@ -1350,7 +1356,7 @@ namespace Dungeon.Tests.EditMode
                 return UniTask.FromResult(new ShopDialogResult { Action = ShopDialogActionType.Leave });
             }
 
-            public UniTask<CardSelectDialogResult> ShowCardSelectAsync(BattleCardSelectDialogParam param, CancellationToken ct)
+            public UniTask<CardSelectDialogResult> ShowCardSelectAsync(BattleCardSelectDialogParam param, CancellationToken ct, BattleSceneSnapshot snapshot = null)
             {
                 LastCardSelectParam = param;
                 LastCardSelectMode = param.Mode;

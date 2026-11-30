@@ -47,7 +47,7 @@ namespace Dungeon.Tests.EditMode
         [TestCase("MapPage", true, "CommonPage")]
         [TestCase("RewardDialog", true, "CommonDialog")]
         [TestCase("CardPickDialog", true, "CommonDialog")]
-        [TestCase("RestShopDialog", true, "CommonDialog")]
+        [TestCase("BattleSupplyPage", true, "CommonPage")]
         [TestCase("ResultDialog", true, "CommonDialog")]
         [TestCase("ShopDialog", true, "CommonDialog")]
         [TestCase("CardSelectDialog", true, "CommonDialog")]
@@ -84,7 +84,7 @@ namespace Dungeon.Tests.EditMode
             AssertPrefabContainsComponent<MapPage>("MapPage");
             AssertPrefabContainsComponent<RewardDialog>("RewardDialog");
             AssertPrefabContainsComponent<CardPickDialog>("CardPickDialog");
-            AssertPrefabContainsComponent<RestShopDialog>("RestShopDialog");
+            AssertPrefabContainsComponent<BattleSupplyPage>("BattleSupplyPage");
             AssertPrefabContainsComponent<ResultDialog>("ResultDialog");
             AssertPrefabContainsComponent<ShopDialog>("ShopDialog");
             AssertPrefabContainsComponent<CardSelectDialog>("CardSelectDialog");
@@ -414,18 +414,24 @@ namespace Dungeon.Tests.EditMode
         }
 
         [Test]
-        public void ShopDialog_HasSerializedViewReferences()
+        public void ShopPageAndDialog_KeepStockAndPurchaseContentsSeparate()
         {
-            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{UiFolder}/ShopDialog.prefab");
-            ShopDialog shopDialog = prefab.GetComponent<ShopDialog>();
+            GameObject page = AssetDatabase.LoadAssetAtPath<GameObject>($"{UiFolder}/BattleSupplyPage.prefab");
+            var shop = page.GetComponentInChildren<BattleShopView>(true);
+            var shopView = new SerializedObject(shop);
+            foreach (string field in new[] { "_leaveButton", "_cardRemovalButton", "_cardRemovalPriceText",
+                         "_shopItemsContainer", "_shopItemTemplate" })
+                Assert.That(shopView.FindProperty(field).objectReferenceValue, Is.Not.Null, field);
 
-            SerializedObject serialized = new SerializedObject(shopDialog);
-            Assert.That(serialized.FindProperty("_leaveButton").objectReferenceValue, Is.Not.Null);
-            Assert.That(serialized.FindProperty("_goldText").objectReferenceValue, Is.Not.Null);
-            Assert.That(serialized.FindProperty("_cardRemovalButton").objectReferenceValue, Is.Not.Null);
-            Assert.That(serialized.FindProperty("_cardRemovalPriceText").objectReferenceValue, Is.Not.Null);
-            Assert.That(serialized.FindProperty("_shopItemsContainer").objectReferenceValue, Is.Not.Null);
-            Assert.That(serialized.FindProperty("_shopItemTemplate").objectReferenceValue, Is.Not.Null);
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{UiFolder}/ShopDialog.prefab");
+            var dialog = new SerializedObject(prefab.GetComponent<ShopDialog>());
+            foreach (string field in new[] { "_buy", "_backToShop", "_detailCardRoot", "_detailIcon", "_detailPrice" })
+                Assert.That(dialog.FindProperty(field).objectReferenceValue, Is.Not.Null, field);
+
+            Assert.That(prefab.GetComponentInChildren<BattleShopView>(true), Is.Null);
+            Assert.That(prefab.GetComponentInChildren<BattleSupplyHudView>(true), Is.Null);
+            Assert.That(prefab.GetComponent<Image>().color.a, Is.InRange(0.1f, 0.95f));
+            Assert.That(page.GetComponentInChildren<BattleSupplyHudView>(true), Is.Null);
         }
 
         [Test]
@@ -447,6 +453,9 @@ namespace Dungeon.Tests.EditMode
         {
             GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{UiFolder}/CardSelectDialog.prefab");
             CardSelectDialog cardSelectDialog = prefab.GetComponent<CardSelectDialog>();
+            Assert.That(prefab.GetComponentInChildren<BattleSupplyStationView>(true), Is.Null);
+            Assert.That(prefab.GetComponentInChildren<BattleSupplyHudView>(true), Is.Null);
+            Assert.That(prefab.GetComponent<Image>().color.a, Is.InRange(0.1f, 0.95f));
 
             SerializedObject serialized = new SerializedObject(cardSelectDialog);
             Assert.That(serialized.FindProperty("_cancelButton").objectReferenceValue, Is.Not.Null);
@@ -848,7 +857,7 @@ namespace Dungeon.Tests.EditMode
             StringAssert.Contains($"m_Address: {BattleUiAddressCatalog.MapPage}", yaml);
             StringAssert.Contains($"m_Address: {BattleUiAddressCatalog.RewardDialog}", yaml);
             StringAssert.Contains($"m_Address: {BattleUiAddressCatalog.CardPickDialog}", yaml);
-            StringAssert.Contains($"m_Address: {BattleUiAddressCatalog.RestShopDialog}", yaml);
+            StringAssert.Contains($"m_Address: {BattleUiAddressCatalog.BattleSupplyPage}", yaml);
             StringAssert.Contains($"m_Address: {BattleUiAddressCatalog.ResultDialog}", yaml);
             StringAssert.Contains($"m_Address: {BattleUiAddressCatalog.ShopDialog}", yaml);
             StringAssert.Contains($"m_Address: {BattleUiAddressCatalog.CardSelectDialog}", yaml);

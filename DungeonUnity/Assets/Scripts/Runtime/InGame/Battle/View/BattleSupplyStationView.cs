@@ -40,7 +40,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
         public Button Shop => _shop;
         public Button Continue => _continue;
 
-        public void Apply(BattleRestShopSnapshot snapshot, ILocalizationService localization, bool isBackdrop = false)
+        public void Apply(BattleRestShopSnapshot snapshot, ILocalizationService localization)
         {
             _title.text = BattleIconViewModelFactory.Localize(localization, "restshop.title", "前線補給所");
             _restLabel.text = BattleIconViewModelFactory.Localize(localization, "restshop.rest_button", "休憩");
@@ -61,9 +61,9 @@ namespace Dungeon.Runtime.InGame.Battle.View
             _upgradeCheck.SetActive(upgraded);
             ApplyTile(_rest, _restArtwork, _restLabel, rested, RestColor);
             ApplyTile(_upgrade, _upgradeArtwork, _upgradeLabel, upgraded, UpgradeColor);
-            _rest.interactable = !isBackdrop && !rested && recovery > 0;
-            _upgrade.interactable = !isBackdrop && !upgraded && snapshot?.HasUpgradeableCards == true;
-            _shop.interactable = !isBackdrop && snapshot != null;
+            _rest.interactable = !rested && recovery > 0;
+            _upgrade.interactable = !upgraded && snapshot?.HasUpgradeableCards == true;
+            _shop.interactable = snapshot != null;
             _continue.interactable = snapshot?.IsRestShopContinueEnabled == true;
         }
 

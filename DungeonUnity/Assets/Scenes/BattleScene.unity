@@ -3064,6 +3064,7 @@ MonoBehaviour:
   _battlePanel: {fileID: 2061707965}
   _battlePanelBackgroundImage: {fileID: 2061707967}
   _battlePageView: {fileID: 1010868279}
+  _runHudPrefab: {fileID: 8039220265149130167, guid: 8fffe54efa0e34e63871f14930eb6756, type: 3}
   _ownedRelicRoot: {fileID: 2095895619}
   _ownedRelicTemplate: {fileID: 631882386}
   _ownedRelicHintRoot: {fileID: 210000100}

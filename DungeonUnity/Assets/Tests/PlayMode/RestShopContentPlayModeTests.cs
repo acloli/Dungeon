@@ -98,10 +98,15 @@ namespace Dungeon.Tests.PlayMode
             setup.Gold = 500;
             setup.OwnedRelicIds.Clear();
             _harness.FlowService.InitializeFromSave(setup);
+            var hud = UnityEngine.Object.FindFirstObjectByType<BattleSupplyHudView>();
+            Assert.That(hud, Is.Not.Null);
+            Assert.That(hud.transform.parent.name, Is.EqualTo("System"));
             _harness.Presenter.OnMapNodeClicked(0);
-            yield return WaitForDialog<RestShopDialog>();
+            yield return WaitForDialog<BattleSupplyPage>();
 
-            var station = UnityEngine.Object.FindFirstObjectByType<RestShopDialog>();
+            var page = UnityEngine.Object.FindFirstObjectByType<BattleSupplyPage>();
+            var station = page.GetComponentInChildren<BattleSupplyStationView>();
+            Assert.That(UnityEngine.Object.FindFirstObjectByType<BattleSupplyHudView>(), Is.SameAs(hud));
             Button rest = FindButton(station, "RestButton");
             rest.onClick.Invoke();
             rest.onClick.Invoke();
@@ -113,6 +118,9 @@ namespace Dungeon.Tests.PlayMode
             FindButton(station, "UpgradeButton").onClick.Invoke();
             yield return WaitForDialog<CardSelectDialog>();
             var selection = UnityEngine.Object.FindFirstObjectByType<CardSelectDialog>();
+            Assert.That(station.gameObject.activeInHierarchy, Is.True);
+            Assert.That(page.CanvasGroup.interactable, Is.False);
+            Assert.That(UnityEngine.Object.FindFirstObjectByType<BattleSupplyHudView>(), Is.SameAs(hud));
             RuntimeCard candidate = _harness.QueryService.GetCardSelectCards().First();
             int upgradeFee = _harness.QueryService.GetCardSelectPrices()[candidate.Id];
             Assert.That(upgradeFee, Is.Positive);
@@ -122,23 +130,28 @@ namespace Dungeon.Tests.PlayMode
             FindButton(selection, "PreviewCancelButton").onClick.Invoke();
             ClickFirstDeckCard(selection);
             FindButton(selection, "ConfirmButton").onClick.Invoke();
-            yield return WaitForDialog<RestShopDialog>();
-            station = UnityEngine.Object.FindFirstObjectByType<RestShopDialog>();
+            yield return WaitForDialog<BattleSupplyPage>();
+            Assert.That(page.GetComponentInChildren<BattleSupplyStationView>(), Is.SameAs(station));
             Assert.That(FindButton(station, "UpgradeButton").interactable, Is.False);
             Assert.That(FindButton(station, "RestButton").interactable, Is.False);
             Assert.That(_harness.SavedRun.Gold, Is.EqualTo(500 - upgradeFee));
             Assert.That(_harness.SavedRun.UpgradedThisVisit, Is.True);
 
             FindButton(station, "ShopButton").onClick.Invoke();
-            yield return WaitForDialog<ShopDialog>();
-            var shop = UnityEngine.Object.FindFirstObjectByType<ShopDialog>();
+            yield return WaitForSupplyContent<BattleShopView>(page);
+            var shop = page.GetComponentInChildren<BattleShopView>();
             BattleShopItemViewModel item = _harness.QueryService.CreateSnapshot().Shop.ShopItems
                 .First(product => product.RewardType == RewardType.Card);
             int gold = _harness.SavedRun.Gold;
             shop.GetComponentsInChildren<BattleShopItemView>(false).First().GetComponent<Button>().onClick.Invoke();
-            Assert.That(FindButton(shop, "Buy").gameObject.activeInHierarchy, Is.True);
+            yield return WaitForDialog<ShopDialog>();
+            var purchase = UnityEngine.Object.FindFirstObjectByType<ShopDialog>();
+            Assert.That(shop.gameObject.activeInHierarchy, Is.True);
+            Assert.That(page.CanvasGroup.interactable, Is.False);
+            Assert.That(FindButton(purchase, "Buy").gameObject.activeInHierarchy, Is.True);
             Assert.That(_harness.QueryService.CreateSnapshot().Shop.Gold, Is.EqualTo(gold));
-            FindButton(shop, "Buy").onClick.Invoke();
+            FindButton(purchase, "Buy").onClick.Invoke();
+            yield return WaitForSupplyContent<BattleShopView>(page);
             Assert.That(_harness.SavedRun.Gold, Is.EqualTo(gold - item.Price));
             Assert.That(_harness.QueryService.CreateSnapshot().Shop.ShopItems.Single(product => product.SlotIndex == item.SlotIndex).IsSoldOut, Is.True);
             Assert.That(shop.gameObject.activeInHierarchy, Is.True);
@@ -146,11 +159,15 @@ namespace Dungeon.Tests.PlayMode
             FindButton(shop, "CardRemovalButton").onClick.Invoke();
             yield return WaitForDialog<CardSelectDialog>();
             selection = UnityEngine.Object.FindFirstObjectByType<CardSelectDialog>();
+            Assert.That(shop.gameObject.activeInHierarchy, Is.True);
+            Assert.That(page.CanvasGroup.interactable, Is.False);
             int count = _harness.FlowService.GetDeckCards().Count;
             ClickFirstDeckCard(selection);
             Assert.That(_harness.FlowService.GetDeckCards(), Has.Count.EqualTo(count));
             FindButton(selection, "ConfirmButton").onClick.Invoke();
-            yield return WaitForDialog<ShopDialog>();
+            yield return WaitForSupplyContent<BattleShopView>(page);
+            Assert.That(page.GetComponentInChildren<BattleShopView>(), Is.SameAs(shop));
+            Assert.That(UnityEngine.Object.FindObjectsByType<BattleSupplyHudView>(FindObjectsSortMode.None), Is.EqualTo(new[] { hud }));
             Assert.That(_harness.FlowService.GetDeckCards(), Has.Count.EqualTo(count - 1));
             Assert.That(_harness.QueryService.CreateSnapshot().Shop.IsCardRemovalSoldOut, Is.True);
         }
@@ -165,6 +182,18 @@ namespace Dungeon.Tests.PlayMode
                     yield break;
                 }
 
+                yield return null;
+            }
+
+            Assert.Fail(typeof(T).Name + " did not become interactive.");
+        }
+
+        private static IEnumerator WaitForSupplyContent<T>(BattleSupplyPage page) where T : Component
+        {
+            for (int frame = 0; frame < InitialSaveFrameLimit; frame++)
+            {
+                if (page.CanvasGroup.interactable && page.GetComponentInChildren<T>() != null)
+                    yield break;
                 yield return null;
             }
 

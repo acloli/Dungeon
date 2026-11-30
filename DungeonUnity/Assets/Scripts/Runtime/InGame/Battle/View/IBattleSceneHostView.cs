@@ -1,4 +1,5 @@
 using Dungeon.Runtime.Common.UI.MultiIcon;
+using Dungeon.Runtime.InGame.Battle.Model;
 
 namespace Dungeon.Runtime.InGame.Battle.View
 {
@@ -18,6 +19,8 @@ namespace Dungeon.Runtime.InGame.Battle.View
         void SetOwnedPotionUseVisible(bool visible, Action onClicked);
         void ClearOwnedPotions();
         void SetHostChromeInteractable(bool interactable);
+        void RenderRunHud(BattleRunHudSnapshot snapshot, int recovery);
+        void ReleaseRunHud();
         void WireHostBackgroundClick(Action onClicked);
         void UnwireHostBackgroundClick();
 

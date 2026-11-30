@@ -24,7 +24,7 @@ namespace Dungeon.Tests.PlayMode.Support
         private const int ScopeReadyFrameLimit = 300;
         private const int SceneUiReadyFrameLimit = 300;
         private const string MapPageObjectName = "MapPage";
-        private const string RestShopDialogObjectName = "RestShopDialog";
+        private const string SupplyPageObjectName = "BattleSupplyPage";
 
         private readonly DeterministicRandomProvider _randomProvider;
         private readonly DeterministicMapGenerator _mapGenerator;
@@ -168,7 +168,7 @@ namespace Dungeon.Tests.PlayMode.Support
             return (BattleScenePage)_runSaveService.SavedRun.CurrentPage switch
             {
                 BattleScenePage.Map => MapPageObjectName,
-                BattleScenePage.RestShop => RestShopDialogObjectName,
+                BattleScenePage.RestShop => SupplyPageObjectName,
                 _ => null
             };
         }
