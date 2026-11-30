@@ -19,6 +19,7 @@ namespace Dungeon.Editor.BattleUi
     {
         private const string SupplyBodyPath = Ui + "BattleSupplyStationView.prefab";
         private const string SupplyHudPath = Ui + "BattleSupplyHudView.prefab";
+        private const string PriceRowPath = Ui + "BattlePriceRow.prefab";
         private const string ItemBadgePath = Ui + "BattleItemBadge.prefab";
         private const string ProductPath = Ui + "BattleShopItemView.prefab";
         private const string Rounded = "Assets/Sprites/Common/Button/Button_Basic_Round_117.png";
@@ -40,6 +41,7 @@ namespace Dungeon.Editor.BattleUi
             BuildSupplyHud();
             BuildSupplyBody();
             BuildItemBadge();
+            BuildPriceRow();
             EditSupplyPrefab(BaseProduct(), "BattleShopItemView", CreateProductTemplate);
             BuildSupplyPage();
             EditSupplyPrefab(null, "CardSelectDialog", CreateSupplyCardSelect);
@@ -426,19 +428,13 @@ namespace Dungeon.Editor.BattleUi
             RectTransform artRoot = Node("Visual", root.transform, 0, 0, 0, 0);
             artRoot.anchorMin = artRoot.anchorMax = new Vector2(.5f, 1);
             artRoot.pivot = new Vector2(.5f, .5f);
-            RectTransform priceRow = Node("PriceRow", root.transform, 0, 0, 216, 44);
+            RectTransform priceRow = Nest<RectTransform>(PriceRowPath, root.transform);
+            priceRow.name = "PriceRow";
             priceRow.anchorMin = priceRow.anchorMax = new Vector2(.5f, 1);
             priceRow.pivot = new Vector2(.5f, .5f);
-            var priceLayout = priceRow.gameObject.AddComponent<HorizontalLayoutGroup>();
-            priceLayout.childAlignment = TextAnchor.MiddleCenter;
-            priceLayout.spacing = 7f;
-            priceLayout.childControlWidth = priceLayout.childControlHeight = true;
-            priceLayout.childForceExpandWidth = priceLayout.childForceExpandHeight = false;
-            var coin = Picture("GoldIcon", priceRow, "ItemIcon_Money_Bill", 0, 0, 43, 43);
-            coin.gameObject.AddComponent<LayoutElement>().preferredWidth = 43;
-            coin.GetComponent<LayoutElement>().preferredHeight = 43;
-            var price = Text("PriceText", priceRow, 0, 0, 76, 44, "52", 35, ColorOf("#FFEBB9"));
-            price.gameObject.AddComponent<LayoutElement>().preferredHeight = 44;
+            priceRow.anchoredPosition = Vector2.zero;
+            TFTextUGUI price = priceRow.Find("PriceText").GetComponent<TFTextUGUI>();
+            GameObject coin = priceRow.Find("GoldIcon").gameObject;
             MultiIconView icon = ProductIcon("IconView", artRoot, -68.5f, -58f, 137f, 116f);
 
             Set(view, "_button", button);
@@ -446,7 +442,7 @@ namespace Dungeon.Editor.BattleUi
             Set(view, "_priceText", price);
             Set(view, "_visualRoot", artRoot);
             Set(view, "_priceRow", priceRow);
-            Set(view, "_coin", coin.gameObject);
+            Set(view, "_coin", coin);
         }
 
         private static void CreateShopView(BattleShopView view, RectTransform content)
@@ -625,6 +621,9 @@ namespace Dungeon.Editor.BattleUi
             out TFTextUGUI nameLabel, out TFTextUGUI price, out GameObject coin)
         {
             Button button = SupplyButton(name, parent, skin, x, 1761, 410, 97);
+            ColorBlock colors = button.colors;
+            colors.disabledColor = new Color(.57f, .65f, .74f);
+            button.colors = colors;
             RectTransform row = Node("LabelAndPrice", button.transform, 15, 0, 380, 97);
             var layout = row.gameObject.AddComponent<HorizontalLayoutGroup>();
             layout.childAlignment = TextAnchor.MiddleCenter;
@@ -633,12 +632,18 @@ namespace Dungeon.Editor.BattleUi
             layout.spacing = 10;
             nameLabel = Label("Label", row, 0, 0, 220, 64, label, 38);
             nameLabel.gameObject.AddComponent<LayoutElement>().preferredHeight = 64;
-            Image gold = Picture("GoldIcon", row, "ItemIcon_Money_Bill", 0, 0, 42, 42);
-            var size = gold.gameObject.AddComponent<LayoutElement>();
-            size.preferredWidth = size.preferredHeight = 42;
-            coin = gold.gameObject;
-            price = Text("Price", row, 0, 0, 60, 64, "25", 38, Color.white);
-            price.gameObject.AddComponent<LayoutElement>().preferredHeight = 64;
+            RectTransform prices = Nest<RectTransform>(PriceRowPath, row);
+            prices.name = "Price";
+            var priceLayout = prices.GetComponent<HorizontalLayoutGroup>();
+            priceLayout.spacing = 10f;
+            coin = prices.Find("GoldIcon").gameObject;
+            LayoutElement coinSize = coin.GetComponent<LayoutElement>();
+            coinSize.preferredWidth = coinSize.preferredHeight = 42;
+            price = prices.Find("PriceText").GetComponent<TFTextUGUI>();
+            price.text = "25";
+            price.fontSize = 38;
+            price.color = Color.white;
+            price.GetComponent<LayoutElement>().preferredHeight = 64;
             return button;
         }
 
@@ -712,6 +717,34 @@ namespace Dungeon.Editor.BattleUi
             template.name = "CardTemplate";
             template.gameObject.SetActive(false);
             return template;
+        }
+
+        private static void BuildPriceRow()
+        {
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(PriceRowPath) != null) return;
+
+            var scene = EditorSceneManager.NewPreviewScene();
+            try
+            {
+                RectTransform row = Node("BattlePriceRow", null, 0, 0, 216, 44);
+                SceneManager.MoveGameObjectToScene(row.gameObject, scene);
+                var layout = row.gameObject.AddComponent<HorizontalLayoutGroup>();
+                layout.childAlignment = TextAnchor.MiddleCenter;
+                layout.spacing = 7f;
+                layout.childControlWidth = layout.childControlHeight = true;
+                layout.childForceExpandWidth = layout.childForceExpandHeight = false;
+
+                Image coin = Picture("GoldIcon", row, "ItemIcon_Money_Bill", 0, 0, 43, 43);
+                LayoutElement coinSize = coin.gameObject.AddComponent<LayoutElement>();
+                coinSize.preferredWidth = coinSize.preferredHeight = 43;
+                TFTextUGUI price = Text("PriceText", row, 0, 0, 76, 44, "52", 35, ColorOf("#FFEBB9"));
+                price.gameObject.AddComponent<LayoutElement>().preferredHeight = 44;
+                SaveSupplyAsset(row.gameObject, PriceRowPath);
+            }
+            finally
+            {
+                EditorSceneManager.ClosePreviewScene(scene);
+            }
         }
 
         private static void BuildItemBadge()
