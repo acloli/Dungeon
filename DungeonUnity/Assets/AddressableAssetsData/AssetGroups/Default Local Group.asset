@@ -35,6 +35,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 1f16855e54218415b9be7b788302c48f
+    m_Address: BattleSupplyPage
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 270ff72b9ec914629bb3302e2ea03ab8
     m_Address: BattlePage
     m_ReadOnly: 0

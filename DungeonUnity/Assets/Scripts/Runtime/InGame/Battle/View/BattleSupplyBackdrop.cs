@@ -10,6 +10,16 @@ namespace Dungeon.Runtime.InGame.Battle.View
     {
         [SerializeField] private Color _top;
         [SerializeField] private Color _bottom;
+        [SerializeField] private Color _shopTop;
+        [SerializeField] private Color _shopBottom;
+        private bool _showShop;
+
+        public void ShowShop(bool showShop)
+        {
+            if (_showShop == showShop) return;
+            _showShop = showShop;
+            graphic.SetVerticesDirty();
+        }
 
         public override void ModifyMesh(VertexHelper vertices)
         {
@@ -17,10 +27,12 @@ namespace Dungeon.Runtime.InGame.Battle.View
 
             Rect rect = graphic.rectTransform.rect;
             var vertex = new UIVertex();
+            Color top = _showShop ? _shopTop : _top;
+            Color bottom = _showShop ? _shopBottom : _bottom;
             for (int i = 0; i < vertices.currentVertCount; i++)
             {
                 vertices.PopulateUIVertex(ref vertex, i);
-                vertex.color = Color.Lerp(_bottom, _top, Mathf.InverseLerp(rect.yMin, rect.yMax, vertex.position.y));
+                vertex.color = Color.Lerp(bottom, top, Mathf.InverseLerp(rect.yMin, rect.yMax, vertex.position.y));
                 vertices.SetUIVertex(vertex, i);
             }
         }
