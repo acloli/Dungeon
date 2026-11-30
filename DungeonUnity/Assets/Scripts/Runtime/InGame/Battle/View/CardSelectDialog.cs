@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using Dungeon.Runtime.Common.UI.MultiIcon;
@@ -16,358 +18,350 @@ namespace Dungeon.Runtime.InGame.Battle.View
         [SerializeField] private Button _previewCancelButton;
         [SerializeField] private Button _confirmButton;
         [SerializeField] private TFTextUGUI _messageText;
+        [SerializeField] private TFTextUGUI _title;
+        [SerializeField] private TFTextUGUI _cancelLabel;
+        [SerializeField] private TFTextUGUI _previewCancelLabel;
+        [SerializeField] private TFTextUGUI _confirmLabel;
+        [SerializeField] private TFTextUGUI _price;
+        [SerializeField] private TFTextUGUI _beforeLabel;
+        [SerializeField] private TFTextUGUI _afterLabel;
         [SerializeField] private Transform _cardContainer;
         [SerializeField] private Transform _previewContainer;
         [SerializeField] private CardIconView _cardTemplate;
+        [SerializeField] private ScrollRect _deckScroll;
+        [SerializeField] private RectTransform _beforeSlot;
+        [SerializeField] private RectTransform _afterSlot;
+        [SerializeField] private GameObject _comparisonDecorations;
+        [SerializeField] private TFTextUGUI _keywords;
+        [SerializeField] private BattleSupplyHudView _hud;
+        [SerializeField] private BattleSupplyStationView _stationBackdrop;
+        [SerializeField] private BattleSupplyArtwork _artwork;
 
-        private readonly List<CardIconView> _cardViews = new List<CardIconView>();
-        private readonly List<CardIconView> _previewCardViews = new List<CardIconView>();
+        private readonly List<CardIconView> _cardViews = new();
+        private readonly List<CardIconView> _previewCardViews = new();
         private BattleCardSelectDialogParam _param;
         private IReadOnlyList<RuntimeCard> _deckCards;
         private IReadOnlyDictionary<int, int> _cardPrices;
         private IReadOnlyDictionary<int, RuntimeCard> _upgradedCards;
         private RuntimeCard _selectedCard;
-        private int _selectedCardIndex;
+        private int _selectedCardIndex = -1;
         private int _gold;
-        private bool _isPreviewOpen;
+        private float _scrollPosition;
+        private RectTransform _flyingCard;
+        private CanvasGroup _afterFade;
+        private Vector3 _flightStart;
+        private Vector3 _flightScale;
+        private float _flightTime;
+        private bool _submitted;
+        private bool IsUpgrade => _param?.Mode == CardSelectMode.Upgrade;
+        private bool IsPreviewOpen => _selectedCard != null;
 
         protected override UniTask OnPreOpenAsync(object param, CancellationToken ct)
         {
+            ct.ThrowIfCancellationRequested();
             _param = param as BattleCardSelectDialogParam;
-            return UniTask.CompletedTask;
-        }
-
-        protected override void OnOpened()
-        {
-            WireButtons();
-            _deckCards = _param?.DeckCards ?? System.Array.Empty<RuntimeCard>();
-            _cardPrices = _param?.CardPrices ?? new Dictionary<int, int>();
-            _upgradedCards = _param?.UpgradedCards ?? new Dictionary<int, RuntimeCard>();
+            _deckCards = _param?.DeckCards ?? Array.Empty<RuntimeCard>();
+            _cardPrices = _param?.CardPrices;
+            _upgradedCards = _param?.UpgradedCards;
+            _gold = _param?.Gold ?? 0;
+            _submitted = false;
             _selectedCard = null;
             _selectedCardIndex = -1;
-            _gold = _param?.Gold ?? 0;
-            _isPreviewOpen = false;
+            _scrollPosition = 1f;
+            if (_stationBackdrop != null)
+            {
+                _stationBackdrop.gameObject.SetActive(IsUpgrade);
+                _stationBackdrop.Apply(_param?.Station, _param?.Localization, true);
+            }
+
+            _hud?.Apply(_param?.Station?.Hud ?? new BattleSupplyHudSnapshot(0, 0, 0, 0, _gold), _param?.Localization);
+            SetTitleAndLabels();
             SetMessage(_param?.Message);
-            SetPreviewVisible(false);
-            SetPreviewCancelVisible(false);
-            SetConfirmVisible(false);
-            SetDialogCancelInteractable(true);
+            ApplyVisibility();
             BuildCardViews();
+            RestoreScroll();
+            WireButtons();
+            return UniTask.CompletedTask;
         }
 
         protected override void OnClosed()
         {
             UnwireButtons();
-            ClearDynamicCards();
-            ClearPreviewCards();
+            ClearCards(_cardViews, true);
+            ClearCards(_previewCardViews);
+            _flyingCard = null;
+            _afterFade = null;
+            _param = null;
         }
 
         private void WireButtons()
         {
             UnwireButtons();
-            if (_cancelButton != null)
-            {
-                _cancelButton.onClick.AddListener(OnCancelClicked);
-            }
-            if (_previewCancelButton != null)
-            {
-                _previewCancelButton.onClick.AddListener(OnPreviewCancelClicked);
-            }
-            if (_confirmButton != null)
-            {
-                _confirmButton.onClick.AddListener(OnConfirmClicked);
-            }
+            _cancelButton.onClick.AddListener(OnCancelClicked);
+            _previewCancelButton.onClick.AddListener(ClosePreview);
+            _confirmButton.onClick.AddListener(OnConfirmClicked);
         }
 
         private void UnwireButtons()
         {
-            if (_cancelButton != null)
-            {
-                _cancelButton.onClick.RemoveAllListeners();
-            }
-            if (_previewCancelButton != null)
-            {
-                _previewCancelButton.onClick.RemoveAllListeners();
-            }
-            if (_confirmButton != null)
-            {
-                _confirmButton.onClick.RemoveAllListeners();
-            }
+            _cancelButton.onClick.RemoveListener(OnCancelClicked);
+            _previewCancelButton.onClick.RemoveListener(ClosePreview);
+            _confirmButton.onClick.RemoveListener(OnConfirmClicked);
         }
 
         private void BuildCardViews()
         {
-            ClearDynamicCards();
-
-            if (_param == null || _cardContainer == null || _cardTemplate == null)
-            {
-                return;
-            }
-
+            ClearCards(_cardViews, true);
             _cardTemplate.gameObject.SetActive(false);
-
             for (int i = 0; i < _deckCards.Count; i++)
             {
                 RuntimeCard card = _deckCards[i];
-                if (!CanDisplayCard(card))
+                if (card == null || (IsUpgrade && _upgradedCards?.ContainsKey(card.Id) != true))
                 {
                     continue;
                 }
 
-                CardIconView cardView = Instantiate(_cardTemplate, _cardContainer);
-                cardView.gameObject.SetActive(true);
-                int cardIndex = i;
-                int cardPrice = ResolveCardPrice(card);
-                cardView.Bind(
-                    BattleIconViewModelFactory.CreateCard(
-                        card,
-                        isInteractable: !_isPreviewOpen,
-                        isSelected: IsSelectedCard(cardIndex),
-                        price: cardPrice,
-                        showPrice: _param.ShowPrice && cardPrice > 0),
-                    () => OnCardClicked(card, cardIndex));
-                _cardViews.Add(cardView);
+                int index = i;
+                var slot = new GameObject("CardSlot", typeof(RectTransform)).GetComponent<RectTransform>();
+                slot.SetParent(_cardContainer, false);
+                CardIconView view = Instantiate(_cardTemplate, slot);
+                BattleSupplyArtwork.SizeCard(view, 291f);
+                _artwork.BindCard(view, card, _param.Localization, () => OnCardClicked(card, index, (RectTransform)view.transform),
+                    isInteractable: !IsPreviewOpen, isSelected: _selectedCardIndex == index);
+                view.gameObject.SetActive(true);
+                _cardViews.Add(view);
             }
-        }
-
-        private int ResolveCardPrice(RuntimeCard card)
-        {
-            if (card == null || !_cardPrices.TryGetValue(card.Id, out int price))
-            {
-                return 0;
-            }
-
-            return price;
-        }
-
-        private bool CanDisplayCard(RuntimeCard card)
-        {
-            if (card == null)
-            {
-                return false;
-            }
-
-            if (_param.Mode != CardSelectMode.Upgrade)
-            {
-                return true;
-            }
-
-            return card.UpgradeCardId > 0;
-        }
-
-        private void ClearDynamicCards()
-        {
-            for (int i = 0; i < _cardViews.Count; i++)
-            {
-                DestroyCardView(_cardViews[i]);
-            }
-
-            _cardViews.Clear();
-        }
-
-        private void ClearPreviewCards()
-        {
-            for (int i = 0; i < _previewCardViews.Count; i++)
-            {
-                DestroyCardView(_previewCardViews[i]);
-            }
-
-            _previewCardViews.Clear();
         }
 
         private void OnCancelClicked()
         {
-            CloseWithResult(new CardSelectDialogResult { IsCanceled = true });
-        }
-
-        private void OnPreviewCancelClicked()
-        {
-            ClosePreview();
-        }
-
-        private void OnCardClicked(RuntimeCard card, int cardIndex)
-        {
-            if (_param?.Mode == CardSelectMode.Upgrade && _param.OnCardConfirmed != null)
+            if (!_submitted && !IsPreviewOpen)
             {
-                SelectUpgradePreview(card, cardIndex);
-                return;
+                _submitted = true;
+                CloseWithResult(new CardSelectDialogResult { IsCanceled = true });
             }
+        }
 
-            CloseWithResult(new CardSelectDialogResult { IsCanceled = false, SelectedCard = card });
+        private void OnCardClicked(RuntimeCard card, int index, RectTransform source)
+        {
+            if (_submitted || IsPreviewOpen) return;
+
+            _scrollPosition = _deckScroll.verticalNormalizedPosition;
+            Vector3 startPosition = source.position;
+            float sourceScale = source.localScale.x;
+            _selectedCard = card;
+            _selectedCardIndex = index;
+
+            ApplyVisibility();
+            BuildCardViews();
+            BuildPreviewCards(card, startPosition, sourceScale);
+            SetMessage(CanConfirm(card) ? null : InsufficientGold());
         }
 
         private void OnConfirmClicked()
         {
-            if (_selectedCard == null || _param?.OnCardConfirmed == null)
+            if (_submitted || !CanConfirm(_selectedCard)) return;
+
+            RuntimeCard chosen = _selectedCard;
+            if (!IsUpgrade || _param.OnCardConfirmed == null)
             {
+                _submitted = true;
+                CloseWithResult(new CardSelectDialogResult { SelectedCard = chosen });
                 return;
             }
 
-            if (!CanConfirmCard(_selectedCard))
+            BattleCardSelectDialogRefreshData updated = _param.OnCardConfirmed(chosen);
+            if (updated?.ReturnToStation == true)
             {
-                SetConfirmVisible(false);
-                SetMessage(BattleSceneConstants.NotEnoughGold);
+                _submitted = true;
+                CloseWithResult(new CardSelectDialogResult { UpgradeAlreadyApplied = true });
                 return;
             }
 
-            BattleCardSelectDialogRefreshData refreshData = _param.OnCardConfirmed.Invoke(_selectedCard);
-            _selectedCard = null;
-            _selectedCardIndex = -1;
-            if (refreshData != null)
+            if (updated != null)
             {
-                _deckCards = refreshData.DeckCards;
-                _cardPrices = refreshData.CardPrices;
-                _upgradedCards = refreshData.UpgradedCards;
-                _gold = refreshData.Gold;
-                SetMessage(refreshData.Message);
+                _deckCards = updated.DeckCards;
+                _cardPrices = updated.CardPrices;
+                _upgradedCards = updated.UpgradedCards;
+                _gold = updated.Gold;
             }
 
-            ClearPreviewCards();
-            _isPreviewOpen = false;
-            SetPreviewVisible(false);
-            SetPreviewCancelVisible(false);
-            SetConfirmVisible(false);
-            SetDialogCancelInteractable(true);
-            BuildCardViews();
+            ClosePreview();
+            if (updated != null)
+            {
+                SetMessage(updated.Message);
+            }
         }
 
-        private void SelectUpgradePreview(RuntimeCard card, int cardIndex)
+        private bool CanConfirm(RuntimeCard card)
         {
-            _selectedCard = card;
-            _selectedCardIndex = cardIndex;
-            _isPreviewOpen = true;
-            BuildCardViews();
-            BuildPreviewCards(card);
-
-            bool canConfirm = CanConfirmCard(card);
-            SetDialogCancelInteractable(false);
-            SetPreviewCancelVisible(true);
-            SetConfirmVisible(canConfirm);
-            if (!canConfirm)
-            {
-                SetMessage(BattleSceneConstants.NotEnoughGold);
-                return;
-            }
-
-            SetMessage(_param?.Message);
+            if (card == null) return false;
+            return IsUpgrade
+                ? _upgradedCards?.ContainsKey(card.Id) == true && _cardPrices != null
+                  && _cardPrices.TryGetValue(card.Id, out int price) && _gold >= price
+                : _gold >= _param.RemovalPrice;
         }
+
+        private int SelectedPrice =>
+            IsUpgrade && _selectedCard != null && _cardPrices != null && _cardPrices.TryGetValue(_selectedCard.Id, out int price)
+                ? price
+                : _param?.RemovalPrice ?? 0;
 
         private void ClosePreview()
         {
+            if (!IsPreviewOpen) return;
+
             _selectedCard = null;
             _selectedCardIndex = -1;
-            _isPreviewOpen = false;
-            ClearPreviewCards();
-            SetPreviewVisible(false);
-            SetPreviewCancelVisible(false);
-            SetConfirmVisible(false);
-            SetDialogCancelInteractable(true);
+            _flyingCard = null;
+            _afterFade = null;
+            ClearCards(_previewCardViews);
+            ApplyVisibility();
             SetMessage(_param?.Message);
             BuildCardViews();
+            RestoreScroll();
         }
 
-        private void BuildPreviewCards(RuntimeCard sourceCard)
+        private void ApplyVisibility()
         {
-            ClearPreviewCards();
-            if (_previewContainer == null || sourceCard == null || !_upgradedCards.TryGetValue(sourceCard.Id, out RuntimeCard upgradedCard))
+            bool preview = IsPreviewOpen;
+            _deckScroll.gameObject.SetActive(!preview);
+            _previewContainer.gameObject.SetActive(preview);
+            _comparisonDecorations.SetActive(preview && IsUpgrade);
+            _previewCancelButton.gameObject.SetActive(preview);
+            _previewCancelButton.interactable = preview;
+            _confirmButton.gameObject.SetActive(preview);
+            _confirmButton.interactable = preview && CanConfirm(_selectedCard);
+            _cancelButton.gameObject.SetActive(!preview);
+            _cancelButton.interactable = !preview;
+            _price.text = SelectedPrice.ToString();
+            SetTitleAndLabels();
+        }
+
+        private void SetTitleAndLabels()
+        {
+            _title.text = IsUpgrade
+                ? (IsPreviewOpen ? Text("restshop.upgrade_button", "強化") : Text("restshop.choose_upgrade", "強化するカードを選ぶ"))
+                : (IsPreviewOpen ? Text("restshop.remove", "カード削除") : Text("restshop.choose_removal", "削除するカードを選ぶ"));
+            var titleSkin = (RectTransform)_title.transform.parent;
+            titleSkin.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, IsPreviewOpen ? 530f : 713f);
+            _cancelLabel.text = IsUpgrade ? Text("restshop.back", "補給所に戻る") : Text("restshop.back_to_shop", "ショップに戻る");
+            _previewCancelLabel.text = Text("battle.reward.reselect", "選び直す");
+            _confirmLabel.text = IsUpgrade ? Text("restshop.confirm_upgrade", "強化する") : Text("restshop.confirm_removal", "削除する");
+            _beforeLabel.text = Text("restshop.before_upgrade", "強化前");
+            _afterLabel.text = Text("restshop.after_upgrade", "強化後");
+        }
+
+        private void BuildPreviewCards(RuntimeCard card, Vector3 start, float scale)
+        {
+            ClearCards(_previewCardViews);
+            RectTransform before = CreatePreviewCard(card, _beforeSlot, IsUpgrade ? 426f : 626f, IsUpgrade ? -258f : 0f);
+            _afterFade = null;
+            if (IsUpgrade && _upgradedCards.TryGetValue(card.Id, out RuntimeCard upgraded))
             {
-                SetPreviewVisible(false);
-                return;
+                RectTransform after = CreatePreviewCard(upgraded, _afterSlot, 426f, 0f, card);
+                _afterFade = after.gameObject.AddComponent<CanvasGroup>();
+                _afterFade.blocksRaycasts = false;
             }
 
-            SetPreviewVisible(true);
-            CreatePreviewCard(sourceCard, new Vector2(-140f, 0f));
-            CreatePreviewCard(upgradedCard, new Vector2(140f, 0f));
-        }
+            var terms = BattleIconViewModelFactory.GetCardKeywords(card, _param.Localization)
+                .Select(term => $"<color=#E9D0FF>{term.Title}</color>   {term.Description}");
+            _keywords.text = string.Join("\n", terms);
+            _keywords.gameObject.SetActive(!string.IsNullOrEmpty(_keywords.text));
 
-        private void CreatePreviewCard(RuntimeCard card, Vector2 anchoredPosition)
-        {
-            CardIconView cardView = Instantiate(_cardTemplate, _previewContainer);
-            cardView.gameObject.SetActive(true);
-            if (cardView.transform is RectTransform rectTransform)
+            if (Application.isPlaying && IsUpgrade)
             {
-                rectTransform.anchorMin = new Vector2(0.5f, 0.5f);
-                rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
-                rectTransform.pivot = new Vector2(0.5f, 0.5f);
-                rectTransform.anchoredPosition = anchoredPosition;
-                rectTransform.sizeDelta = new Vector2(220f, 320f);
-            }
-
-            cardView.Bind(BattleIconViewModelFactory.CreateCard(card), null);
-            _previewCardViews.Add(cardView);
-        }
-
-        private bool IsSelectedCard(int cardIndex)
-        {
-            return _selectedCardIndex >= 0 && _selectedCardIndex == cardIndex;
-        }
-
-        private bool CanConfirmCard(RuntimeCard card)
-        {
-            return card != null
-                   && _upgradedCards.ContainsKey(card.Id)
-                   && _cardPrices.TryGetValue(card.Id, out int price)
-                   && _gold >= price;
-        }
-
-        private void SetPreviewVisible(bool isVisible)
-        {
-            if (_previewContainer != null)
-            {
-                _previewContainer.gameObject.SetActive(isVisible);
-            }
-        }
-
-        private void SetConfirmVisible(bool isVisible)
-        {
-            if (_confirmButton != null)
-            {
-                _confirmButton.gameObject.SetActive(isVisible);
-                _confirmButton.interactable = isVisible;
-            }
-        }
-
-        private void SetPreviewCancelVisible(bool isVisible)
-        {
-            if (_previewCancelButton != null)
-            {
-                _previewCancelButton.gameObject.SetActive(isVisible);
-                _previewCancelButton.interactable = isVisible;
+                _flyingCard = before;
+                _flightTime = 0f;
+                _flightStart = _beforeSlot.InverseTransformPoint(start);
+                _flightScale = Vector3.one * scale;
+                before.localPosition = _flightStart;
+                before.localScale = _flightScale;
+                if (_afterFade != null)
+                {
+                    _afterFade.alpha = 0f;
+                    _afterFade.transform.localPosition = Vector3.down * 22f;
+                }
             }
         }
 
-        private void SetDialogCancelInteractable(bool isInteractable)
+        private RectTransform CreatePreviewCard(RuntimeCard card, RectTransform slot, float width, float offset, RuntimeCard before = null)
         {
-            if (_cancelButton != null)
-            {
-                _cancelButton.interactable = isInteractable;
-            }
+            CardIconView view = Instantiate(_cardTemplate, slot);
+            RectTransform rect = BattleSupplyArtwork.SizeCard(view, width);
+            rect.anchoredPosition = new Vector2(offset, 0f);
+            _artwork.BindCard(view, card, _param.Localization, before: before);
+            view.gameObject.SetActive(true);
+            _previewCardViews.Add(view);
+            return rect;
         }
+
+        private void LateUpdate()
+        {
+            if (_flyingCard == null) return;
+
+            _flightTime += Time.unscaledDeltaTime;
+            float progress = Mathf.Clamp01(_flightTime / .315f);
+            float eased = Ease(progress, .18f, .88f, .24f);
+            _flyingCard.localPosition = Vector3.LerpUnclamped(_flightStart, Vector3.left * 258f, eased);
+            _flyingCard.localScale = Vector3.LerpUnclamped(_flightScale, Vector3.one * (426f / 400f), eased);
+            if (_afterFade != null)
+            {
+                _afterFade.alpha = Ease(Mathf.Clamp01((_flightTime - .07f) / .235f), .22f, .7f, .2f);
+                _afterFade.transform.localPosition = Vector3.down * 22f * (1f - _afterFade.alpha);
+            }
+            if (progress >= 1f) _flyingCard = null;
+        }
+
+        private static float Ease(float time, float firstX, float firstY, float secondX)
+        {
+            if (time <= 0f || time >= 1f) return time;
+            float lower = 0f;
+            float upper = 1f;
+            for (int i = 0; i < 10; i++)
+            {
+                float t = (lower + upper) * .5f;
+                if (Bezier(t, firstX, secondX) < time) lower = t;
+                else upper = t;
+            }
+            return Bezier((lower + upper) * .5f, firstY, 1f);
+        }
+
+        private static float Bezier(float t, float first, float second)
+        {
+            float u = 1f - t;
+            return 3f * u * u * t * first + 3f * u * t * t * second + t * t * t;
+        }
+
+        private void RestoreScroll()
+        {
+            _deckScroll.StopMovement();
+            Canvas.ForceUpdateCanvases();
+            _deckScroll.verticalNormalizedPosition = _scrollPosition;
+        }
+
+        private string Text(string key, string fallback) => BattleIconViewModelFactory.Localize(_param?.Localization, key, fallback);
+        private string InsufficientGold() => Text("restshop.insufficient_gold",
+            _param?.Localization == null && _param?.Station == null ? BattleSceneConstants.NotEnoughGold : "ゴールドが足りません");
 
         private void SetMessage(string message)
         {
-            if (_messageText != null)
-            {
-                _messageText.text = message ?? string.Empty;
-            }
+            _messageText.text = message ?? string.Empty;
+            _messageText.gameObject.SetActive(!string.IsNullOrEmpty(message));
         }
 
-        private static void DestroyCardView(CardIconView cardView)
+        private static void ClearCards(List<CardIconView> views, bool releaseSlot = false)
         {
-            if (cardView == null)
+            foreach (CardIconView view in views)
             {
-                return;
+                if (view == null) continue;
+                view.Clear();
+                GameObject target = releaseSlot ? view.transform.parent.gameObject : view.gameObject;
+                target.SetActive(false);
+                if (Application.isPlaying) Destroy(target);
+                else DestroyImmediate(target);
             }
-
-            cardView.Clear();
-            if (Application.isPlaying)
-            {
-                Destroy(cardView.gameObject);
-            }
-            else
-            {
-                DestroyImmediate(cardView.gameObject);
-            }
+            views.Clear();
         }
     }
 }

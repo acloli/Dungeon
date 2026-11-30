@@ -772,8 +772,9 @@ namespace Dungeon.Tests.EditMode
                 Assert.That(GetCardViews(dialog).Count, Is.EqualTo(1));
                 Assert.That(GetPreviewCardViews(dialog).Count, Is.EqualTo(2));
                 Assert.That(previewCancelButton.gameObject.activeSelf, Is.True);
-                Assert.That(confirmButton.gameObject.activeSelf, Is.False);
+                Assert.That(confirmButton.gameObject.activeSelf, Is.True);
                 Assert.That(confirmButton.interactable, Is.False);
+                Assert.That(ReadText(GetSerializedReference<Component>(dialog, "_price")), Is.EqualTo("25"));
                 Assert.That(ReadText(messageText), Is.EqualTo("Not enough gold."));
 
                 InvokeButton(confirmButton);

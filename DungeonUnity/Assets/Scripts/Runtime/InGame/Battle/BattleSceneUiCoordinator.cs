@@ -145,7 +145,7 @@ namespace Dungeon.Runtime.InGame.Battle
         /// <summary>
         /// 補給ダイアログ表示
         /// </summary>
-        public async UniTask<RestShopDialogAction> ShowRestShopAsync(BattleRestShopSnapshot snapshot, CancellationToken ct)
+        public async UniTask<RestShopDialogAction> ShowRestShopAsync(BattleRestShopSnapshot snapshot, CancellationToken ct, Func<BattleRestShopSnapshot> onRest = null)
         {
             await _uiService.ClearStackAsync(ct);
             if (_hostView != null)
@@ -154,7 +154,7 @@ namespace Dungeon.Runtime.InGame.Battle
             }
 
             return await _uiService.ShowDialogAsync<RestShopDialog, RestShopDialogAction>(
-                BattleDialogOpenParams.Cached(new BattleRestShopDialogParam(snapshot)),
+                BattleDialogOpenParams.Cached(new BattleRestShopDialogParam(snapshot, _localization, onRest)),
                 ct);
         }
 
@@ -177,7 +177,7 @@ namespace Dungeon.Runtime.InGame.Battle
         /// <summary>
         /// ショップダイアログ表示
         /// </summary>
-        public async UniTask<ShopDialogResult> ShowShopAsync(BattleShopSnapshot snapshot, CancellationToken ct)
+        public async UniTask<ShopDialogResult> ShowShopAsync(BattleShopSnapshot snapshot, CancellationToken ct, Func<int, BattleShopSnapshot> onPurchase = null)
         {
             await _uiService.ClearStackAsync(ct);
             if (_hostView != null)
@@ -186,7 +186,7 @@ namespace Dungeon.Runtime.InGame.Battle
             }
 
             return await _uiService.ShowDialogAsync<ShopDialog, ShopDialogResult>(
-                BattleDialogOpenParams.Cached(new BattleShopDialogParam(snapshot)),
+                BattleDialogOpenParams.Cached(new BattleShopDialogParam(snapshot, _localization, onPurchase)),
                 ct);
         }
 
@@ -201,6 +201,7 @@ namespace Dungeon.Runtime.InGame.Battle
                 _hostView.SetBattleVisible(false);
             }
 
+            param.UseLocalization(_localization);
             return await _uiService.ShowDialogAsync<CardSelectDialog, CardSelectDialogResult>(
                 BattleDialogOpenParams.Cached(param),
                 ct);

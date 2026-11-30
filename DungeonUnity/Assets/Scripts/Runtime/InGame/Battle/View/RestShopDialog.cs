@@ -4,133 +4,90 @@ using Cysharp.Threading.Tasks;
 using Dungeon.Runtime.InGame.Battle.Model;
 using TFramework.UI;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace Dungeon.Runtime.InGame.Battle.View
 {
     /// <summary>
-    /// 補給ダイアログクラス
+    /// 補給所の入力と訪問中の表示更新
     /// </summary>
     public sealed class RestShopDialog : UIDialogBase<RestShopDialogAction>, IRestShopDialogView
     {
+        [SerializeField] private BattleSupplyStationView _station;
+        [SerializeField] private BattleSupplyHudView _hud;
         [SerializeField] private TFTextUGUI _restShopText;
-        [SerializeField] private Button _restButton;
-        [SerializeField] private Button _upgradeButton;
-        [SerializeField] private Button _shopButton;
-        [SerializeField] private Button _continueButton;
 
         private BattleRestShopDialogParam _param;
+        private BattleRestShopSnapshot _snapshot;
 
-        /// <summary>
-        /// 固定ボタン登録
-        /// </summary>
         public void WireButtons(Action onRestClicked, Action onUpgradeClicked, Action onShopClicked, Action onContinueClicked)
         {
             UnwireButtons();
-            if (_restButton != null)
-            {
-                _restButton.onClick.AddListener(() => onRestClicked?.Invoke());
-            }
-            if (_upgradeButton != null)
-            {
-                _upgradeButton.onClick.AddListener(() => onUpgradeClicked?.Invoke());
-            }
-            if (_shopButton != null)
-            {
-                _shopButton.onClick.AddListener(() => onShopClicked?.Invoke());
-            }
-            if (_continueButton != null)
-            {
-                _continueButton.onClick.AddListener(() => onContinueClicked?.Invoke());
-            }
+            _station.Rest.onClick.AddListener(() => onRestClicked?.Invoke());
+            _station.Upgrade.onClick.AddListener(() => onUpgradeClicked?.Invoke());
+            _station.Shop.onClick.AddListener(() => onShopClicked?.Invoke());
+            _station.Continue.onClick.AddListener(() => onContinueClicked?.Invoke());
         }
 
-        /// <summary>
-        /// 固定ボタン解除
-        /// </summary>
         public void UnwireButtons()
         {
-            if (_restButton != null)
-            {
-                _restButton.onClick.RemoveAllListeners();
-            }
-            if (_upgradeButton != null)
-            {
-                _upgradeButton.onClick.RemoveAllListeners();
-            }
-            if (_shopButton != null)
-            {
-                _shopButton.onClick.RemoveAllListeners();
-            }
-            if (_continueButton != null)
-            {
-                _continueButton.onClick.RemoveAllListeners();
-            }
+            if (_station == null) return;
+
+            _station.Rest.onClick.RemoveAllListeners();
+            _station.Upgrade.onClick.RemoveAllListeners();
+            _station.Shop.onClick.RemoveAllListeners();
+            _station.Continue.onClick.RemoveAllListeners();
         }
 
-        /// <summary>
-        /// 補給状態文言反映
-        /// </summary>
         public void SetRestShopText(string message)
         {
-            if (_restShopText != null)
-            {
-                _restShopText.text = message;
-            }
+            if (_restShopText == null) return;
+
+            _restShopText.text = message ?? string.Empty;
+            _restShopText.gameObject.SetActive(!string.IsNullOrEmpty(message));
         }
 
-        /// <summary>
-        /// 継続ボタン活性反映
-        /// </summary>
-        public void SetRestShopContinueInteractable(bool interactable)
-        {
-            if (_continueButton != null)
-            {
-                _continueButton.interactable = interactable;
-            }
-        }
+        public void SetRestShopContinueInteractable(bool interactable) => _station.Continue.interactable = interactable;
 
         protected override UniTask OnPreOpenAsync(object param, CancellationToken ct)
         {
+            ct.ThrowIfCancellationRequested();
             _param = param as BattleRestShopDialogParam;
+            SetRestShopText(null);
+            Refresh(_param?.Snapshot);
+            WireButtons(OnRest, () => CloseWithResult(RestShopDialogAction.Upgrade),
+                () => CloseWithResult(RestShopDialogAction.Shop), () => CloseWithResult(RestShopDialogAction.Continue));
             return UniTask.CompletedTask;
-        }
-
-        protected override void OnOpened()
-        {
-            UnwireButtons();
-
-            if (_param == null)
-            {
-                SetRestShopText(string.Empty);
-                SetRestShopContinueInteractable(false);
-                return;
-            }
-
-            SetRestShopText(_param.Snapshot.RestShopMessage);
-            SetRestShopContinueInteractable(_param.Snapshot.IsRestShopContinueEnabled);
-
-            if (_restButton != null)
-            {
-                _restButton.onClick.AddListener(() => CloseWithResult(RestShopDialogAction.Rest));
-            }
-            if (_upgradeButton != null)
-            {
-                _upgradeButton.onClick.AddListener(() => CloseWithResult(RestShopDialogAction.Upgrade));
-            }
-            if (_shopButton != null)
-            {
-                _shopButton.onClick.AddListener(() => CloseWithResult(RestShopDialogAction.Shop));
-            }
-            if (_continueButton != null)
-            {
-                _continueButton.onClick.AddListener(() => CloseWithResult(RestShopDialogAction.Continue));
-            }
         }
 
         protected override void OnClosed()
         {
             UnwireButtons();
+            _param = null;
+            _snapshot = null;
+        }
+
+        private void OnRest()
+        {
+            if (_snapshot == null || _snapshot.Rested || !_station.Rest.interactable) return;
+
+            if (_param.OnRest == null)
+            {
+                CloseWithResult(RestShopDialogAction.Rest);
+                return;
+            }
+
+            BattleRestShopSnapshot updated = _param.OnRest();
+            if (updated != null)
+            {
+                Refresh(updated, Mathf.Max(0, updated.Hud.Hp - _snapshot.Hud.Hp));
+            }
+        }
+
+        private void Refresh(BattleRestShopSnapshot snapshot, int recovery = 0)
+        {
+            _snapshot = snapshot;
+            _station.Apply(snapshot, _param?.Localization);
+            _hud.Apply(snapshot?.Hud ?? default, _param?.Localization, recovery);
         }
     }
 }

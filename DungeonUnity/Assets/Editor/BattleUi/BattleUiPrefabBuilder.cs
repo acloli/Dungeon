@@ -20,7 +20,7 @@ namespace Dungeon.Editor.BattleUi
     /// <summary>
     /// 既存素材から戦闘画面Prefabを構築しScene参照を移行する
     /// </summary>
-    public static class BattleUiPrefabBuilder
+    public static partial class BattleUiPrefabBuilder
     {
         private const string Ui = "Assets/Prefabs/InGame/UI/";
         private const string Sprites = "Assets/Sprites/InGame/Battle/";

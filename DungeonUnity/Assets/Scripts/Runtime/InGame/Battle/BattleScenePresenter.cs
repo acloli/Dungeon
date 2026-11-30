@@ -379,13 +379,13 @@ namespace Dungeon.Runtime.InGame.Battle
                     break;
                 case BattleScenePage.RestShop:
                     _view.SetSaveQuitVisible(true);
-                    RestShopDialogAction action = await _uiCoordinator.ShowRestShopAsync(snapshot.RestShop, ct);
+                    RestShopDialogAction action = await _uiCoordinator.ShowRestShopAsync(snapshot.RestShop, ct, OnRestApplied);
                     ApplyRestShopAction(action);
                     await RenderAsync(ct);
                     break;
                 case BattleScenePage.Shop:
                     _view.SetSaveQuitVisible(true);
-                    ShopDialogResult shopResult = await _uiCoordinator.ShowShopAsync(snapshot.Shop, ct);
+                    ShopDialogResult shopResult = await _uiCoordinator.ShowShopAsync(snapshot.Shop, ct, OnShopItemPurchased);
                     ApplyShopAction(shopResult);
                     await RenderAsync(ct);
                     break;
@@ -398,7 +398,7 @@ namespace Dungeon.Runtime.InGame.Battle
                     {
                         _flowService.CancelCardSelect();
                     }
-                    else
+                    else if (!cardSelectResult.UpgradeAlreadyApplied)
                     {
                         _flowService.ConfirmCardSelect(cardSelectResult.SelectedCard);
                     }
@@ -509,6 +509,28 @@ namespace Dungeon.Runtime.InGame.Battle
             _battlePagePresenter.RenderBackdrop(snapshot.Combat, snapshot.Map);
         }
 
+        private BattleRestShopSnapshot OnRestApplied()
+        {
+            _flowService.ApplyRest();
+            BattleSceneSnapshot updated = _queryService.CreateSnapshot();
+            _lastSnapshot = updated;
+            return updated.RestShop;
+        }
+
+        private BattleShopSnapshot OnShopItemPurchased(int slotIndex)
+        {
+            _flowService.PurchaseShopItem(slotIndex);
+            BattleSceneSnapshot updated = _queryService.CreateSnapshot();
+            if (updated.PotionReplace.PendingPotionOffer != null)
+            {
+                return null;
+            }
+
+            _lastSnapshot = updated;
+            RenderHostChrome(updated);
+            return updated.Shop;
+        }
+
         private BattleCardSelectDialogRefreshData OnUpgradeCardConfirmed(RuntimeCard card)
         {
             _flowService.ConfirmCardSelect(card);
@@ -518,7 +540,8 @@ namespace Dungeon.Runtime.InGame.Battle
                 _queryService.GetCardSelectPrices(),
                 _queryService.GetCardSelectUpgradedCards(),
                 snapshot.Shop.Gold,
-                _queryService.GetCardSelectMessage());
+                _queryService.GetCardSelectMessage(),
+                snapshot.CurrentPage == BattleScenePage.RestShop && snapshot.RestShop.Upgraded);
         }
 
         private BattleCardSelectDialogParam CreateCardSelectDialogParam(BattleSceneSnapshot snapshot, CardSelectMode cardSelectMode)
@@ -531,7 +554,9 @@ namespace Dungeon.Runtime.InGame.Battle
                 _queryService.GetCardSelectPrices(),
                 _queryService.GetCardSelectUpgradedCards(),
                 _queryService.GetCardSelectMessage(),
-                cardSelectMode == CardSelectMode.Upgrade ? OnUpgradeCardConfirmed : null);
+                cardSelectMode == CardSelectMode.Upgrade ? OnUpgradeCardConfirmed : null,
+                snapshot.RestShop,
+                snapshot.Shop.CardRemovalPrice);
         }
 
         private void RenderHostChrome(BattleSceneSnapshot snapshot)
@@ -578,7 +603,10 @@ namespace Dungeon.Runtime.InGame.Battle
                     _flowService.LeaveShop();
                     break;
                 case ShopDialogActionType.PurchaseItem:
-                    _flowService.PurchaseShopItem(result.SlotIndex);
+                    if (!result.PurchaseAlreadyApplied)
+                    {
+                        _flowService.PurchaseShopItem(result.SlotIndex);
+                    }
                     break;
                 case ShopDialogActionType.PurchaseCardRemoval:
                     _flowService.OpenCardRemoval();

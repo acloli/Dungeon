@@ -3,13 +3,17 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using Dungeon.Runtime.Common.UI.MultiIcon;
 using Dungeon.Runtime.InGame.Battle.Model;
+using Dungeon.Runtime.InGame.Battle.View;
 using Dungeon.Runtime.InGame.Domain;
 using Dungeon.Runtime.InGame.Save.Model;
 using Dungeon.Tests.PlayMode.Support;
 using Game.MasterData.Generated;
 using NUnit.Framework;
+using UnityEngine;
 using UnityEngine.TestTools;
+using UnityEngine.UI;
 
 namespace Dungeon.Tests.PlayMode
 {
@@ -79,6 +83,101 @@ namespace Dungeon.Tests.PlayMode
             Assert.That(nextVisitSnapshot.Shop.ShopItems, Is.Not.Empty);
             Assert.That(BuildLineupSignature(nextVisitSnapshot), Is.Not.EqualTo(firstVisitLineup));
             AssertOwnedRelicIsNotOffered(nextVisitSnapshot);
+        }
+
+        [UnityTest]
+        public IEnumerator SupplyUi_RestsInPlaceThenConfirmsUpgradePurchaseAndRemoval()
+        {
+            _harness = new BattleScenePlayModeHarness(CreateRestShopNodes(), Enumerable.Range(0, 64).ToArray());
+            yield return _harness.LoadAsync();
+            yield return WaitForInitialSave();
+
+            RunSaveData setup = CloneSaveData(_harness.SavedRun);
+            setup.PlayerMaxHp = 80;
+            setup.PlayerHp = 46;
+            setup.Gold = 500;
+            setup.OwnedRelicIds.Clear();
+            _harness.FlowService.InitializeFromSave(setup);
+            _harness.Presenter.OnMapNodeClicked(0);
+            yield return WaitForDialog<RestShopDialog>();
+
+            var station = UnityEngine.Object.FindFirstObjectByType<RestShopDialog>();
+            Button rest = FindButton(station, "RestButton");
+            rest.onClick.Invoke();
+            rest.onClick.Invoke();
+            Assert.That(rest.interactable, Is.False);
+            Assert.That(_harness.SavedRun.PlayerHp, Is.EqualTo(70));
+            Assert.That(_harness.SavedRun.RestedThisVisit, Is.True);
+            Assert.That(station.gameObject.activeInHierarchy, Is.True);
+
+            FindButton(station, "UpgradeButton").onClick.Invoke();
+            yield return WaitForDialog<CardSelectDialog>();
+            var selection = UnityEngine.Object.FindFirstObjectByType<CardSelectDialog>();
+            RuntimeCard candidate = _harness.QueryService.GetCardSelectCards().First();
+            int upgradeFee = _harness.QueryService.GetCardSelectPrices()[candidate.Id];
+            Assert.That(upgradeFee, Is.Positive);
+
+            ClickFirstDeckCard(selection);
+            Assert.That(_harness.QueryService.CreateSnapshot().Shop.Gold, Is.EqualTo(500));
+            FindButton(selection, "PreviewCancelButton").onClick.Invoke();
+            ClickFirstDeckCard(selection);
+            FindButton(selection, "ConfirmButton").onClick.Invoke();
+            yield return WaitForDialog<RestShopDialog>();
+            station = UnityEngine.Object.FindFirstObjectByType<RestShopDialog>();
+            Assert.That(FindButton(station, "UpgradeButton").interactable, Is.False);
+            Assert.That(FindButton(station, "RestButton").interactable, Is.False);
+            Assert.That(_harness.SavedRun.Gold, Is.EqualTo(500 - upgradeFee));
+            Assert.That(_harness.SavedRun.UpgradedThisVisit, Is.True);
+
+            FindButton(station, "ShopButton").onClick.Invoke();
+            yield return WaitForDialog<ShopDialog>();
+            var shop = UnityEngine.Object.FindFirstObjectByType<ShopDialog>();
+            BattleShopItemViewModel item = _harness.QueryService.CreateSnapshot().Shop.ShopItems
+                .First(product => product.RewardType == RewardType.Card);
+            int gold = _harness.SavedRun.Gold;
+            shop.GetComponentsInChildren<BattleShopItemView>(false).First().GetComponent<Button>().onClick.Invoke();
+            Assert.That(FindButton(shop, "Buy").gameObject.activeInHierarchy, Is.True);
+            Assert.That(_harness.QueryService.CreateSnapshot().Shop.Gold, Is.EqualTo(gold));
+            FindButton(shop, "Buy").onClick.Invoke();
+            Assert.That(_harness.SavedRun.Gold, Is.EqualTo(gold - item.Price));
+            Assert.That(_harness.QueryService.CreateSnapshot().Shop.ShopItems.Single(product => product.SlotIndex == item.SlotIndex).IsSoldOut, Is.True);
+            Assert.That(shop.gameObject.activeInHierarchy, Is.True);
+
+            FindButton(shop, "CardRemovalButton").onClick.Invoke();
+            yield return WaitForDialog<CardSelectDialog>();
+            selection = UnityEngine.Object.FindFirstObjectByType<CardSelectDialog>();
+            int count = _harness.FlowService.GetDeckCards().Count;
+            ClickFirstDeckCard(selection);
+            Assert.That(_harness.FlowService.GetDeckCards(), Has.Count.EqualTo(count));
+            FindButton(selection, "ConfirmButton").onClick.Invoke();
+            yield return WaitForDialog<ShopDialog>();
+            Assert.That(_harness.FlowService.GetDeckCards(), Has.Count.EqualTo(count - 1));
+            Assert.That(_harness.QueryService.CreateSnapshot().Shop.IsCardRemovalSoldOut, Is.True);
+        }
+
+        private static IEnumerator WaitForDialog<T>() where T : Component
+        {
+            for (int frame = 0; frame < InitialSaveFrameLimit; frame++)
+            {
+                T dialog = UnityEngine.Object.FindFirstObjectByType<T>();
+                if (dialog != null && dialog.GetComponent<CanvasGroup>()?.interactable == true)
+                {
+                    yield break;
+                }
+
+                yield return null;
+            }
+
+            Assert.Fail(typeof(T).Name + " did not become interactive.");
+        }
+
+        private static Button FindButton(Component root, string name) =>
+            root.GetComponentsInChildren<Button>(true).Single(button => button.name == name);
+
+        private static void ClickFirstDeckCard(CardSelectDialog dialog)
+        {
+            var card = dialog.GetComponentsInChildren<CardIconView>(false).First();
+            card.GetComponent<Button>().onClick.Invoke();
         }
 
         [UnityTearDown]

@@ -64,12 +64,17 @@ namespace Dungeon.Runtime.InGame.Battle.Model
     /// </summary>
     public sealed class BattleRestShopDialogParam
     {
-        public BattleRestShopDialogParam(BattleRestShopSnapshot snapshot)
+        public BattleRestShopDialogParam(
+            BattleRestShopSnapshot snapshot, ILocalizationService localization = null, Func<BattleRestShopSnapshot> onRest = null)
         {
             Snapshot = snapshot;
+            Localization = localization;
+            OnRest = onRest;
         }
 
         public BattleRestShopSnapshot Snapshot { get; }
+        public ILocalizationService Localization { get; }
+        public Func<BattleRestShopSnapshot> OnRest { get; }
     }
 
     /// <summary>
@@ -119,6 +124,7 @@ namespace Dungeon.Runtime.InGame.Battle.Model
     {
         public ShopDialogActionType Action;
         public int SlotIndex; // PurchaseItemの時に使用
+        public bool PurchaseAlreadyApplied;
     }
 
     /// <summary>
@@ -126,12 +132,17 @@ namespace Dungeon.Runtime.InGame.Battle.Model
     /// </summary>
     public sealed class BattleShopDialogParam
     {
-        public BattleShopDialogParam(BattleShopSnapshot snapshot)
+        public BattleShopDialogParam(
+            BattleShopSnapshot snapshot, ILocalizationService localization = null, Func<int, BattleShopSnapshot> onPurchase = null)
         {
             Snapshot = snapshot;
+            Localization = localization;
+            OnPurchase = onPurchase;
         }
 
         public BattleShopSnapshot Snapshot { get; }
+        public ILocalizationService Localization { get; }
+        public Func<int, BattleShopSnapshot> OnPurchase { get; }
     }
 
     /// <summary>
@@ -141,6 +152,7 @@ namespace Dungeon.Runtime.InGame.Battle.Model
     {
         public bool IsCanceled;
         public RuntimeCard SelectedCard;
+        public bool UpgradeAlreadyApplied;
     }
 
     /// <summary>
@@ -162,8 +174,10 @@ namespace Dungeon.Runtime.InGame.Battle.Model
             IReadOnlyDictionary<int, int> cardPrices,
             IReadOnlyDictionary<int, RuntimeCard> upgradedCards,
             int gold,
-            string message)
+            string message,
+            bool returnToStation = false)
         {
+            ReturnToStation = returnToStation;
             DeckCards = deckCards ?? Array.Empty<RuntimeCard>();
             CardPrices = cardPrices ?? new Dictionary<int, int>();
             UpgradedCards = upgradedCards ?? new Dictionary<int, RuntimeCard>();
@@ -176,6 +190,7 @@ namespace Dungeon.Runtime.InGame.Battle.Model
         public IReadOnlyDictionary<int, RuntimeCard> UpgradedCards { get; }
         public int Gold { get; }
         public string Message { get; }
+        public bool ReturnToStation { get; }
     }
 
     /// <summary>
@@ -191,7 +206,10 @@ namespace Dungeon.Runtime.InGame.Battle.Model
             IReadOnlyDictionary<int, int> cardPrices,
             IReadOnlyDictionary<int, RuntimeCard> upgradedCards,
             string message,
-            Func<RuntimeCard, BattleCardSelectDialogRefreshData> onCardConfirmed)
+            Func<RuntimeCard, BattleCardSelectDialogRefreshData> onCardConfirmed,
+            BattleRestShopSnapshot station = null,
+            int removalPrice = 0,
+            ILocalizationService localization = null)
         {
             Gold = gold;
             DeckCards = deckCards ?? Array.Empty<RuntimeCard>();
@@ -201,6 +219,9 @@ namespace Dungeon.Runtime.InGame.Battle.Model
             UpgradedCards = upgradedCards ?? new Dictionary<int, RuntimeCard>();
             Message = message ?? string.Empty;
             OnCardConfirmed = onCardConfirmed;
+            Station = station;
+            RemovalPrice = removalPrice;
+            Localization = localization;
         }
 
         public int Gold { get; }
@@ -211,6 +232,14 @@ namespace Dungeon.Runtime.InGame.Battle.Model
         public IReadOnlyDictionary<int, RuntimeCard> UpgradedCards { get; }
         public string Message { get; }
         public Func<RuntimeCard, BattleCardSelectDialogRefreshData> OnCardConfirmed { get; }
+        public BattleRestShopSnapshot Station { get; }
+        public int RemovalPrice { get; }
+        public ILocalizationService Localization { get; private set; }
+
+        public void UseLocalization(ILocalizationService localization)
+        {
+            Localization ??= localization;
+        }
     }
 
     /// <summary>
