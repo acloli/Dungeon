@@ -229,9 +229,9 @@ namespace Dungeon.Runtime.InGame.Battle.Services
                 state.Deck.Count > 0);
         }
 
-        private static BattleSupplyHudSnapshot BuildSupplyHud(BattleSceneState state)
+        private static BattleRunHudSnapshot BuildSupplyHud(BattleSceneState state)
         {
-            return new BattleSupplyHudSnapshot(
+            return new BattleRunHudSnapshot(
                 GetCurrentFloor(state), GetTotalFloors(state), state.PlayerHp, state.PlayerMaxHp, state.Gold);
         }
 

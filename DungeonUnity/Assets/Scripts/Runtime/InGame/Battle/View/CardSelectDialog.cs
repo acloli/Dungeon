@@ -74,7 +74,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
                 _stationBackdrop.Apply(_param?.Station, _param?.Localization, true);
             }
 
-            _hud?.Apply(_param?.Station?.Hud ?? new BattleSupplyHudSnapshot(0, 0, 0, 0, _gold), _param?.Localization);
+            _hud?.Apply(_param?.Station?.Hud ?? new BattleRunHudSnapshot(0, 0, 0, 0, _gold), _param?.Localization);
             SetTitleAndLabels();
             SetMessage(_param?.Message);
             ApplyVisibility();

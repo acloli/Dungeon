@@ -28,7 +28,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
 
         public TFTextUGUI GoldLabel => _gold;
 
-        public void Apply(BattleSupplyHudSnapshot hud, ILocalizationService localization = null, int recovery = 0)
+        public void Apply(BattleRunHudSnapshot hud, ILocalizationService localization = null, int recovery = 0)
         {
             if (!_hasRecoveryHome)
             {
