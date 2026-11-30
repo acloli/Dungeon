@@ -36,6 +36,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
         [SerializeField] private Button _hostBackgroundButton;
         [SerializeField] private Button _saveQuitButton;
         [SerializeField] private GameObject _diagnosticHud;
+        [SerializeField] private bool _showDiagnosticHud;
         [SerializeField] private Transform _hostChromeRoot;
         [SerializeField] private BattlePresentationCatalog _presentationCatalog;
 
@@ -324,7 +325,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
 
                     if (_diagnosticHud != null && child.gameObject == _diagnosticHud)
                     {
-                        child.gameObject.SetActive(false);
+                        child.gameObject.SetActive(_showDiagnosticHud && visible && !rewardBackdrop);
                         continue;
                     }
 

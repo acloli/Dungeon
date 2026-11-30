@@ -50,12 +50,13 @@ namespace Dungeon.Runtime.InGame.Battle
             RenderBackdrop(snapshot);
             _view.BuildHandCards(snapshot.HandCards, _onHandCardClicked);
             _view.BuildEnemyButtons(snapshot.Enemies, snapshot.SelectedEnemyIndex, _onEnemyTargetClicked);
-            _view.SetBattleStateText(
-                BuildPlayerText(snapshot),
-                BuildEnemyText(snapshot),
-                snapshot.BattleHintMessage);
             _view.SetPileCounters(snapshot.DrawPileCount, snapshot.DiscardPileCount, snapshot.ExhaustPileCount, snapshot.HandCount, snapshot.MaxHandCount);
-            _view.SetBattleHud(BuildBattleHud(snapshot));
+
+            if (_view.ShowsDiagnostics)
+            {
+                _view.SetBattleStateText(BuildPlayerText(snapshot), BuildEnemyText(snapshot), snapshot.BattleHintMessage);
+                _view.SetBattleHud(BuildBattleHud(snapshot));
+            }
         }
 
         public void RenderBackdrop(BattleCombatSnapshot snapshot)

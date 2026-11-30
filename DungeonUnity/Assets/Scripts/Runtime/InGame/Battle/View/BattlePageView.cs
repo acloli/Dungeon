@@ -42,6 +42,10 @@ namespace Dungeon.Runtime.InGame.Battle.View
         private static readonly Color ActiveEnemyColor = new Color(0.2f, 0.35f, 0.55f, 1f);
         private static readonly Color DefeatedEnemyColor = new Color(0.18f, 0.18f, 0.22f, 0.7f);
 
+        public bool ShowsDiagnostics =>
+            (_playerStatText != null && _playerStatText.isActiveAndEnabled) ||
+            (_playerSummaryText != null && _playerSummaryText.isActiveAndEnabled);
+
         /// <summary>
         /// 固定ボタン登録
         /// </summary>

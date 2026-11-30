@@ -9,6 +9,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
     /// </summary>
     public interface IBattlePageView
     {
+        bool ShowsDiagnostics { get; }
         void WireHeaderButtons(Action onMap, Action onMenu);
         void WireCardInteractions(Action<int> onInspected, Func<int, int, bool> onPlay, Action onCanceled);
         void WireButtons(Action onEndTurnClicked);

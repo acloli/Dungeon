@@ -53,6 +53,10 @@ namespace Dungeon.Tests.PlayMode
             }
 
             Assert.That(_harness.SavedRun, Is.Not.Null);
+            BattleSceneView host = FindSceneComponent<BattleSceneView>();
+            var diagnostics = typeof(BattleSceneView).GetField("_showDiagnosticHud",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            diagnostics.SetValue(host, true);
             ClickFirstAvailableMapNode();
             yield return WaitForDisplayedIntent();
 

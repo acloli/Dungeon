@@ -1175,6 +1175,7 @@ namespace Dungeon.Tests.EditMode
 
         private sealed class FakeBattlePageView : IBattlePageView
         {
+            public bool ShowsDiagnostics => true;
             public void WireHeaderButtons(Action onMap, Action onMenu) { }
             public void WireCardInteractions(Action<int> onInspected, Func<int, int, bool> onPlay, Action onCanceled) { }
             public void SetCombatSnapshot(BattleCombatSnapshot snapshot) { }
