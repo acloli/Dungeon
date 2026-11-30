@@ -61,11 +61,28 @@ event_fountain_choice2_text,泉の底を探る（10ダメージ）,Search the bo
 event_fountain_choice3_text,泉の底を探る（100Gold獲得）,Search the bottom (Gain 100 Gold),探索泉底（获得100金币）,探索泉底（獲得100金幣）,샘 바닥을 살핀다 (100 골드 획득)
 event_fountain_choice4_text,無視して立ち去る,Ignore and leave,无视并离开,無視並離開,무시하고 떠난다
 map.node.event_dummy,イベント,Event,事件,事件,이벤트
-restshop.title,補給所,Rest Site,补给站,補給站,보급소
+restshop.title,前線補給所,Forward Supply Post,前线补给站,前線補給站,전선 보급소
 restshop.rest_button,休憩,Rest,休息,休息,휴식
 restshop.upgrade_button,強化,Upgrade,强化,強化,강화
 restshop.shop_button,ショップ,Shop,商店,商店,상점
 restshop.continue_button,先へ進む,Continue,前进,前進,계속
+restshop.full_hp,満タン,Full HP,生命已满,生命已滿,체력 가득
+restshop.floor_suffix,/ {0} 階,/ {0},/ {0} 层,/ {0} 層,/ {0}층
+restshop.choose_upgrade,強化するカードを選ぶ,Choose a card to upgrade,选择要强化的卡牌,選擇要強化的卡牌,강화할 카드를 선택
+restshop.choose_removal,削除するカードを選ぶ,Choose a card to remove,选择要删除的卡牌,選擇要刪除的卡牌,제거할 카드를 선택
+restshop.confirm_upgrade,強化する,Upgrade,强化,強化,강화
+restshop.confirm_removal,削除する,Remove,删除,刪除,제거
+restshop.before_upgrade,強化前,Before,强化前,強化前,강화 전
+restshop.after_upgrade,強化後,After,强化后,強化後,강화 후
+restshop.back,補給所に戻る,Back to Supply Post,返回补给站,返回補給站,보급소로 돌아가기
+restshop.back_to_shop,ショップに戻る,Back to Shop,返回商店,返回商店,상점으로 돌아가기
+restshop.cards,カード,Cards,卡牌,卡牌,카드
+restshop.relics,遺物,Relics,遗物,遺物,유물
+restshop.potions,ポーション,Potions,药水,藥水,포션
+restshop.remove,カード削除,Remove Card,删除卡牌,刪除卡牌,카드 제거
+restshop.buy,購入する,Buy,购买,購買,구매
+restshop.sold_out,売り切れ,Sold Out,已售罄,已售罄,품절
+restshop.insufficient_gold,ゴールドが足りません,Not enough gold.,金币不足,金幣不足,골드가 부족합니다
 card.name.focus,集中,Focus,集中,集中,집중
 card.desc.scratch,敵1体に6ダメージを与える。,Deal 6 damage to an enemy.,对1名敌人造成6点伤害。,對1名敵人造成6點傷害。,적 하나에게 피해 6을 준다.
 card.desc.brace,5ブロックを得る。,Gain 5 Block.,获得5点格挡。,獲得5點格擋。,방어도 5를 얻는다.
