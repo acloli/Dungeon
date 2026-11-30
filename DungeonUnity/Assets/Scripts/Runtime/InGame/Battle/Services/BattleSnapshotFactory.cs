@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Dungeon.Runtime.Common.UI.MultiIcon;
 using Dungeon.Runtime.InGame.Battle.Model;
 using Dungeon.Runtime.InGame.Domain;
@@ -209,7 +210,12 @@ namespace Dungeon.Runtime.InGame.Battle.Services
         {
             return new BattleRestShopSnapshot(
                 state.RestShopMessage,
-                state.IsRestShopContinueEnabled);
+                state.IsRestShopContinueEnabled,
+                BuildSupplyHud(state),
+                BattleSceneRules.GetRestRecovery(state),
+                state.RestedThisVisit,
+                state.UpgradedThisVisit,
+                state.Deck.Any(card => card != null && !card.IsUpgraded && card.UpgradeCardId > 0));
         }
 
         private BattleShopSnapshot BuildShopSnapshot(BattleSceneState state)
@@ -218,7 +224,15 @@ namespace Dungeon.Runtime.InGame.Battle.Services
                 state.Gold,
                 BuildShopItemViews(state),
                 state.IsCardRemovalSoldOut,
-                _shopService.GetCardRemovalPrice(state));
+                _shopService.GetCardRemovalPrice(state),
+                BuildSupplyHud(state),
+                state.Deck.Count > 0);
+        }
+
+        private static BattleSupplyHudSnapshot BuildSupplyHud(BattleSceneState state)
+        {
+            return new BattleSupplyHudSnapshot(
+                GetCurrentFloor(state), GetTotalFloors(state), state.PlayerHp, state.PlayerMaxHp, state.Gold);
         }
 
         private static BattleEventSnapshot BuildEventSnapshot(BattleSceneState state)

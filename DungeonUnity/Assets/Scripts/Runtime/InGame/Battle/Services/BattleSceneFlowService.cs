@@ -668,7 +668,13 @@ namespace Dungeon.Runtime.InGame.Battle.Services
         /// </summary>
         public void ApplyRest()
         {
+            if (_state.CurrentPage != BattleScenePage.RestShop || _state.RestedThisVisit)
+            {
+                return;
+            }
+
             _restShopFlowService.ApplyRest(_state);
+            RequestSave();
         }
 
         /// <summary>
@@ -730,7 +736,8 @@ namespace Dungeon.Runtime.InGame.Battle.Services
         /// </summary>
         public void ConfirmCardSelect(RuntimeCard card)
         {
-            if (_restShopFlowService.ConfirmCardSelect(_state, _runDefinition, card, SetCurrentPage))
+            if (_state.CurrentPage == BattleScenePage.CardSelect
+                && _restShopFlowService.ConfirmCardSelect(_state, _runDefinition, card, SetCurrentPage))
             {
                 RequestSave();
             }

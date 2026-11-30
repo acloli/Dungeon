@@ -262,18 +262,51 @@ namespace Dungeon.Runtime.InGame.Battle.Model
         public bool HasPendingRewards => CanClaimGold || CanPickCard || CanClaimPotion || CanClaimRelic;
     }
 
+    public readonly struct BattleSupplyHudSnapshot
+    {
+        public BattleSupplyHudSnapshot(int floor, int totalFloors, int hp, int maxHp, int gold)
+        {
+            Floor = floor;
+            TotalFloors = totalFloors;
+            Hp = hp;
+            MaxHp = maxHp;
+            Gold = gold;
+        }
+
+        public int Floor { get; }
+        public int TotalFloors { get; }
+        public int Hp { get; }
+        public int MaxHp { get; }
+        public int Gold { get; }
+    }
+
     public sealed class BattleRestShopSnapshot
     {
         public BattleRestShopSnapshot(
             string restShopMessage = null,
-            bool isRestShopContinueEnabled = false)
+            bool isRestShopContinueEnabled = false,
+            BattleSupplyHudSnapshot hud = default,
+            int recovery = 0,
+            bool rested = false,
+            bool upgraded = false,
+            bool hasUpgradeableCards = true)
         {
             RestShopMessage = restShopMessage ?? string.Empty;
             IsRestShopContinueEnabled = isRestShopContinueEnabled;
+            Hud = hud;
+            Recovery = recovery;
+            Rested = rested;
+            Upgraded = upgraded;
+            HasUpgradeableCards = hasUpgradeableCards;
         }
 
         public string RestShopMessage { get; }
         public bool IsRestShopContinueEnabled { get; }
+        public BattleSupplyHudSnapshot Hud { get; }
+        public int Recovery { get; }
+        public bool Rested { get; }
+        public bool Upgraded { get; }
+        public bool HasUpgradeableCards { get; }
     }
 
     public sealed class BattleShopSnapshot
@@ -282,18 +315,24 @@ namespace Dungeon.Runtime.InGame.Battle.Model
             int gold = 100,
             IReadOnlyList<BattleShopItemViewModel> shopItems = null,
             bool isCardRemovalSoldOut = false,
-            int cardRemovalPrice = 0)
+            int cardRemovalPrice = 0,
+            BattleSupplyHudSnapshot hud = default,
+            bool hasRemovableCards = true)
         {
             Gold = gold;
             ShopItems = shopItems ?? Array.Empty<BattleShopItemViewModel>();
             IsCardRemovalSoldOut = isCardRemovalSoldOut;
             CardRemovalPrice = cardRemovalPrice;
+            Hud = hud;
+            HasRemovableCards = hasRemovableCards;
         }
 
         public int Gold { get; }
         public IReadOnlyList<BattleShopItemViewModel> ShopItems { get; }
         public bool IsCardRemovalSoldOut { get; }
         public int CardRemovalPrice { get; }
+        public BattleSupplyHudSnapshot Hud { get; }
+        public bool HasRemovableCards { get; }
     }
 
     public sealed class BattleEventSnapshot

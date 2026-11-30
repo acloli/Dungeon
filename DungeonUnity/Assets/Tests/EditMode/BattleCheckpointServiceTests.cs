@@ -51,6 +51,9 @@ namespace Dungeon.Tests.EditMode
             saveData.DeckCardIds.Add(card.Id);
             saveData.ActivatedRelicEffectIdsThisRun.AddRange(new[] { 7101, 7102 });
             saveData.RestShopFreeUpgradeCount = 2;
+            saveData.RestedThisVisit = true;
+            saveData.UpgradedThisVisit = true;
+            saveData.IsRestShopContinueEnabled = true;
             saveData.ShopItems.Add(new SaveShopItem
             {
                 SlotIndex = 0,
@@ -97,6 +100,9 @@ namespace Dungeon.Tests.EditMode
             Assert.That(state.ActivatedRelicEffectIdsThisRun, Is.EquivalentTo(new[] { 7101, 7102 }));
             Assert.That(state.ActivatedRelicEffectIdsThisTurn, Is.Empty);
             Assert.That(state.RestShopFreeUpgradeCount, Is.EqualTo(2));
+            Assert.That(state.RestedThisVisit && rebuilt.RestedThisVisit, Is.True);
+            Assert.That(state.UpgradedThisVisit && rebuilt.UpgradedThisVisit, Is.True);
+            Assert.That(state.IsRestShopContinueEnabled && rebuilt.IsRestShopContinueEnabled, Is.True);
             Assert.That(state.ShopItems, Has.Count.EqualTo(3));
             Assert.That(state.ShopItems[0].Card, Is.SameAs(card));
             Assert.That(state.ShopItems[1].Relic, Is.SameAs(relic));

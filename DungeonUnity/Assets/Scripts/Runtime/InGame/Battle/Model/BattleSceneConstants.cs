@@ -16,7 +16,7 @@ namespace Dungeon.Runtime.InGame.Battle.Model
         public const int UnselectedCardIndex = -1;
         public const int DefaultEnemyTargetIndex = 0;
         public const int DefaultRewardChoiceCount = 3;
-        public const int RestHealAmount = 12;
+        public const int RestHealPercent = 30;
         public const int ShopPurchaseCost = 50;
         public const int DefaultStatusDuration = 1;
 

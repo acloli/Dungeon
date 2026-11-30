@@ -104,6 +104,8 @@ namespace Dungeon.Runtime.InGame.Battle.Model
         public bool IsCardRemovalSoldOut { get; set; }
         public int CardRemovalCount { get; set; }
         public int RestShopFreeUpgradeCount { get; set; }
+        public bool RestedThisVisit { get; set; }
+        public bool UpgradedThisVisit { get; set; }
         public bool IsRestShopContinueEnabled { get; set; }
         public string RestShopMessage { get; set; } = string.Empty;
         public string CardSelectMessage { get; set; } = string.Empty;
@@ -371,6 +373,8 @@ namespace Dungeon.Runtime.InGame.Battle.Model
         {
             RestShopFreeUpgradeCount = 0;
             ShopItems.Clear();
+            RestedThisVisit = false;
+            UpgradedThisVisit = false;
             IsRestShopContinueEnabled = false;
             RestShopMessage = string.Empty;
             CardSelectMessage = string.Empty;

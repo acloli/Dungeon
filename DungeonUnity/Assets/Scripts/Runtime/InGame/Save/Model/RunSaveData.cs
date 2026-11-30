@@ -35,6 +35,9 @@ namespace Dungeon.Runtime.InGame.Save.Model
         public bool IsCardRemovalSoldOut;
         public int CardRemovalCount;
         public int RestShopFreeUpgradeCount;
+        public bool RestedThisVisit;
+        public bool UpgradedThisVisit;
+        public bool IsRestShopContinueEnabled;
 
         /// <summary>
         /// 再開できるcheckpointデータか

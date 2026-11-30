@@ -14,6 +14,28 @@ namespace Dungeon.Tests.EditMode
         private const int StartingGold = 100;
         private const int UpgradePrice = 25;
 
+        [TestCase(83, 40, 64)]
+        [TestCase(80, 72, 80)]
+        public void ApplyRest_HealsThirtyPercentOfMaximumOncePerVisit(int maxHp, int hp, int expected)
+        {
+            var state = new BattleSceneState { PlayerMaxHp = maxHp, PlayerHp = hp };
+            var service = new BattleRestShopFlowService(
+                new BattleSceneRules(null, null, null, null), null, null, null, null);
+
+            service.ApplyRest(state);
+            Assert.That(state.PlayerHp, Is.EqualTo(expected));
+            Assert.That(state.RestedThisVisit, Is.True);
+            Assert.That(state.IsRestShopContinueEnabled, Is.True);
+
+            service.ApplyRest(state);
+            Assert.That(state.PlayerHp, Is.EqualTo(expected));
+
+            state.BeginRestShopVisit();
+            state.PlayerHp = hp;
+            service.ApplyRest(state);
+            Assert.That(state.PlayerHp, Is.EqualTo(expected));
+        }
+
         [Test]
         public void GetCardSelectPrices_WithFreeToken_ReturnsZero()
         {
@@ -139,7 +161,7 @@ namespace Dungeon.Tests.EditMode
         }
 
         [Test]
-        public void ConfirmCardSelect_AfterFreeUpgrade_ChargesSecondUpgrade()
+        public void ConfirmCardSelect_AfterRelicUpgrade_DoesNotSpendGoldOrUpgradeAgain()
         {
             RuntimeCard firstCard = CreateCard(1001, 1101);
             RuntimeCard firstUpgradedCard = CreateCard(1101, 0, true);
@@ -161,11 +183,12 @@ namespace Dungeon.Tests.EditMode
             bool secondResult = service.ConfirmCardSelect(state, runDefinition, secondCard, _ => { });
 
             Assert.That(firstResult, Is.True);
-            Assert.That(secondResult, Is.True);
+            Assert.That(secondResult, Is.False);
+            Assert.That(state.UpgradedThisVisit, Is.True);
             Assert.That(state.RestShopFreeUpgradeCount, Is.Zero);
-            Assert.That(state.Gold, Is.EqualTo(StartingGold - UpgradePrice));
+            Assert.That(state.Gold, Is.EqualTo(StartingGold));
             Assert.That(state.Deck[0], Is.SameAs(firstUpgradedCard));
-            Assert.That(state.Deck[1], Is.SameAs(secondUpgradedCard));
+            Assert.That(state.Deck[1], Is.SameAs(secondCard));
         }
 
         [Test]

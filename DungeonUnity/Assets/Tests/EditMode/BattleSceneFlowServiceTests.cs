@@ -1258,7 +1258,7 @@ namespace Dungeon.Tests.EditMode
         }
 
         [Test]
-        public void ConfirmCardSelect_UpgradeMode_StaysOpenAndHidesUpgradedCard()
+        public void ConfirmCardSelect_UpgradeMode_ReturnsToStationAndSavesUpgrade()
         {
             FakeRunSaveService runSaveService = new FakeRunSaveService();
             RuntimeCard strike = CreateCard(1001, "Strike", 1, 6, upgradeCardId: 1002);
@@ -1277,10 +1277,10 @@ namespace Dungeon.Tests.EditMode
             service.ConfirmCardSelect(strike);
             BattleSceneSnapshot snapshot = service.CreateSnapshot();
 
-            Assert.That(snapshot.CurrentPage, Is.EqualTo(BattleScenePage.CardSelect));
+            Assert.That(snapshot.CurrentPage, Is.EqualTo(BattleScenePage.RestShop));
             Assert.That(service.GetCardSelectMessage(), Does.Contain("Strike"));
-            Assert.That(service.GetCardSelectCards(), Has.Count.EqualTo(1));
-            Assert.That(service.GetCardSelectCards()[0].Id, Is.EqualTo(1003));
+            Assert.That(service.GetCardSelectCards(), Is.Empty);
+            Assert.That(RestShop(snapshot).Upgraded, Is.True);
             Assert.That(RestShop(snapshot).IsRestShopContinueEnabled, Is.True);
             Assert.That(Shop(snapshot).Gold, Is.EqualTo(95));
             Assert.That(service.GetDeckCards()[0].Id, Is.EqualTo(1002));
@@ -1289,7 +1289,7 @@ namespace Dungeon.Tests.EditMode
         }
 
         [Test]
-        public void ConfirmCardSelect_UpgradeMode_ChargesEachUpgrade()
+        public void ConfirmCardSelect_UpgradeMode_RejectsSecondUpgradeInSameVisit()
         {
             RuntimeCard strike = CreateCard(1001, "Strike", 1, 6, upgradeCardId: 1101);
             RuntimeCard guard = CreateCard(1002, "Guard", 1, 0, upgradeCardId: 1102);
@@ -1305,14 +1305,16 @@ namespace Dungeon.Tests.EditMode
             service.SelectMapNode(0);
             service.ApplyUpgrade();
             service.ConfirmCardSelect(strike);
+            service.ApplyUpgrade();
             service.ConfirmCardSelect(guard);
             BattleSceneSnapshot snapshot = service.CreateSnapshot();
 
-            Assert.That(snapshot.CurrentPage, Is.EqualTo(BattleScenePage.CardSelect));
+            Assert.That(snapshot.CurrentPage, Is.EqualTo(BattleScenePage.RestShop));
+            Assert.That(RestShop(snapshot).Upgraded, Is.True);
             Assert.That(service.GetCardSelectCards(), Is.Empty);
-            Assert.That(Shop(snapshot).Gold, Is.EqualTo(70));
+            Assert.That(Shop(snapshot).Gold, Is.EqualTo(95));
             Assert.That(service.GetDeckCards()[0].Id, Is.EqualTo(1101));
-            Assert.That(service.GetDeckCards()[1].Id, Is.EqualTo(1102));
+            Assert.That(service.GetDeckCards()[1].Id, Is.EqualTo(1002));
         }
 
         [Test]
