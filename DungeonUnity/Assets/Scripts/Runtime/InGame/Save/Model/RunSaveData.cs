@@ -17,6 +17,8 @@ namespace Dungeon.Runtime.InGame.Save.Model
         public int PlayerHp;
         public int PlayerEnergy;
         public int MaxPotionCount = 3;
+        // 旧セーブの未設定値と明示的な容量0を区別
+        public bool HasExplicitPotionCapacity;
         public int Gold;
         public int CurrentNodeIndex;
         public int CurrentPage;

@@ -27,7 +27,7 @@ namespace Dungeon.Runtime.Common.UI.MultiIcon
             if (icon == null)
             {
                 ClearVisuals();
-                SetInteractable(false);
+                WireClick(null, false);
                 return;
             }
 
@@ -135,14 +135,6 @@ namespace Dungeon.Runtime.Common.UI.MultiIcon
             if (onClick != null && isInteractable)
             {
                 _button.onClick.AddListener(() => onClick.Invoke());
-            }
-        }
-
-        private void SetInteractable(bool isInteractable)
-        {
-            if (_button != null)
-            {
-                _button.interactable = isInteractable;
             }
         }
 

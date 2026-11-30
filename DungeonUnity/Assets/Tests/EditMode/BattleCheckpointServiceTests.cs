@@ -25,6 +25,7 @@ namespace Dungeon.Tests.EditMode
             state.TryReserveRunRelicEffectActivation(7102);
             state.TryReserveTurnRelicEffectActivation(7199);
             state.GrantRestShopFreeUpgrade(2);
+            state.MaxPotionCount = 0;
             RuntimeRunDefinition runDefinition = CreateRunDefinition();
 
             RunSaveData saveData = new BattleCheckpointService().BuildSaveData(
@@ -38,6 +39,8 @@ namespace Dungeon.Tests.EditMode
             Assert.That(saveData.ActivatedRelicEffectIdsThisRun, Is.EquivalentTo(new[] { 7101, 7102 }));
             Assert.That(saveData.ActivatedRelicEffectIdsThisRun.Contains(7199), Is.False);
             Assert.That(saveData.RestShopFreeUpgradeCount, Is.EqualTo(2));
+            Assert.That(saveData.MaxPotionCount, Is.Zero);
+            Assert.That(saveData.HasExplicitPotionCapacity, Is.True);
         }
 
         [Test]
@@ -49,6 +52,8 @@ namespace Dungeon.Tests.EditMode
             RuntimeRunDefinition runDefinition = CreateRunDefinition(card, relic, potion);
             RunSaveData saveData = CreateRestShopSaveData();
             saveData.DeckCardIds.Add(card.Id);
+            saveData.MaxPotionCount = 0;
+            saveData.HasExplicitPotionCapacity = true;
             saveData.ActivatedRelicEffectIdsThisRun.AddRange(new[] { 7101, 7102 });
             saveData.RestShopFreeUpgradeCount = 2;
             saveData.RestedThisVisit = true;
@@ -100,6 +105,7 @@ namespace Dungeon.Tests.EditMode
             Assert.That(state.ActivatedRelicEffectIdsThisRun, Is.EquivalentTo(new[] { 7101, 7102 }));
             Assert.That(state.ActivatedRelicEffectIdsThisTurn, Is.Empty);
             Assert.That(state.RestShopFreeUpgradeCount, Is.EqualTo(2));
+            Assert.That(state.MaxPotionCount, Is.Zero);
             Assert.That(state.RestedThisVisit && rebuilt.RestedThisVisit, Is.True);
             Assert.That(state.UpgradedThisVisit && rebuilt.UpgradedThisVisit, Is.True);
             Assert.That(state.IsRestShopContinueEnabled && rebuilt.IsRestShopContinueEnabled, Is.True);
@@ -149,6 +155,7 @@ namespace Dungeon.Tests.EditMode
             Assert.That(state.ActivatedRelicEffectIdsThisRun, Is.Empty);
             Assert.That(state.ActivatedRelicEffectIdsThisTurn, Is.Empty);
             Assert.That(state.RestShopFreeUpgradeCount, Is.Zero);
+            Assert.That(state.MaxPotionCount, Is.EqualTo(new BattleSceneState().MaxPotionCount));
         }
 
         private static RuntimeRunDefinition CreateRunDefinition(

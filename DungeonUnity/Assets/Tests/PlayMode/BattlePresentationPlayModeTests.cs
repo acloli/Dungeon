@@ -170,10 +170,19 @@ namespace Dungeon.Tests.PlayMode
             Assert.That(enlarged.All(slot => !slot.GetComponent<Button>().interactable), Is.True);
             Assert.That(enlarged.All(slot => slot.transform.Find("SlotBackground") != null), Is.True);
 
+            var potion = new MultiIconViewModel(MultiIconKind.Potion, "Potion", "", "",
+                Game.MasterData.Generated.CardRarity.Common);
+            int clicks = 0;
+            host.BuildOwnedPotions(new[] { potion }, 5, _ => clicks++);
+            enlarged[0].GetComponent<Button>().onClick.Invoke();
+            Assert.That(clicks, Is.EqualTo(1));
+
             host.BuildOwnedPotions(Array.Empty<MultiIconViewModel>(), 1, null);
             var reduced = strip.GetComponentsInChildren<MultiIconView>();
             Assert.That(reduced, Has.Length.EqualTo(1));
             Assert.That(reduced[0], Is.SameAs(initial[0]));
+            reduced[0].GetComponent<Button>().onClick.Invoke();
+            Assert.That(clicks, Is.EqualTo(1));
         }
 
         [UnityTest]
