@@ -4,6 +4,7 @@ using Dungeon.Runtime.InGame.Battle.Model;
 using Game.MasterData.Generated;
 using TFramework.UI;
 using TMPro;
+using TFramework.Localization;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -43,6 +44,10 @@ namespace Dungeon.Runtime.InGame.Battle.View
                 if (onMenu != null) _menuButton.onClick.AddListener(() => { if (IsHandTransitioning) return; CancelCardPresentation(false); onMenu(); });
             }
         }
+
+        private ILocalizationService _localization;
+
+        public void SetLocalization(ILocalizationService localization) => _localization = localization;
 
         public void SetCombatSnapshot(BattleCombatSnapshot snapshot)
         {
@@ -103,11 +108,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
             {
                 var card = _handCards[i];
                 var model = models[i];
-                card.SetPresentation(_presentationCatalog.FindArtwork(model.Card.ImageId),
-                    model.Card.CardType == CardType.Skill ? "スキル" : model.Card.CardType == CardType.Power ? "パワー" : "アタック", true);
-                card.SetFrameColor(model.Card.Rarity == CardRarity.Rare ? new Color(.9f,.7f,.3f) :
-                    model.Card.Rarity == CardRarity.Uncommon ? new Color(.3f,.63f,.91f) : new Color(.35f,.32f,.5f));
-
+                _presentationCatalog.PresentCard(card, model.Card, _localization);
             }
         }
 

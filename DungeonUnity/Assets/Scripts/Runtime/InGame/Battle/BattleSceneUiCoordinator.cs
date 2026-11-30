@@ -284,7 +284,7 @@ namespace Dungeon.Runtime.InGame.Battle
             try
             {
                 await _uiService.ShowDialogAsync<PileInspectDialog>(
-                    BattleDialogOpenParams.SingleUse(new BattlePileInspectDialogParam(snapshot)),
+                    BattleDialogOpenParams.SingleUse(new BattlePileInspectDialogParam(snapshot, _localization)),
                     ct);
             }
             finally

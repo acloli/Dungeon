@@ -576,24 +576,12 @@ namespace Dungeon.Runtime.InGame.Battle.Services
             IReadOnlyList<RuntimeCard> sourceCards = GetPileCards(state, openedPileType.Value);
             IReadOnlyList<RuntimeCard> orderedCards = _pileOrderService.Order(openedPileType.Value, sourceCards, state);
 
-            List<MultiIconViewModel> cardViews = new List<MultiIconViewModel>(orderedCards.Count);
-            for (int i = 0; i < orderedCards.Count; i++)
-            {
-                RuntimeCard card = orderedCards[i];
-                if (card == null)
-                {
-                    continue;
-                }
-
-                cardViews.Add(BattleIconViewModelFactory.CreateCard(card, isInteractable: false));
-            }
-
             string title = GetPileTitle(openedPileType.Value);
 
             return new BattlePileInspectSnapshot(
                 openedPileType.Value,
                 title,
-                cardViews,
+                orderedCards,
                 isOpen: true);
         }
 

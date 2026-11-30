@@ -855,11 +855,7 @@ namespace Dungeon.Tests.EditMode
                 BattlePileInspectSnapshot snapshot = new BattlePileInspectSnapshot(
                     BattlePileType.Exhaust,
                     "Exhaust",
-                    new[]
-                    {
-                        BattleIconViewModelFactory.CreateCard(strike, isInteractable: false),
-                        BattleIconViewModelFactory.CreateCard(guard, isInteractable: false)
-                    },
+                    new[] { strike, guard },
                     isOpen: true);
 
                 IUIDialog lifecycle = dialog;
@@ -870,6 +866,10 @@ namespace Dungeon.Tests.EditMode
 
                 Assert.That(cardViews.Count, Is.EqualTo(2));
                 Assert.That(ReadText(GetSerializedReference<Component>(dialog, "_titleText")), Is.EqualTo("Exhaust"));
+                var catalog = GetSerializedReference<BattlePresentationCatalog>(dialog, "_presentationCatalog");
+                Assert.That(catalog, Is.Not.Null);
+                Assert.That(GetSerializedReference<Image>((Component)cardViews[0], "_artImage").sprite,
+                    Is.SameAs(catalog.FindCardArtwork(strike)));
                 lifecycle.OnOpened();
                 Assert.That(IsCardSelected((Component)cardViews[0]), Is.False);
                 Assert.That(IsCardSelected((Component)cardViews[1]), Is.False);

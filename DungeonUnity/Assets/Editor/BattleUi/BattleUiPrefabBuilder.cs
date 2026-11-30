@@ -60,13 +60,16 @@ namespace Dungeon.Editor.BattleUi
                 AssetDatabase.CreateAsset(catalog, CatalogPath);
             }
             var menu = AssetDatabase.LoadAssetAtPath<MenuPresentationCatalog>("Assets/Settings/OutGame/Main/MenuPresentationCatalog.asset");
-            var entries = new List<BattlePresentationCatalog.ArtworkEntry>();
+            var entries = new List<BattlePresentationCatalog.ArtworkEntry>(catalog.Artwork);
             if (menu != null)
                 foreach (var entry in menu.Artwork)
-                    entries.Add(new BattlePresentationCatalog.ArtworkEntry { ImageId = entry.ImageId, Sprite = entry.Sprite });
-            entries.Add(new BattlePresentationCatalog.ArtworkEntry { ImageId = "relic_art_cracked_crystal_core", Sprite = Sprite("ItemIcon_Gem") });
-            entries.Add(new BattlePresentationCatalog.ArtworkEntry { ImageId = "relic_art_hunters_talisman", Sprite = Sprite("ItemIcon_Bag_Gem") });
-            entries.Add(new BattlePresentationCatalog.ArtworkEntry { ImageId = "relic_art_echo_vessel", Sprite = Sprite("ItemIcon_Bell") });
+                    AddArtwork(entries, entry.ImageId, entry.Sprite);
+            AddArtwork(entries, "relic_art_cracked_crystal_core", Sprite("ItemIcon_Gem"));
+            AddArtwork(entries, "relic_art_hunters_talisman", Sprite("ItemIcon_Bag_Gem"));
+            AddArtwork(entries, "relic_art_echo_vessel", Sprite("ItemIcon_Bell"));
+            catalog.AttackCardArtwork ??= AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/Card/Art/CardStrike.png");
+            catalog.GuardCardArtwork ??= AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/Card/Art/CardGuard.png");
+            catalog.MultiHitCardArtwork ??= AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/Card/Art/CardScratch.png");
             catalog.Artwork = entries.ToArray();
             catalog.MissingArtwork = Sprite("Icon_Dot3_");
             catalog.EnemyPlaceholder = Sprite("InviteGuest_SampleCharacter_1_Silhouette");
@@ -78,6 +81,12 @@ namespace Dungeon.Editor.BattleUi
             catalog.GuideArrow = Sprite("Icon_Arrow_Triangle_Next_l");
             EditorUtility.SetDirty(catalog);
             return catalog;
+        }
+
+        private static void AddArtwork(List<BattlePresentationCatalog.ArtworkEntry> entries, string imageId, Sprite sprite)
+        {
+            if (sprite != null && !entries.Any(entry => entry.ImageId == imageId && entry.Sprite != null))
+                entries.Add(new BattlePresentationCatalog.ArtworkEntry { ImageId = imageId, Sprite = sprite });
         }
 
         private static void BuildHandCard()

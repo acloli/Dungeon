@@ -698,13 +698,9 @@ namespace Dungeon.Editor.BattleUi
 
         private static void SetSupplyArtwork(Component view)
         {
-            GameObject cardPick = AssetDatabase.LoadAssetAtPath<GameObject>(Ui + "CardPickDialog.prefab");
-            var pick = new SerializedObject(cardPick.GetComponent<CardPickDialog>());
             var serialized = new SerializedObject(view);
             SerializedProperty artwork = serialized.FindProperty("_artwork");
             artwork.FindPropertyRelative("_catalog").objectReferenceValue = AssetDatabase.LoadAssetAtPath<BattlePresentationCatalog>(CatalogPath);
-            foreach (string field in new[] { "_attackArtwork", "_guardArtwork", "_multiHitArtwork" })
-                artwork.FindPropertyRelative(field).objectReferenceValue = pick.FindProperty(field).objectReferenceValue;
             artwork.FindPropertyRelative("_potionArtwork").objectReferenceValue = Sprite("ItemIcon_Cocktail");
             artwork.FindPropertyRelative("_prismArtwork").objectReferenceValue = Sprite("ItemIcon_Firecracker");
             artwork.FindPropertyRelative("_relicArtwork").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/Item/ItemIcon_Book.Png");

@@ -1,4 +1,10 @@
 using System;
+using System.Linq;
+using Dungeon.Runtime.Common.UI.MultiIcon;
+using Dungeon.Runtime.InGame.Battle.Model;
+using Dungeon.Runtime.InGame.Battle.Services;
+using Game.MasterData.Generated;
+using TFramework.Localization;
 using UnityEngine;
 
 namespace Dungeon.Runtime.InGame.Battle.View
@@ -18,6 +24,9 @@ namespace Dungeon.Runtime.InGame.Battle.View
 
         public ArtworkEntry[] Artwork = Array.Empty<ArtworkEntry>();
         public Sprite MissingArtwork;
+        public Sprite AttackCardArtwork;
+        public Sprite GuardCardArtwork;
+        public Sprite MultiHitCardArtwork;
         public Sprite EnemyPlaceholder;
         public Sprite PlayerPortrait;
         public Sprite AttackIntent;
@@ -35,6 +44,30 @@ namespace Dungeon.Runtime.InGame.Battle.View
                         return Artwork[i].Sprite;
             }
             return MissingArtwork;
+        }
+
+        public void PresentCard(CardIconView view, RuntimeCard card, ILocalizationService localization)
+        {
+            view.SetPresentation(FindCardArtwork(card),
+                BattleIconViewModelFactory.GetCardTypeLabel(card.CardType, localization), true, card.CardType == CardType.Skill);
+            view.SetFrameColor(card.Rarity switch
+            {
+                CardRarity.Rare => new Color(.9f, .7f, .3f),
+                CardRarity.Uncommon => new Color(.3f, .63f, .91f),
+                _ => new Color(.35f, .32f, .5f)
+            });
+        }
+
+        public Sprite FindCardArtwork(RuntimeCard card)
+        {
+            Sprite sprite = FindArtwork(card.ImageId);
+            if (sprite != null && sprite != MissingArtwork) return sprite;
+
+            if (card.Effects.Any(effect => effect?.EffectType == EffectType.DealDamage && effect.HitCount > 1))
+                return MultiHitCardArtwork != null ? MultiHitCardArtwork : MissingArtwork;
+            if (card.CardType == CardType.Skill || card.Effects.Any(effect => effect?.EffectType == EffectType.GainBlock))
+                return GuardCardArtwork != null ? GuardCardArtwork : MissingArtwork;
+            return AttackCardArtwork != null ? AttackCardArtwork : MissingArtwork;
         }
 
         public Sprite FindEnemy(string imageId)

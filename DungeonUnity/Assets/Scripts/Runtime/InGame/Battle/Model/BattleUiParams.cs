@@ -293,11 +293,13 @@ namespace Dungeon.Runtime.InGame.Battle.Model
     /// </summary>
     public sealed class BattlePileInspectDialogParam
     {
-        public BattlePileInspectDialogParam(BattlePileInspectSnapshot snapshot)
+        public BattlePileInspectDialogParam(BattlePileInspectSnapshot snapshot, ILocalizationService localization = null)
         {
             Snapshot = snapshot;
+            Localization = localization;
         }
 
         public BattlePileInspectSnapshot Snapshot { get; }
+        public ILocalizationService Localization { get; }
     }
 }

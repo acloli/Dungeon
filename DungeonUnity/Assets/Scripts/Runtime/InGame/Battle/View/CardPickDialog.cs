@@ -37,9 +37,6 @@ namespace Dungeon.Runtime.InGame.Battle.View
         [SerializeField] private TFTextUGUI _reselectLabel;
         [SerializeField] private TFTextUGUI _confirmLabel;
         [SerializeField] private BattlePresentationCatalog _presentationCatalog;
-        [SerializeField] private Sprite _multiHitArtwork;
-        [SerializeField] private Sprite _guardArtwork;
-        [SerializeField] private Sprite _attackArtwork;
 
         private const int CardsPerRow = 3;
         private const float CardScale = .78f;
@@ -115,9 +112,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
                 CardIconView view = Instantiate(_cardTemplate, _cardContainer);
                 var choice = new Choice(entry, view);
                 view.Bind(BattleIconViewModelFactory.CreateCard(card), () => OnCardClicked(choice));
-                view.SetPresentation(FindArtwork(card),
-                    BattleIconViewModelFactory.GetCardTypeLabel(card.CardType, _param.Localization), true,
-                    card.CardType == CardType.Skill);
+                _presentationCatalog.PresentCard(view, card, _param.Localization);
                 view.gameObject.SetActive(true);
                 _choices.Add(choice);
             }
@@ -143,18 +138,6 @@ namespace Dungeon.Runtime.InGame.Battle.View
 
             _cardScroll.StopMovement();
             _cardContainer.anchoredPosition = Vector2.zero;
-        }
-
-        private Sprite FindArtwork(RuntimeCard card)
-        {
-            Sprite artwork = _presentationCatalog.FindArtwork(card.ImageId);
-            if (artwork != null && artwork != _presentationCatalog.MissingArtwork) return artwork;
-
-            if (card.Effects.Any(effect => effect?.EffectType == EffectType.DealDamage && effect.HitCount > 1))
-                return _multiHitArtwork;
-            if (card.CardType == CardType.Skill || card.Effects.Any(effect => effect?.EffectType == EffectType.GainBlock))
-                return _guardArtwork;
-            return _attackArtwork;
         }
 
         private void OnCardClicked(Choice choice)

@@ -17,9 +17,6 @@ namespace Dungeon.Runtime.InGame.Battle.View
     public sealed class BattleSupplyArtwork
     {
         [SerializeField] private BattlePresentationCatalog _catalog;
-        [SerializeField] private Sprite _attackArtwork;
-        [SerializeField] private Sprite _guardArtwork;
-        [SerializeField] private Sprite _multiHitArtwork;
         [SerializeField] private Sprite _potionArtwork;
         [SerializeField] private Sprite _prismArtwork;
         [SerializeField] private Sprite _blockPotionArtwork;
@@ -37,8 +34,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
             view.Bind(new MultiIconViewModel(
                 MultiIconKind.Card, name, description, card.ImageId, card.Rarity, card.Cost,
                 showCost: true, isInteractable: isInteractable, isSelected: isSelected, isAffordable: !soldOut), onClick);
-            view.SetPresentation(CardArtwork(card),
-                BattleIconViewModelFactory.GetCardTypeLabel(card.CardType, localization), true, card.CardType == CardType.Skill);
+            _catalog?.PresentCard(view, card, localization);
         }
 
         public void BindItem(MultiIconView view, BattleShopItemViewModel item)
@@ -73,21 +69,6 @@ namespace Dungeon.Runtime.InGame.Battle.View
             rect.sizeDelta = new Vector2(400f, 562f);
             rect.localScale = Vector3.one * (width / 400f);
             return rect;
-        }
-
-        private Sprite CardArtwork(RuntimeCard card)
-        {
-            Sprite sprite = _catalog?.FindArtwork(card.ImageId);
-            if (sprite != null && sprite != _catalog.MissingArtwork) return sprite;
-
-            if (card.Effects.Any(effect => effect?.EffectType == EffectType.DealDamage && effect.HitCount > 1))
-            {
-                return _multiHitArtwork;
-            }
-
-            return card.CardType == CardType.Skill || card.Effects.Any(effect => effect?.EffectType == EffectType.GainBlock)
-                ? _guardArtwork
-                : _attackArtwork;
         }
 
         private static string HighlightChanges(string original, string upgraded)

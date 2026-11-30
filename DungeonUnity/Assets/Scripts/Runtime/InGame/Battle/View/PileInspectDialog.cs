@@ -3,6 +3,7 @@ using System.Threading;
 using Cysharp.Threading.Tasks;
 using Dungeon.Runtime.Common.UI.MultiIcon;
 using Dungeon.Runtime.InGame.Battle.Model;
+using Dungeon.Runtime.InGame.Battle.Services;
 using TFramework.UI;
 using UnityEngine;
 using UnityEngine.UI;
@@ -17,6 +18,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
         [SerializeField] private TFTextUGUI _titleText;
         [SerializeField] private Transform _cardRoot;
         [SerializeField] private CardIconView _cardTemplate;
+        [SerializeField] private BattlePresentationCatalog _presentationCatalog;
         [SerializeField] private Button _closeButton;
         [SerializeField] [UnityEngine.Serialization.FormerlySerializedAs("_backgroundButton")] private Button _backgroundAreaButton;
 
@@ -59,7 +61,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
         /// <summary>
         /// カード一覧構築
         /// </summary>
-        private void BuildCards(IReadOnlyList<MultiIconViewModel> cards)
+        private void BuildCards(IReadOnlyList<RuntimeCard> cards)
         {
             ClearCards();
             if (_cardRoot == null || _cardTemplate == null || cards == null)
@@ -71,7 +73,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
 
             for (int i = 0; i < cards.Count; i++)
             {
-                MultiIconViewModel model = cards[i];
+                RuntimeCard model = cards[i];
                 if (model == null)
                 {
                     continue;
@@ -80,31 +82,11 @@ namespace Dungeon.Runtime.InGame.Battle.View
                 int cardIndex = i;
                 CardIconView cardView = Instantiate(_cardTemplate, _cardRoot);
                 cardView.gameObject.SetActive(true);
-                cardView.Bind(CreateSelectableModel(model, cardIndex), () => OnCardClicked(cardIndex));
+                cardView.Bind(BattleIconViewModelFactory.CreateCard(model, isSelected: cardIndex == _selectedCardIndex),
+                    () => OnCardClicked(cardIndex));
+                _presentationCatalog?.PresentCard(cardView, model, _param.Localization);
                 _cardViews.Add(cardView);
             }
-        }
-
-        /// <summary>
-        /// 選択状態付き表示モデルを生成する
-        /// </summary>
-        private MultiIconViewModel CreateSelectableModel(MultiIconViewModel source, int cardIndex)
-        {
-            return new MultiIconViewModel(
-                source.IconKind,
-                source.DisplayName,
-                source.Description,
-                source.ImageId,
-                source.Rarity,
-                source.Cost,
-                source.ShowCost,
-                isInteractable: true,
-                isSelected: cardIndex == _selectedCardIndex,
-                source.IsAffordable,
-                source.Quantity,
-                source.ShowQuantity,
-                source.FooterLabel,
-                source.ShowFooterLabel);
         }
 
         /// <summary>

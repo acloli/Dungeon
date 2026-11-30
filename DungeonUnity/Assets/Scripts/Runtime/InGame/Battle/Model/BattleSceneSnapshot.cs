@@ -373,18 +373,18 @@ namespace Dungeon.Runtime.InGame.Battle.Model
         public BattlePileInspectSnapshot(
             BattlePileType pileType = BattlePileType.Draw,
             string title = null,
-            IReadOnlyList<MultiIconViewModel> cards = null,
+            IReadOnlyList<RuntimeCard> cards = null,
             bool isOpen = false)
         {
             PileType = pileType;
             Title = title ?? string.Empty;
-            Cards = cards ?? Array.Empty<MultiIconViewModel>();
+            Cards = cards ?? Array.Empty<RuntimeCard>();
             IsOpen = isOpen;
         }
 
         public BattlePileType PileType { get; }
         public string Title { get; }
-        public IReadOnlyList<MultiIconViewModel> Cards { get; }
+        public IReadOnlyList<RuntimeCard> Cards { get; }
         public bool IsOpen { get; }
     }
 }

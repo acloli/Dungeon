@@ -76,6 +76,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
             if (_localizationInitialized || localization == null) return;
             _localizationInitialized = true;
             _localization = localization;
+            _battlePageView?.SetLocalization(localization);
             foreach (var text in GetComponentsInChildren<TFTextUGUI>(true))
                 if (!string.IsNullOrEmpty(text.LocalizationKey)) text.Construct(localization);
         }
