@@ -761,6 +761,7 @@ MonoBehaviour:
   _ownedPotionRoot: {fileID: 9025804317970116048}
   _ownedPotionTemplate: {fileID: 5812708865205155588}
   _offeredPotionView: {fileID: 2960225622107496904}
+  _presentationCatalog: {fileID: 11400000, guid: 3b3a5e9d9f9b84050850a4bf170c9c65, type: 2}
   _cancelButton: {fileID: 135857255272771741}
 --- !u!224 &2593419605732154905 stripped
 RectTransform:
@@ -879,7 +880,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 022e11d9a2e1f43c0ae0ce9923cde098, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Dungeon.Runtime.InGame.Battle::Dungeon.Runtime.InGame.Battle.View.BattleMultiIconView
+  m_EditorClassIdentifier: Dungeon.Runtime.Common.UI::Dungeon.Runtime.Common.UI.MultiIcon.MultiIconView
 --- !u!224 &3114716034645019670 stripped
 RectTransform:
   m_CorrespondingSourceObject: {fileID: 4263286998286290950, guid: 77aa5757e086e45369b32e8123a322d5, type: 3}
@@ -996,7 +997,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 022e11d9a2e1f43c0ae0ce9923cde098, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Dungeon.Runtime.InGame.Battle::Dungeon.Runtime.InGame.Battle.View.BattleMultiIconView
+  m_EditorClassIdentifier: Dungeon.Runtime.Common.UI::Dungeon.Runtime.Common.UI.MultiIcon.MultiIconView
 --- !u!224 &5946871184629029594 stripped
 RectTransform:
   m_CorrespondingSourceObject: {fileID: 4263286998286290950, guid: 77aa5757e086e45369b32e8123a322d5, type: 3}

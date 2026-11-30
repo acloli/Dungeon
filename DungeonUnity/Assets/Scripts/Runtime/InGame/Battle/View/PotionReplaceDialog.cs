@@ -18,6 +18,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
         [SerializeField] private Transform _ownedPotionRoot;
         [SerializeField] private MultiIconView _ownedPotionTemplate;
         [SerializeField] private MultiIconView _offeredPotionView;
+        [SerializeField] private BattlePresentationCatalog _presentationCatalog;
         [SerializeField] private Button _cancelButton;
 
         private readonly List<MultiIconView> _ownedPotionViews = new List<MultiIconView>();
@@ -66,6 +67,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
                 MultiIconView potionView = Instantiate(_ownedPotionTemplate, _ownedPotionRoot);
                 potionView.gameObject.SetActive(true);
                 potionView.Bind(potion, () => OnPotionClicked(potionIndex));
+                potionView.SetArtSprite(_presentationCatalog?.FindItemArtwork(potion));
                 _ownedPotionViews.Add(potionView);
             }
         }
@@ -76,6 +78,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
                 ? null
                 : BattleIconViewModelFactory.CreatePotion(_param.Snapshot.PendingPotionOffer.Potion);
             _offeredPotionView?.Bind(offeredPotion, null);
+            _offeredPotionView?.SetArtSprite(_presentationCatalog?.FindItemArtwork(offeredPotion));
         }
 
         private void ClearOwnedPotions()

@@ -12,6 +12,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6548347e8dfa74346a16972e615fe5cd, type: 3}
   m_Name: BattlePresentationCatalog
   m_EditorClassIdentifier: Dungeon.Runtime.InGame.Battle::Dungeon.Runtime.InGame.Battle.View.BattlePresentationCatalog
+  ItemArtwork:
+  - ItemKey: potion_prism_blast
+    Sprite: {fileID: 21300000, guid: 10bbb10dab7a74da485718e5cf75495d, type: 3}
+  - ItemKey: potion_block_potion
+    Sprite: {fileID: 21300000, guid: e9cfabb9d8dd340f8ad0fe9adffad029, type: 3}
+  - ItemKey: relic_protective_box
+    Sprite: {fileID: 21300000, guid: dd569c157a227442cae7bee5580571fa, type: 3}
   Artwork:
   - ImageId: card_art_cinder_slash
     Sprite: {fileID: 21300000, guid: ade9b96ae543b4db691411f6a2b5fd87, type: 3}
@@ -41,6 +48,16 @@ MonoBehaviour:
     Sprite: {fileID: 21300000, guid: 61bcb3a52e17941058a17d9cd7076808, type: 3}
   - ImageId: card_art_spark_focus
     Sprite: {fileID: 21300000, guid: b8440f0d0e5664cd89a8590228038075, type: 3}
+  - ImageId: potion_art_cinder_tonic
+    Sprite: {fileID: 21300000, guid: 80fe1f627206b45bca22ce9c724df895, type: 3}
+  - ImageId: potion_art_smoke_phial
+    Sprite: {fileID: 21300000, guid: 80fe1f627206b45bca22ce9c724df895, type: 3}
+  - ImageId: relic_art_cracked_idol
+    Sprite: {fileID: 21300000, guid: dd569c157a227442cae7bee5580571fa, type: 3}
+  - ImageId: relic_art_refining_prism
+    Sprite: {fileID: 21300000, guid: b00e4cf52208b49a68dfba653b22f9d2, type: 3}
+  - ImageId: relic_art_bone_white_dice_box
+    Sprite: {fileID: 21300000, guid: 4f03fbbc7b53b42af91a1fdef380c9c1, type: 3}
   MissingArtwork: {fileID: 21300000, guid: f9b0609f8172d44b7a3a6af3091c3ea1, type: 3}
   AttackCardArtwork: {fileID: 21300000, guid: 61bcb3a52e17941058a17d9cd7076808, type: 3}
   GuardCardArtwork: {fileID: 21300000, guid: b8440f0d0e5664cd89a8590228038075, type: 3}

@@ -825,13 +825,25 @@ namespace Dungeon.Tests.EditMode
                 else
                 {
                     var replace = (PotionReplaceDialog)lifecycle;
-                    var potion = new RuntimePotion(1, "potion", "Potion", "", "", "", "",
+                    var held = new RuntimePotion(2, "potion_block_potion", "Block Potion", "", "", "", "",
                         CardRarity.Common, default, default, null);
-                    var snapshot = new BattlePotionReplaceSnapshot(new[] { BattleIconViewModelFactory.CreatePotion(potion) },
-                        new PendingPotionOffer(potion, PotionOfferSource.Reward));
+                    var offered = new RuntimePotion(7, "potion_prism_blast", "Prism Blast", "", "", "", "",
+                        CardRarity.Rare, default, default, null);
+                    MultiIconViewModel heldModel = BattleIconViewModelFactory.CreatePotion(held);
+                    var snapshot = new BattlePotionReplaceSnapshot(new[] { heldModel },
+                        new PendingPotionOffer(offered, PotionOfferSource.Reward));
                     lifecycle.OnPreOpenAsync(new BattlePotionReplaceDialogParam(snapshot), token).GetAwaiter().GetResult();
-                    Assert.That(GetSerializedReference<Transform>(replace, "_ownedPotionRoot")
-                        .GetComponentsInChildren<MultiIconView>(), Has.Length.EqualTo(1));
+                    MultiIconView[] heldViews = GetSerializedReference<Transform>(replace, "_ownedPotionRoot")
+                        .GetComponentsInChildren<MultiIconView>();
+                    Assert.That(heldViews, Has.Length.EqualTo(1));
+                    var catalog = GetSerializedReference<BattlePresentationCatalog>(replace, "_presentationCatalog");
+                    Assert.That(catalog, Is.Not.Null);
+                    Sprite heldArt = GetSerializedReference<Image>(heldViews[0], "_artImage").sprite;
+                    Assert.That(heldArt, Is.SameAs(catalog.FindItemArtwork(heldModel)));
+                    var offeredView = GetSerializedReference<MultiIconView>(replace, "_offeredPotionView");
+                    Sprite offeredArt = GetSerializedReference<Image>(offeredView, "_artImage").sprite;
+                    Assert.That(offeredArt, Is.SameAs(catalog.FindItemArtwork(BattleIconViewModelFactory.CreatePotion(offered))));
+                    Assert.That(offeredArt, Is.Not.SameAs(heldArt));
                 }
                 lifecycle.OnClosed();
             }

@@ -17,11 +17,6 @@ namespace Dungeon.Runtime.InGame.Battle.View
     public sealed class BattleSupplyArtwork
     {
         [SerializeField] private BattlePresentationCatalog _catalog;
-        [SerializeField] private Sprite _potionArtwork;
-        [SerializeField] private Sprite _prismArtwork;
-        [SerializeField] private Sprite _blockPotionArtwork;
-        [SerializeField] private Sprite _protectiveBoxArtwork;
-        [SerializeField] private Sprite _relicArtwork;
 
         private static readonly Regex NumberPattern = new Regex(@"\d+", RegexOptions.CultureInvariant);
 
@@ -45,20 +40,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
             view.Bind(new MultiIconViewModel(icon.IconKind, icon.DisplayName, icon.Description, icon.ImageId, icon.Rarity,
                 isAffordable: !item.IsSoldOut), null);
             view.SetCompactLayout(true);
-            Sprite sprite = _catalog?.FindArtwork(icon.ImageId);
-            if (sprite == null || sprite == _catalog.MissingArtwork)
-            {
-                sprite = item.RewardType == RewardType.Relic
-                    ? item.Relic?.Key == "relic_protective_box" ? _protectiveBoxArtwork : _relicArtwork
-                    : item.Potion?.Key switch
-                    {
-                        "potion_prism_blast" => _prismArtwork,
-                        "potion_block_potion" => _blockPotionArtwork,
-                        _ => _potionArtwork
-                    };
-            }
-
-            view.SetArtSprite(sprite);
+            view.SetArtSprite(_catalog?.FindItemArtwork(icon));
         }
 
         internal static RectTransform SizeCard(CardIconView view, float width)

@@ -22,6 +22,14 @@ namespace Dungeon.Runtime.InGame.Battle.View
             public Sprite Sprite;
         }
 
+        [Serializable]
+        public sealed class ItemArtworkEntry
+        {
+            public string ItemKey;
+            public Sprite Sprite;
+        }
+
+        public ItemArtworkEntry[] ItemArtwork = Array.Empty<ItemArtworkEntry>();
         public ArtworkEntry[] Artwork = Array.Empty<ArtworkEntry>();
         public Sprite MissingArtwork;
         public Sprite AttackCardArtwork;
@@ -68,6 +76,18 @@ namespace Dungeon.Runtime.InGame.Battle.View
             if (card.CardType == CardType.Skill || card.Effects.Any(effect => effect?.EffectType == EffectType.GainBlock))
                 return GuardCardArtwork != null ? GuardCardArtwork : MissingArtwork;
             return AttackCardArtwork != null ? AttackCardArtwork : MissingArtwork;
+        }
+
+        public Sprite FindItemArtwork(MultiIconViewModel icon)
+        {
+            if (icon == null) return null;
+            foreach (ItemArtworkEntry entry in ItemArtwork)
+            {
+                if (entry.ItemKey == icon.ContentKey && entry.Sprite != null)
+                    return entry.Sprite;
+            }
+
+            return FindArtwork(icon.ImageId);
         }
 
         public Sprite FindEnemy(string imageId)

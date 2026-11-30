@@ -82,7 +82,8 @@ namespace Dungeon.Runtime.InGame.Battle.Services
                 relic.Rarity,
                 isInteractable: isInteractable,
                 isSelected: isSelected,
-                isAffordable: isAffordable);
+                isAffordable: isAffordable,
+                contentKey: relic.Key);
         }
 
         public static MultiIconViewModel CreatePotion(RuntimePotion potion, bool isInteractable = true, bool isSelected = false, bool isAffordable = true)
@@ -100,7 +101,8 @@ namespace Dungeon.Runtime.InGame.Battle.Services
                 potion.Rarity,
                 isInteractable: isInteractable,
                 isSelected: isSelected,
-                isAffordable: isAffordable);
+                isAffordable: isAffordable,
+                contentKey: potion.Key);
         }
 
         public static MultiIconViewModel CreatePlaceholder(

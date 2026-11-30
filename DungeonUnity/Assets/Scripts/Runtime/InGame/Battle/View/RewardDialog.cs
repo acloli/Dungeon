@@ -1,7 +1,9 @@
 using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
+using Dungeon.Runtime.Common.UI.MultiIcon;
 using Dungeon.Runtime.InGame.Battle.Model;
+using Dungeon.Runtime.InGame.Battle.Services;
 using Game.MasterData.Generated;
 using TFramework.UI;
 using UnityEngine;
@@ -23,8 +25,6 @@ namespace Dungeon.Runtime.InGame.Battle.View
         [SerializeField] private Sprite _nextSprite;
         [SerializeField] private Sprite _goldIcon;
         [SerializeField] private Sprite _cardIcon;
-        [SerializeField] private Sprite _potionIcon;
-        [SerializeField] private Sprite _prismIcon;
         [SerializeField] private BattlePresentationCatalog _presentationCatalog;
         [SerializeField] private ScrollRect _rewardScroll;
 
@@ -33,7 +33,6 @@ namespace Dungeon.Runtime.InGame.Battle.View
         private const string CardLocalizationKey = "battle.reward.card";
         private const string SkipLocalizationKey = "battle.reward.skip";
         private const string NextLocalizationKey = "battle.reward.next";
-        private const string PrismBlastPotionKey = "potion_prism_blast";
         private const string DefaultTitleLabel = "Battle Rewards";
         private const string DefaultSkipLabel = "Skip Rewards";
         private const string DefaultNextLabel = "Proceed";
@@ -101,18 +100,16 @@ namespace Dungeon.Runtime.InGame.Battle.View
             if (snapshot.CanClaimPotion)
             {
                 RuntimePotion potion = snapshot.PendingPotionReward;
-                Sprite icon = _presentationCatalog?.FindArtwork(potion.ImageId);
-                if (icon == null || icon == _presentationCatalog.MissingArtwork)
-                {
-                    icon = potion.Key == PrismBlastPotionKey ? _prismIcon : _potionIcon;
-                }
-                AddRow(potion.DisplayName, RewardDialogActionType.ClaimPotion, icon, RarityRim(potion.Rarity));
+                MultiIconViewModel model = BattleIconViewModelFactory.CreatePotion(potion);
+                AddRow(potion.DisplayName, RewardDialogActionType.ClaimPotion,
+                    _presentationCatalog?.FindItemArtwork(model), RarityRim(potion.Rarity));
             }
             if (snapshot.CanClaimRelic)
             {
                 RuntimeRelic relic = snapshot.PendingRelicReward;
+                MultiIconViewModel model = BattleIconViewModelFactory.CreateRelic(relic);
                 AddRow(relic.DisplayName, RewardDialogActionType.ClaimRelic,
-                    _presentationCatalog?.FindArtwork(relic.ImageId), RarityRim(relic.Rarity));
+                    _presentationCatalog?.FindItemArtwork(model), RarityRim(relic.Rarity));
             }
         }
 

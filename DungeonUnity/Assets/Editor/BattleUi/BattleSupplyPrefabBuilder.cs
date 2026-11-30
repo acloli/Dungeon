@@ -701,11 +701,6 @@ namespace Dungeon.Editor.BattleUi
             var serialized = new SerializedObject(view);
             SerializedProperty artwork = serialized.FindProperty("_artwork");
             artwork.FindPropertyRelative("_catalog").objectReferenceValue = AssetDatabase.LoadAssetAtPath<BattlePresentationCatalog>(CatalogPath);
-            artwork.FindPropertyRelative("_potionArtwork").objectReferenceValue = Sprite("ItemIcon_Cocktail");
-            artwork.FindPropertyRelative("_prismArtwork").objectReferenceValue = Sprite("ItemIcon_Firecracker");
-            artwork.FindPropertyRelative("_relicArtwork").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/Item/ItemIcon_Book.Png");
-            artwork.FindPropertyRelative("_blockPotionArtwork").objectReferenceValue = Sprite("ItemIcon_Heart_Bubble");
-            artwork.FindPropertyRelative("_protectiveBoxArtwork").objectReferenceValue = Sprite("ItemIcon_Cat_Box_Blue");
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 

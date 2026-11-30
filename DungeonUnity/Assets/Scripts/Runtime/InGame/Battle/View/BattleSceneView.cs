@@ -119,7 +119,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
                 relicView.Bind(relic, () => onClicked?.Invoke(relicIndex));
                 relicView.SetCompactLayout(true);
                 if (_presentationCatalog != null)
-                    relicView.SetArtSprite(_presentationCatalog.FindArtwork(relic.ImageId));
+                    relicView.SetArtSprite(_presentationCatalog.FindItemArtwork(relic));
                 _ownedRelicViews.Add(relicView);
             }
         }
@@ -152,7 +152,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
                 potionView.Bind(potion, () => onClicked?.Invoke(potionIndex));
                 potionView.SetCompactLayout(true);
                 if (_presentationCatalog != null)
-                    potionView.SetArtSprite(_presentationCatalog.FindArtwork(potion.ImageId));
+                    potionView.SetArtSprite(_presentationCatalog.FindItemArtwork(potion));
                 _ownedPotionViews.Add(potionView);
             }
         }
