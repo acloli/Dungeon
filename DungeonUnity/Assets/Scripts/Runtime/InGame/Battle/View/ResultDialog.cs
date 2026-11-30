@@ -17,7 +17,6 @@ namespace Dungeon.Runtime.InGame.Battle.View
         [SerializeField] private Button _backButton;
 
         private Action _onBackClicked;
-        private BattleResultDialogParam _param;
 
         /// <summary>
         /// 戻りボタン登録
@@ -53,23 +52,15 @@ namespace Dungeon.Runtime.InGame.Battle.View
 
         protected override UniTask OnPreOpenAsync(object param, CancellationToken ct)
         {
-            _param = param as BattleResultDialogParam;
-            return UniTask.CompletedTask;
-        }
-
-        protected override void OnOpened()
-        {
+            ct.ThrowIfCancellationRequested();
             UnwireButtons();
-
-            if (_param != null)
-            {
-                SetResultText(_param.Snapshot.ResultMessage);
-            }
-
+            SetResultText((param as BattleResultDialogParam)?.Snapshot?.ResultMessage ?? string.Empty);
             if (_backButton != null)
             {
                 _backButton.onClick.AddListener(OnBackPressedInternal);
             }
+
+            return UniTask.CompletedTask;
         }
 
         protected override void OnClosed()

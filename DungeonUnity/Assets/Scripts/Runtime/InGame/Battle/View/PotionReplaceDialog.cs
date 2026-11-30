@@ -25,15 +25,12 @@ namespace Dungeon.Runtime.InGame.Battle.View
 
         protected override UniTask OnPreOpenAsync(object param, CancellationToken ct)
         {
+            ct.ThrowIfCancellationRequested();
             _param = param as BattlePotionReplaceDialogParam;
-            return UniTask.CompletedTask;
-        }
-
-        protected override void OnOpened()
-        {
             WireButtons();
             BuildOwnedPotions();
             BindOfferedPotion();
+            return UniTask.CompletedTask;
         }
 
         protected override void OnClosed()
@@ -92,7 +89,9 @@ namespace Dungeon.Runtime.InGame.Battle.View
                 }
 
                 potionView.Clear();
-                Destroy(potionView.gameObject);
+                potionView.gameObject.SetActive(false);
+                if (Application.isPlaying) Destroy(potionView.gameObject);
+                else DestroyImmediate(potionView.gameObject);
             }
 
             _ownedPotionViews.Clear();

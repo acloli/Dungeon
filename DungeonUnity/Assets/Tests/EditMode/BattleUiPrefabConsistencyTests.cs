@@ -797,6 +797,50 @@ namespace Dungeon.Tests.EditMode
             }
         }
 
+        [TestCase("EventDialog")]
+        [TestCase("ResultDialog")]
+        [TestCase("PotionReplaceDialog")]
+        public void Dialog_FirstFrameHasSnapshotContent(string name)
+        {
+            var instance = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath(name)));
+            try
+            {
+                IUIDialog lifecycle = instance.GetComponent<IUIDialog>();
+                var token = System.Threading.CancellationToken.None;
+                if (lifecycle is EventDialog evt)
+                {
+                    var snapshot = new BattleEventSnapshot(new RuntimeEvent(1, "Fountain", "", "", "",
+                        new[] { new RuntimeEventChoice(1, "Drink", EffectType.GainGold, 1) }));
+                    lifecycle.OnPreOpenAsync(new BattleEventDialogParam(snapshot), token).GetAwaiter().GetResult();
+                    Transform choices = GetSerializedReference<Transform>(evt, "_choicesContainer");
+                    Assert.That(choices.GetComponentsInChildren<Button>(), Has.Length.EqualTo(1));
+                    Assert.That(ReadText(choices.GetComponentsInChildren<Button>()[0].transform.Find("Label").GetComponent("TFTextUGUI")), Is.EqualTo("Drink"));
+                }
+                else if (lifecycle is ResultDialog result)
+                {
+                    lifecycle.OnPreOpenAsync(new BattleResultDialogParam(new BattleResultSnapshot("Cleared")), token)
+                        .GetAwaiter().GetResult();
+                    Assert.That(ReadText(GetSerializedReference<Component>(result, "_resultText")), Is.EqualTo("Cleared"));
+                }
+                else
+                {
+                    var replace = (PotionReplaceDialog)lifecycle;
+                    var potion = new RuntimePotion(1, "potion", "Potion", "", "", "", "",
+                        CardRarity.Common, default, default, null);
+                    var snapshot = new BattlePotionReplaceSnapshot(new[] { BattleIconViewModelFactory.CreatePotion(potion) },
+                        new PendingPotionOffer(potion, PotionOfferSource.Reward));
+                    lifecycle.OnPreOpenAsync(new BattlePotionReplaceDialogParam(snapshot), token).GetAwaiter().GetResult();
+                    Assert.That(GetSerializedReference<Transform>(replace, "_ownedPotionRoot")
+                        .GetComponentsInChildren<MultiIconView>(), Has.Length.EqualTo(1));
+                }
+                lifecycle.OnClosed();
+            }
+            finally
+            {
+                Object.DestroyImmediate(instance);
+            }
+        }
+
         [Test]
         public void PileInspectDialog_ClickingCardHighlightsAndBackgroundClearsSelection()
         {
@@ -820,12 +864,13 @@ namespace Dungeon.Tests.EditMode
 
                 IUIDialog lifecycle = dialog;
                 lifecycle.OnPreOpenAsync(new BattlePileInspectDialogParam(snapshot), System.Threading.CancellationToken.None).GetAwaiter().GetResult();
-                lifecycle.OnOpened();
 
                 System.Collections.IList cardViews = GetPileInspectCardViews(dialog);
                 Button backgroundButton = GetSerializedReference<Button>(dialog, "_backgroundAreaButton");
 
                 Assert.That(cardViews.Count, Is.EqualTo(2));
+                Assert.That(ReadText(GetSerializedReference<Component>(dialog, "_titleText")), Is.EqualTo("Exhaust"));
+                lifecycle.OnOpened();
                 Assert.That(IsCardSelected((Component)cardViews[0]), Is.False);
                 Assert.That(IsCardSelected((Component)cardViews[1]), Is.False);
 

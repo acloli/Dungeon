@@ -24,13 +24,10 @@ namespace Dungeon.Runtime.InGame.Battle.View
 
         protected override UniTask OnPreOpenAsync(object param, CancellationToken ct)
         {
+            ct.ThrowIfCancellationRequested();
             _param = param as BattleEventDialogParam;
-            return UniTask.CompletedTask;
-        }
-
-        protected override void OnOpened()
-        {
             BuildView();
+            return UniTask.CompletedTask;
         }
 
         protected override void OnClosed()
@@ -99,7 +96,9 @@ namespace Dungeon.Runtime.InGame.Battle.View
                 }
 
                 btn.onClick.RemoveAllListeners();
-                Destroy(btn.gameObject);
+                btn.gameObject.SetActive(false);
+                if (Application.isPlaying) Destroy(btn.gameObject);
+                else DestroyImmediate(btn.gameObject);
             }
 
             _choiceButtons.Clear();

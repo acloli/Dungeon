@@ -29,21 +29,11 @@ namespace Dungeon.Runtime.InGame.Battle.View
         /// </summary>
         protected override UniTask OnPreOpenAsync(object param, CancellationToken ct)
         {
+            ct.ThrowIfCancellationRequested();
             _param = param as BattlePileInspectDialogParam;
-            return UniTask.CompletedTask;
-        }
+            BattlePileInspectSnapshot snapshot = _param?.Snapshot;
+            if (snapshot == null) return UniTask.CompletedTask;
 
-        /// <summary>
-        /// 表示反映
-        /// </summary>
-        protected override void OnOpened()
-        {
-            if (_param?.Snapshot == null)
-            {
-                return;
-            }
-
-            BattlePileInspectSnapshot snapshot = _param.Snapshot;
             _selectedCardIndex = -1;
 
             if (_titleText != null)
@@ -53,6 +43,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
 
             BuildCards(snapshot.Cards);
             WireButtons();
+            return UniTask.CompletedTask;
         }
 
         /// <summary>
@@ -130,6 +121,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
                 }
 
                 cardView.Clear();
+                cardView.gameObject.SetActive(false);
                 if (Application.isPlaying)
                 {
                     Destroy(cardView.gameObject);
