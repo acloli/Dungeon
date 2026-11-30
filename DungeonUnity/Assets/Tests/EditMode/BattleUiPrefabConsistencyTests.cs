@@ -566,7 +566,8 @@ namespace Dungeon.Tests.EditMode
             try
             {
                 RuntimeCard strike = CreateCard(1001, "Strike", 1, 1002);
-                RuntimeCard strikePlus = CreateCard(1002, "Strike+", 1);
+                var strikePlus = new RuntimeCard(1002, "strike_plus", "Strike+", "", "", "", "", 1,
+                    CardType.Attack, CardRarity.Basic, default, null, isUpgraded: true, exhaustsOnPlay: true);
                 RuntimeCard guard = CreateCard(1003, "Guard", 1, 1004);
                 RuntimeCard guardPlus = CreateCard(1004, "Guard+", 1);
                 CardSelectDialog dialog = instance.GetComponent<CardSelectDialog>();
@@ -606,6 +607,10 @@ namespace Dungeon.Tests.EditMode
                 Assert.That(cancelButton.interactable, Is.True);
 
                 InvokeButton((Component)beforeViews[0]);
+
+                var keywords = dialog.GetComponentsInChildren<KeywordTooltip>();
+                Assert.That(keywords, Has.Length.EqualTo(1));
+                Assert.That(ReadText(GetSerializedReference<Component>(keywords[0], "_titleText")), Is.EqualTo("廃棄"));
 
                 Assert.That(confirmCount, Is.EqualTo(0));
                 Assert.That(GetCardViews(dialog).Count, Is.EqualTo(2));

@@ -336,9 +336,7 @@ namespace Dungeon.Editor.BattleUi
             TFTextUGUI beforeLabel = Label("BeforeLabel", comparisons, 70, 701, 424, 54, "強化前", 38);
             TFTextUGUI afterLabel = Label("AfterLabel", comparisons, 586, 701, 424, 54, "強化後", 38, ColorOf("#E9D0FF"));
             SupplyImage("ComparisonArrow", comparisons, Arrow, 522, 1027, 36, 52, ColorOf("#C8B8EE"));
-            TFTextUGUI keywords = Label("Keywords", preview, 160, 1378, 760, 180, string.Empty, 31);
-            keywords.textWrappingMode = TextWrappingModes.Normal;
-            keywords.alignment = TextAlignmentOptions.Top;
+            KeywordTooltip keyword = CreateSupplyKeywordTemplate(preview);
             TFTextUGUI message = Label("MessageText", content, 120, 1605, 840, 60, string.Empty, 34, ColorOf("#FFBFCC"));
 
             Button cancel = SupplyAction("CancelButton", content, 335, PurpleButton, "補給所に戻る", out var cancelLabel);
@@ -363,12 +361,45 @@ namespace Dungeon.Editor.BattleUi
             Set(view, "_beforeSlot", beforeSlot);
             Set(view, "_afterSlot", afterSlot);
             Set(view, "_comparisonDecorations", comparisons.gameObject);
-            Set(view, "_keywords", keywords);
+            Set(view, "_keywordTemplate", keyword);
             SetSupplyArtwork(view);
             preview.gameObject.SetActive(false);
             reselect.gameObject.SetActive(false);
             confirm.gameObject.SetActive(false);
             message.gameObject.SetActive(false);
+        }
+
+        private static KeywordTooltip CreateSupplyKeywordTemplate(Transform parent)
+        {
+            RectTransform root = Node("Keywords", parent, 126, 1378, 828, 192);
+            var layout = root.gameObject.AddComponent<VerticalLayoutGroup>();
+            layout.childAlignment = TextAnchor.UpperCenter;
+            layout.childControlWidth = true;
+            layout.childForceExpandWidth = true;
+            layout.childControlHeight = false;
+            layout.childForceExpandHeight = false;
+            layout.spacing = 8f;
+
+            const string path = "Assets/Prefabs/OutGame/CardDetail/UI/KeywordTooltip.prefab";
+            KeywordTooltip template = Nest<KeywordTooltip>(path, root);
+            template.name = "KeywordTemplate";
+            Box((RectTransform)template.transform, 0, 0, 828, 56);
+            Box(template.TitleText.rectTransform, 6, 0, 154, 56);
+            Box(template.DescriptionText.rectTransform, 175, 0, 645, 56);
+            foreach (TFTextUGUI text in new[] { template.TitleText, template.DescriptionText })
+            {
+                text.font = _font;
+                text.fontSharedMaterial = _font.material;
+                text.fontSize = 30;
+                text.enableAutoSizing = true;
+                text.fontSizeMin = 23;
+                text.fontSizeMax = 30;
+                text.alignment = TextAlignmentOptions.MidlineLeft;
+                text.textWrappingMode = TextWrappingModes.Normal;
+            }
+            template.gameObject.SetActive(false);
+            root.gameObject.SetActive(false);
+            return template;
         }
 
         private static void CreateProductTemplate(GameObject root)

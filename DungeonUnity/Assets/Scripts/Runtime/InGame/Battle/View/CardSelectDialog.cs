@@ -32,11 +32,12 @@ namespace Dungeon.Runtime.InGame.Battle.View
         [SerializeField] private RectTransform _beforeSlot;
         [SerializeField] private RectTransform _afterSlot;
         [SerializeField] private GameObject _comparisonDecorations;
-        [SerializeField] private TFTextUGUI _keywords;
+        [SerializeField] private KeywordTooltip _keywordTemplate;
         [SerializeField] private BattleSupplyArtwork _artwork;
 
         private readonly List<CardIconView> _cardViews = new();
         private readonly List<CardIconView> _previewCardViews = new();
+        private readonly List<KeywordTooltip> _keywordViews = new();
         private BattleCardSelectDialogParam _param;
         private IReadOnlyList<RuntimeCard> _deckCards;
         private IReadOnlyDictionary<int, int> _cardPrices;
@@ -80,6 +81,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
             UnwireButtons();
             ClearCards(_cardViews, true);
             ClearCards(_previewCardViews);
+            ClearKeywords();
             _flyingCard = null;
             _afterFade = null;
             _param = null;
@@ -207,6 +209,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
             _flyingCard = null;
             _afterFade = null;
             ClearCards(_previewCardViews);
+            ClearKeywords();
             ApplyVisibility();
             SetMessage(_param?.Message);
             BuildCardViews();
@@ -247,17 +250,15 @@ namespace Dungeon.Runtime.InGame.Battle.View
             ClearCards(_previewCardViews);
             RectTransform before = CreatePreviewCard(card, _beforeSlot, IsUpgrade ? 426f : 626f, IsUpgrade ? -258f : 0f);
             _afterFade = null;
-            if (IsUpgrade && _upgradedCards.TryGetValue(card.Id, out RuntimeCard upgraded))
+            RuntimeCard upgraded = null;
+            if (IsUpgrade && _upgradedCards.TryGetValue(card.Id, out upgraded))
             {
                 RectTransform after = CreatePreviewCard(upgraded, _afterSlot, 426f, 0f, card);
                 _afterFade = after.gameObject.AddComponent<CanvasGroup>();
                 _afterFade.blocksRaycasts = false;
             }
 
-            var terms = BattleIconViewModelFactory.GetCardKeywords(card, _param.Localization)
-                .Select(term => $"<color=#E9D0FF>{term.Title}</color>   {term.Description}");
-            _keywords.text = string.Join("\n", terms);
-            _keywords.gameObject.SetActive(!string.IsNullOrEmpty(_keywords.text));
+            BuildKeywords(card, upgraded);
 
             if (Application.isPlaying && IsUpgrade)
             {
@@ -273,6 +274,36 @@ namespace Dungeon.Runtime.InGame.Battle.View
                     _afterFade.transform.localPosition = Vector3.down * 22f;
                 }
             }
+        }
+
+        private void BuildKeywords(RuntimeCard card, RuntimeCard upgraded)
+        {
+            ClearKeywords();
+            if (_keywordTemplate == null) return;
+
+            Transform parent = _keywordTemplate.transform.parent;
+            var terms = BattleIconViewModelFactory.GetCardKeywords(card, _param.Localization)
+                .Concat(BattleIconViewModelFactory.GetCardKeywords(upgraded, _param.Localization))
+                .Distinct();
+            foreach (var term in terms)
+            {
+                KeywordTooltip view = Instantiate(_keywordTemplate, parent);
+                BattleSupplyArtwork.BindKeyword(view, term);
+                view.gameObject.SetActive(true);
+                _keywordViews.Add(view);
+            }
+            parent.gameObject.SetActive(_keywordViews.Count > 0);
+        }
+
+        private void ClearKeywords()
+        {
+            foreach (KeywordTooltip view in _keywordViews)
+            {
+                view.gameObject.SetActive(false);
+                if (Application.isPlaying) Destroy(view.gameObject);
+                else DestroyImmediate(view.gameObject);
+            }
+            _keywordViews.Clear();
         }
 
         private RectTransform CreatePreviewCard(RuntimeCard card, RectTransform slot, float width, float offset, RuntimeCard before = null)

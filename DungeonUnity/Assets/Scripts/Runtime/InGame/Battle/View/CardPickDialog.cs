@@ -5,7 +5,6 @@ using Cysharp.Threading.Tasks;
 using Dungeon.Runtime.Common.UI.MultiIcon;
 using Dungeon.Runtime.InGame.Battle.Model;
 using Dungeon.Runtime.InGame.Battle.Services;
-using Game.MasterData.Generated;
 using TFramework.UI;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -160,20 +159,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
             foreach (var keyword in BattleIconViewModelFactory.GetCardKeywords(card, _param.Localization))
             {
                 KeywordTooltip view = Instantiate(_keywordTemplate, _keywordTemplate.transform.parent);
-                view.TitleText.text = keyword.Title;
-                view.DescriptionText.text = keyword.Description;
-                RectTransform title = view.TitleText.rectTransform;
-                RectTransform description = view.DescriptionText.rectTransform;
-                float extraWidth = Mathf.Clamp(view.TitleText.GetPreferredValues(keyword.Title).x + 8f - title.rect.width, 0f, 112f);
-                title.sizeDelta += Vector2.right * extraWidth;
-                description.anchoredPosition += Vector2.right * extraWidth;
-                description.sizeDelta -= Vector2.right * extraWidth;
-                view.TitleText.color = keyword.Status switch
-                {
-                    StatusType.Weak => new Color32(183, 225, 194, 255),
-                    StatusType.Vulnerable => new Color32(245, 182, 216, 255),
-                    _ => new Color32(215, 193, 255, 255)
-                };
+                BattleSupplyArtwork.BindKeyword(view, keyword);
                 view.gameObject.SetActive(true);
                 _keywords.Add(view);
             }

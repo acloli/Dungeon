@@ -50,6 +50,8 @@ namespace Dungeon.Runtime.InGame.Battle.Services
 
         public static IEnumerable<(string Title, string Description, StatusType Status)> GetCardKeywords(RuntimeCard card, ILocalizationService localization)
         {
+            if (card == null) yield break;
+
             if (card.Effects.Any(effect => effect?.EffectType == EffectType.ApplyStatus && effect.StatusType == StatusType.Vulnerable))
                 yield return (Localize(localization, "battle.status.vulnerable", "脆弱"),
                     Localize(localization, "battle.keyword.vulnerable", "受けるダメージが50%増える。"), StatusType.Vulnerable);

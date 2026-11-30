@@ -43,6 +43,17 @@ namespace Dungeon.Runtime.InGame.Battle.View
             view.SetArtSprite(_catalog?.FindItemArtwork(icon));
         }
 
+        internal static void BindKeyword(KeywordTooltip view, (string Title, string Description, StatusType Status) keyword)
+        {
+            Color titleColor = keyword.Status switch
+            {
+                StatusType.Weak => new Color32(183, 225, 194, 255),
+                StatusType.Vulnerable => new Color32(245, 182, 216, 255),
+                _ => new Color32(215, 193, 255, 255)
+            };
+            view.Bind(keyword.Title, keyword.Description, titleColor);
+        }
+
         internal static RectTransform SizeCard(CardIconView view, float width)
         {
             var rect = (RectTransform)view.transform;
@@ -55,12 +66,15 @@ namespace Dungeon.Runtime.InGame.Battle.View
 
         private static string HighlightChanges(string original, string upgraded)
         {
+            if (string.IsNullOrEmpty(original) || string.IsNullOrEmpty(upgraded) ||
+                !NumberPattern.Split(original).SequenceEqual(NumberPattern.Split(upgraded)))
+                return upgraded;
+
             MatchCollection before = NumberPattern.Matches(original);
             int index = 0;
             return NumberPattern.Replace(upgraded, match =>
             {
-                int previous = index++;
-                return previous >= before.Count || before[previous].Value != match.Value
+                return before[index++].Value != match.Value
                     ? $"<color=#723A90><u>{match.Value}</u></color>"
                     : match.Value;
             });
