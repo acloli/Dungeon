@@ -83,6 +83,7 @@ namespace Dungeon.Runtime.InGame.Battle.Services
         /// </summary>
         public void Initialize(int runProfileId)
         {
+            _state.RunResult = null;
             _masterSeed = GenerateMasterSeed();
             _mapSeed = BuildMapSeed(_masterSeed);
             _randomProvider.Initialize(_masterSeed);
@@ -110,6 +111,7 @@ namespace Dungeon.Runtime.InGame.Battle.Services
                 return;
             }
 
+            _state.RunResult = null;
             _masterSeed = saveData.MasterSeed;
             _mapSeed = saveData.MapSeed;
             _randomProvider.Restore(_masterSeed, saveData.RandomCounter);
@@ -934,23 +936,11 @@ namespace Dungeon.Runtime.InGame.Battle.Services
         {
             _state.BattleFinished = true;
             ClearPlannedEnemyActions();
+            RunHistoryData result = BuildRunHistory(victory);
+            _state.RunResult = result;
             SetCurrentPage(BattleScenePage.Result);
-            _state.RunVictory = victory;
             if (_progress != null)
             {
-                var completed = _state.MapRouteNodeIndices.Distinct()
-                    .Where(index => index >= 0 && index < _state.Nodes.Count && (victory || index != _state.CurrentNodeIndex))
-                    .Select(index => _state.Nodes[index]).ToArray();
-                var result = new RunHistoryData
-                {
-                    Victory = victory,
-                    ReachedFloor = _state.Nodes.Count == 0 ? 0 : _state.Nodes[Math.Max(0, Math.Min(_state.CurrentNodeIndex, _state.Nodes.Count - 1))].Floor,
-                    EnemyCount = completed.Count(node => node.NodeType == InGameNodeType.Battle),
-                    EliteCount = completed.Count(node => node.NodeType == InGameNodeType.EliteBattle),
-                    BossCount = completed.Count(node => node.NodeType == InGameNodeType.Boss),
-                    CardIds = _state.Deck.Select(card => card.Id).ToList(),
-                    RelicIds = _state.OwnedRelics.Select(relic => relic.Id).ToList()
-                };
                 // 結果保存はシーンを離れた後も継続し、アプリ終了でキャンセルする
                 _progress.RecordResultAsync(result, UnityEngine.Application.exitCancellationToken).Forget(ex =>
                 {
@@ -958,6 +948,23 @@ namespace Dungeon.Runtime.InGame.Battle.Services
                 });
             }
             _runSaveService?.DeleteSavedRun();
+        }
+
+        private RunHistoryData BuildRunHistory(bool victory)
+        {
+            var completed = _state.MapRouteNodeIndices.Distinct()
+                .Where(index => index >= 0 && index < _state.Nodes.Count && (victory || index != _state.CurrentNodeIndex))
+                .Select(index => _state.Nodes[index]).ToArray();
+            return new RunHistoryData
+            {
+                Victory = victory,
+                ReachedFloor = _state.Nodes.Count == 0 ? 0 : _state.Nodes[Math.Max(0, Math.Min(_state.CurrentNodeIndex, _state.Nodes.Count - 1))].Floor,
+                EnemyCount = completed.Count(node => node.NodeType == InGameNodeType.Battle),
+                EliteCount = completed.Count(node => node.NodeType == InGameNodeType.EliteBattle),
+                BossCount = completed.Count(node => node.NodeType == InGameNodeType.Boss),
+                CardIds = _state.Deck.Select(card => card.Id).ToList(),
+                RelicIds = _state.OwnedRelics.Select(relic => relic.Id).ToList()
+            };
         }
 
         private void ClearPlannedEnemyActions()

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Dungeon.Runtime.InGame.Domain;
+using Dungeon.Runtime.InGame.Save.Model;
 using Game.MasterData.Generated;
 
 namespace Dungeon.Runtime.InGame.Battle.Model
@@ -88,7 +89,7 @@ namespace Dungeon.Runtime.InGame.Battle.Model
         public int SelectedEnemyIndex { get; set; } = BattleSceneConstants.DefaultEnemyTargetIndex;
         public bool BattleFinished { get; set; }
         public string BattleHintMessage { get; set; } = string.Empty;
-        public bool? RunVictory { get; set; }
+        public RunHistoryData RunResult { get; set; }
 
         #endregion
 

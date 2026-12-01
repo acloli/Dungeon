@@ -346,18 +346,32 @@ namespace Dungeon.Runtime.InGame.Battle.Model
 
     public sealed class BattleResultSnapshot
     {
-        public BattleResultSnapshot(bool? victory = null, int hp = 0, int maxHp = 0, int gold = 0)
+        public BattleResultSnapshot(bool? victory = null, int hp = 0, int maxHp = 0, int gold = 0,
+            int reachedFloor = 0, int normalWins = 0, int eliteWins = 0, int bossWins = 0,
+            IReadOnlyList<RuntimeCard> cards = null, IReadOnlyList<MultiIconViewModel> relics = null)
         {
             Victory = victory;
             Hp = hp;
             MaxHp = maxHp;
             Gold = gold;
+            ReachedFloor = reachedFloor;
+            NormalWins = normalWins;
+            EliteWins = eliteWins;
+            BossWins = bossWins;
+            Cards = cards ?? Array.Empty<RuntimeCard>();
+            Relics = relics ?? Array.Empty<MultiIconViewModel>();
         }
 
         public bool? Victory { get; }
         public int Hp { get; }
         public int MaxHp { get; }
         public int Gold { get; }
+        public int ReachedFloor { get; }
+        public int NormalWins { get; }
+        public int EliteWins { get; }
+        public int BossWins { get; }
+        public IReadOnlyList<RuntimeCard> Cards { get; }
+        public IReadOnlyList<MultiIconViewModel> Relics { get; }
     }
 
     public sealed class BattlePotionReplaceSnapshot

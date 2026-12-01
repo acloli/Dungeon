@@ -235,7 +235,13 @@ namespace Dungeon.Runtime.InGame.Battle.Services
 
         private static BattleResultSnapshot BuildResultSnapshot(BattleSceneState state)
         {
-            return new BattleResultSnapshot(state.RunVictory, state.PlayerHp, state.PlayerMaxHp, state.Gold);
+            var result = state.RunResult;
+            if (result == null)
+                return new BattleResultSnapshot(hp: state.PlayerHp, maxHp: state.PlayerMaxHp, gold: state.Gold);
+
+            return new BattleResultSnapshot(result.Victory, Math.Max(0, state.PlayerHp), state.PlayerMaxHp, state.Gold,
+                result.ReachedFloor, result.EnemyCount, result.EliteCount, result.BossCount,
+                state.Deck.ToArray(), BuildOwnedRelicViews(state));
         }
 
         private BattlePotionReplaceSnapshot BuildPotionReplaceSnapshot(BattleSceneState state)

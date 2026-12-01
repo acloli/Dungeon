@@ -1145,6 +1145,46 @@ namespace Dungeon.Tests.EditMode
 
             Assert.That(snapshot.CurrentPage, Is.EqualTo(BattleScenePage.Result));
             Assert.That(Result(snapshot).Victory, Is.False);
+            Assert.That(Result(snapshot).ReachedFloor, Is.EqualTo(1));
+            Assert.That(Result(snapshot).NormalWins, Is.Zero);
+            Assert.That(Result(snapshot).Hp, Is.Zero);
+            Assert.That(Result(snapshot).Cards.Select(card => card.Id), Is.EqualTo(new[] { 1001 }));
+        }
+
+        [Test]
+        public void BossVictory_ReportsWonEncountersAndFinalDeck()
+        {
+            RuntimeCard strike = CreateCard(1001, "Strike", 1, 100);
+            RuntimeCard reward = CreateCard(1002, "Reward", 1, 100);
+            RuntimeRewardEntry rewardEntry = CreateRewardEntry(reward, 10, 1, 99);
+            RuntimeRunDefinition runDefinition = CreateRunDefinition(
+                starterDeck: new[] { strike },
+                rewardCards: new[] { rewardEntry },
+                nodes: new[]
+                {
+                    CreateNode(5301, 1, InGameNodeType.Battle, "Normal", new[] { 1 }),
+                    CreateNode(5302, 2, InGameNodeType.EliteBattle, "Elite", new[] { 2 }),
+                    CreateNode(5303, 3, InGameNodeType.Boss, "Boss", Array.Empty<int>())
+                });
+            BattleSceneFlowService service = CreateService(runDefinition, 0);
+            service.Initialize(5501);
+            for (int i = 0; i < 3; i++)
+            {
+                service.SelectMapNode(i);
+                service.SelectHandCard(0);
+                Assert.That(service.TryPlayHandCard(0, 0), Is.True);
+                if (i == 0) service.SelectReward(rewardEntry);
+                if (i < 2) service.ContinueFromReward();
+            }
+
+            BattleSceneSnapshot snapshot = service.CreateSnapshot();
+            Assert.That(snapshot.CurrentPage, Is.EqualTo(BattleScenePage.Result));
+            Assert.That(snapshot.Result.Victory, Is.True);
+            Assert.That(snapshot.Result.ReachedFloor, Is.EqualTo(3));
+            Assert.That(snapshot.Result.NormalWins, Is.EqualTo(1));
+            Assert.That(snapshot.Result.EliteWins, Is.EqualTo(1));
+            Assert.That(snapshot.Result.BossWins, Is.EqualTo(1));
+            Assert.That(snapshot.Result.Cards.Select(card => card.Id), Is.EqualTo(new[] { 1001, 1002 }));
         }
 
         [Test]
