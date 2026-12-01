@@ -284,11 +284,13 @@ namespace Dungeon.Runtime.InGame.Battle.Model
     /// </summary>
     public sealed class BattleEventDialogParam
     {
-        public BattleEventDialogParam(BattleEventSnapshot snapshot)
+        public BattleEventDialogParam(BattleEventSnapshot snapshot, ILocalizationService localization = null)
         {
             Snapshot = snapshot;
+            Localization = localization;
         }
 
+        public ILocalizationService Localization { get; }
         public BattleEventSnapshot Snapshot { get; }
     }
 

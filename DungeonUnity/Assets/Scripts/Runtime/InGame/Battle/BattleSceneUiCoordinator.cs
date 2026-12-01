@@ -245,7 +245,7 @@ namespace Dungeon.Runtime.InGame.Battle
             }
 
             return await _uiService.ShowDialogAsync<EventDialog, EventDialogResult>(
-                BattleDialogOpenParams.SingleUse(new BattleEventDialogParam(snapshot)),
+                BattleDialogOpenParams.SingleUse(new BattleEventDialogParam(snapshot, _localization)),
                 ct);
         }
 
