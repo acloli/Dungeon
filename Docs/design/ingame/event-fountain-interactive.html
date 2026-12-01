@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Neko Relic · 迷宮イベント UI プレビュー</title>
+<style>
+@font-face {font-family:Game;src:url("../../../DungeonUnity/Assets/TextMesh%20Pro/Fonts/GenJyuuGothic-Monospace-Bold.ttf")}
+* {box-sizing:border-box}
+body {margin:0;min-height:100svh;display:grid;place-items:center;background:#0b061e;font-family:Game,sans-serif}
+main {width:min(100vw,56.25svh);aspect-ratio:9/16;position:relative;container-type:inline-size;overflow:hidden;background:url(event-assets/map-stage.png) center/100% 100%}
+[hidden] {display:none!important}
+.sr {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.hud {position:absolute;inset:0 0 auto;height:17.23cqw;pointer-events:none}
+#health {position:absolute;left:69.9cqw;top:8.6cqw;width:11.3cqw;height:4.1cqw;display:grid;place-items:center;white-space:pre;color:#403967;background:#f6f4ff;font-size:2.96cqw}
+#health.original {opacity:0}
+#change {position:absolute;top:15.5cqw;left:65.75cqw;width:18.89cqw;text-align:center;color:#bdf8d3;font-size:3.5cqw}
+#change.loss {color:#ffc3cb}
+#room {position:absolute;inset:24cqw 6.0185cqw 7cqw;display:flex;align-items:center}
+.sheet {width:100%;position:relative;isolation:isolate;display:flex;flex-direction:column;max-height:100%;padding:8.1cqw 4.9cqw 5cqw}
+.sheet::before,.reading::before,.choice::before {content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;border-style:solid;border-color:transparent}
+.sheet::before {border-width:10cqw;border-image:url(event-assets/dialog-slice.png) 108 fill / 10cqw stretch}
+h1 {position:absolute;top:0;left:50%;transform:translate(-50%,-47%);margin:0;height:8.43cqw;width:max-content;min-width:41cqw;max-width:82cqw;padding:0 7cqw;display:flex;align-items:center;justify-content:center;line-height:1.15;font-size:4.55cqw;text-align:center;color:white;background:url("../../../DungeonUnity/Assets/Sprites/InGame/Battle/RewardTitleRibbon.png") center/100% 100%}
+h1::before,h1::after {content:"";width:2.8cqw;height:3cqw;position:absolute;top:50%;transform:translateY(-50%);background:url("../../../DungeonUnity/Assets/Sprites/InGame/Battle/RewardTitleSparkle.png") center/contain no-repeat}
+h1::before {left:3cqw} h1::after {right:3cqw}
+.reading {position:relative;isolation:isolate;display:flex;min-height:0;padding:3.35cqw}
+.reading::before {border-width:3.2cqw;border-image:url(event-assets/paper-slice.png) 35 fill / 3.2cqw stretch}
+.encounter {display:grid;grid-template-columns:32% 1fr;gap:3cqw;align-items:start;min-height:0;width:100%;overflow:auto}
+#picture {aspect-ratio:.74;border-radius:1.4cqw;background-repeat:no-repeat}
+#story {font-size:3.5cqw;line-height:1.57;color:#403967;overflow-wrap:anywhere;line-break:strict}
+#story p {margin:0 0 .8em} #story p:last-child {margin:0}
+#actions {margin-top:2.35cqw;display:grid;gap:1.4cqw;max-height:62cqw;overflow:auto;flex:none}
+button {font:inherit;cursor:pointer}
+.choice {position:relative;isolation:isolate;display:flex;align-items:baseline;gap:2.1cqw;width:100%;text-align:left;font-size:3.65cqw;line-height:1.4;padding:2.65cqw 3.75cqw 3.1cqw;min-height:11.2cqw;background:none;border:0;color:#2a2353}
+.choice::before {border-width:2.8cqw;border-image:url(event-assets/option-slice.png) 30 fill / 2.8cqw stretch}
+.action {white-space:nowrap} .gain {color:#167267} .risk {color:#973e55}
+.choice:focus-visible,.choice:enabled:hover,.choice.selected {filter:brightness(.94)}
+.choice:focus-visible {outline:.22cqw solid #00dbeb;outline-offset:-.5cqw}
+.choice:disabled {cursor:default}
+#end {position:absolute;inset:25% 6% 12%;display:grid;align-content:center;justify-items:center;gap:1rem;color:#eee6f8;text-align:center;font-family:system-ui,sans-serif}
+#end p {margin:0} #end button {padding:.7rem 1.5rem;color:#2a2353;background:#f2edfa;border:none;border-radius:.7rem}
+</style>
+</head>
+<body><main>
+<!-- 地図面 187:1408 の共通上部表示と背景、補給所のタイトル、RewardDialog の九分割素材を使用 -->
+<header class="hud" aria-label="冒険の状態"><span class="sr">3 / 8 階、99 ゴールド</span>
+ <output id="health" aria-label="HP"></output><span id="change" aria-live="polite"></span>
+</header>
+<section id="room" aria-labelledby="title"><article class="sheet"><h1 id="title"></h1>
+ <div class="reading"><div class="encounter"><div id="picture" role="img"></div><div id="story"></div></div></div>
+ <div id="actions"></div>
+</article></section>
+<section id="end" hidden lang="zh-CN" aria-label="预览结束"><p>事件预览结束</p><p>下一步返回地图</p><button id="restart">重新体验</button></section>
+</main>
+<script>
+// デザイン確認用のサンプル
+const sample = {
+  title: '不思議な泉',
+  illustration: {url:'../../../Art/TitleBackgrounds/TitleBackground_03_GlowingRuins.png', size:'425% auto', position:'8% 53%', alt:'泉の縁に座る青いスライム'},
+  paragraphs: ['石段の先に、小さな泉があった。水を飲んでいたスライムが、そっと道をあける。','澄んだ水の底で、何かがきらりと光った。'],
+  options: [
+    {id:'drink', action:'飲む', effect:'最大HP +5、HPを5回復', tone:'gain', hp:5, max:5},
+    {id:'search', action:'底を探る', effect:'10ダメージを受ける', tone:'risk', hp:-10, max:0},
+    {id:'leave', action:'立ち去る', effect:'', hp:0, max:0}
+  ]
+};
+const get = id => document.getElementById(id);
+function setHealth(hp,max) {
+  get('health').textContent = hp + ' / ' + max;
+  get('health').classList.toggle('original',hp===64 && max===80);
+}
+function finish() {
+  get('room').hidden=true;
+  get('change').textContent='';
+  get('end').hidden=false;
+  get('restart').focus();
+}
+function select(option,button) {
+  if(button.disabled) return;
+  for(const row of get('actions').children) row.disabled=true;
+  button.classList.add('selected');
+  if(!option.hp && !option.max) {finish(); return}
+  setHealth(Math.max(1,64+option.hp),80+option.max);
+  get('change').classList.toggle('loss',option.hp<0);
+  get('change').textContent = option.hp>0 ? 'HP +'+option.hp : 'HP −'+Math.abs(option.hp);
+  window.setTimeout(finish,1250);
+}
+function render(event) {
+  get('title').textContent=event.title;
+  const picture=get('picture'), art=event.illustration;
+  picture.style.backgroundImage='url("'+art.url+'")';
+  picture.style.backgroundSize=art.size;
+  picture.style.backgroundPosition=art.position;
+  picture.setAttribute('aria-label',art.alt);
+  get('story').replaceChildren(...event.paragraphs.map(copy=>{
+    const p=document.createElement('p');p.textContent=copy;return p;
+  }));
+  get('actions').replaceChildren(...event.options.map(option=>{
+    const button=document.createElement('button');
+    button.type='button';button.className='choice';button.id=option.id;
+    const label=document.createElement('span');
+    label.className='action';label.textContent='['+option.action+']';button.append(label);
+    if(option.effect) {
+      const effect=document.createElement('span');effect.className='effect '+option.tone;
+      effect.textContent=option.effect;button.append(effect);
+    }
+    button.addEventListener('click',()=>select(option,button));return button;
+  }));
+  get('end').hidden=true;get('room').hidden=false;setHealth(64,80);
+}
+get('restart').addEventListener('click',()=>{render(sample);get('actions').firstElementChild.focus()});
+render(sample);
+</script></body></html>
