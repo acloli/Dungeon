@@ -2,6 +2,8 @@ using System;
 using System.Collections;
 using System.IO;
 using System.Linq;
+using System.Threading;
+using Cysharp.Threading.Tasks;
 using Dungeon.Runtime.Common.UI.MultiIcon;
 using Dungeon.Runtime.InGame.Battle.Model;
 using Dungeon.Runtime.InGame.Battle.View;
@@ -27,6 +29,54 @@ namespace Dungeon.Tests.PlayMode
         {
             if (_harness != null) yield return _harness.UnloadAsync();
             _harness = null;
+        }
+
+        [UnityTest]
+        public IEnumerator RunResult_ReviewsFinalInventoryAndReturnsThroughHome()
+        {
+            _harness = new BattleScenePlayModeHarness();
+            yield return _harness.LoadAsync();
+            RuntimeCard[] deck = _harness.FlowService.GetDeckCards().ToArray();
+            var relic = new MultiIconViewModel(MultiIconKind.Relic, "こだまの鈴", "冒険で使ったレリック",
+                "relic_art_echo_bell", Game.MasterData.Generated.CardRarity.Common);
+            var snapshot = new BattleResultSnapshot(true, 28, 80, 146, 8, 4, 1, 1, deck, new[] { relic });
+            UniTask result = _harness.UiCoordinator.ShowResultAsync(snapshot, CancellationToken.None);
+            ResultDialog dialog = null;
+            for (int frame = 0; frame < 300; frame++)
+            {
+                dialog = UnityEngine.Object.FindFirstObjectByType<ResultDialog>();
+                if (dialog != null && dialog.CanvasGroup.interactable) break;
+                yield return null;
+            }
+            Assert.That(dialog, Is.Not.Null);
+            Assert.That(dialog.CanvasGroup.interactable, Is.True);
+            Assert.That(UnityEngine.Object.FindFirstObjectByType<BattleSupplyHudView>(), Is.Null);
+            Transform content = dialog.GetComponent<BattleViewportFitter>().Content;
+            Transform summary = content.Find("Summary");
+            var home = summary.Find("ResultBackButton").GetComponent<Button>();
+            Assert.That(home.GetComponentInChildren<TMPro.TMP_Text>().color, Is.EqualTo(Color.white));
+            Assert.That(summary.Find("Floor").GetComponent<TMPro.TMP_Text>().text, Does.StartWith("8"));
+            Assert.That(summary.Find("NormalWins").GetComponent<TMPro.TMP_Text>().text, Does.StartWith("4"));
+            Assert.That(summary.Find("Gold").GetComponent<TMPro.TMP_Text>().text, Is.EqualTo("146"));
+            yield return new WaitForSecondsRealtime(home.colors.fadeDuration + .05f);
+            yield return Capture("native-run-result.png");
+
+            summary.Find("InventoryButton").GetComponent<Button>().onClick.Invoke();
+            Assert.That(summary.gameObject.activeSelf, Is.False);
+            Transform inventory = content.Find("Inventory");
+            Assert.That(inventory.gameObject.activeSelf, Is.True);
+            var scroll = inventory.GetComponentInChildren<ScrollRect>();
+            Assert.That(scroll.content.Find("Cards/Items").GetComponentsInChildren<MultiIconView>(), Has.Length.EqualTo(deck.Length));
+            var relicRows = scroll.content.Find("Relics/Items").GetComponentsInChildren<MultiIconView>();
+            Assert.That(relicRows, Has.Length.EqualTo(1));
+            Assert.That(relicRows[0].GetComponentInChildren<TMPro.TMP_Text>().text, Is.EqualTo(relic.DisplayName));
+            yield return Capture("native-run-inventory.png");
+
+            inventory.Find("ReturnToResultButton").GetComponent<Button>().onClick.Invoke();
+            Assert.That(summary.gameObject.activeSelf, Is.True);
+            Assert.That(result.Status, Is.EqualTo(UniTaskStatus.Pending));
+            home.onClick.Invoke();
+            yield return result.ToCoroutine();
         }
 
         [UnityTest]

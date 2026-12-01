@@ -161,6 +161,8 @@ namespace Dungeon.Runtime.InGame.Battle
             if (_hostView != null)
             {
                 _hostView.SetBattleVisible(false);
+                _hostView.SetHostChromeInteractable(false);
+                _hostView.ReleaseRunHud();
             }
 
             await _uiService.ShowDialogAsync<ResultDialog>(

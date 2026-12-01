@@ -175,5 +175,19 @@ battle.keyword.weak,与えるダメージが25%減る。,Deal 25% less damage.,�
 battle.keyword.exhaust.title,廃棄,Exhaust,消耗,消耗,소멸
 battle.keyword.exhaust,"使用後、この戦闘中は使えない。","After use, this card cannot be used again this battle.",打出后本场战斗无法再次使用。,打出後本場戰鬥無法再次使用。,사용하면 이번 전투에서 다시 사용할 수 없습니다.
 battle.map.choose_destination,次の行き先を選択,Choose the next destination,选择下一处目的地,選擇下一處目的地,다음 목적지를 선택하세요
-battle.result.clear,探索クリア！\nHP {0}/{1}\nゴールド {2},Run Clear!\nHP {0}/{1}\nGold {2},探索完成！\n生命 {0}/{1}\n金币 {2},探索完成！\n生命 {0}/{1}\n金幣 {2},탐험 완료!\n체력 {0}/{1}\n골드 {2}
-battle.result.failed,探索失敗,Run Failed,探索失败,探索失敗,탐험 실패
+battle.result.clear,勝利……？,Victory…?,胜利……？,勝利……？,승리……?
+battle.result.failed,迷宮から撤退,Retreated,撤离迷宫,撤離迷宮,미궁에서 철수
+battle.result.floor,到達階層,Floor Reached,到达楼层,到達樓層,도달 층
+battle.result.combat_log,戦闘記録,Combat Record,战斗记录,戰鬥紀錄,전투 기록
+battle.result.normal,通常戦,Normal Battles,普通战,普通戰,일반 전투
+battle.result.elite,エリート戦,Elite Battles,精英战,精英戰,정예 전투
+battle.result.boss,ボス戦,Boss Battles,首领战,首領戰,보스 전투
+battle.result.win_unit,勝,W,胜,勝,승
+battle.result.hp,残りHP,HP Left,剩余生命值,剩餘生命值,남은 체력
+battle.result.gold,所持ゴールド,Gold Held,持有金币,持有金幣,보유 골드
+battle.result.inventory,カード・レリック一覧,Cards & Relics,卡牌与遗物,卡牌與遺物,카드와 유물
+battle.result.home,ホームへ,Return Home,返回主页,返回主頁,홈으로
+battle.result.cards,カード,Cards,卡牌,卡牌,카드
+battle.result.relics,レリック,Relics,遗物,遺物,유물
+battle.result.empty,なし,None,无,無,없음
+battle.result.back,結果に戻る,Back to Results,返回结算,返回結算,결과로 돌아가기
