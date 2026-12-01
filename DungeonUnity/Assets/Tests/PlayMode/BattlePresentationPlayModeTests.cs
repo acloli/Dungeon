@@ -30,6 +30,40 @@ namespace Dungeon.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator EventNode_ClaimGoldReturnsToMapWithSameHud()
+        {
+            _harness = new BattleScenePlayModeHarness(new[]
+            {
+                new RuntimeMapNode(9502, "event_ui_test", 1, InGameNodeType.Event,
+                    "イベント", string.Empty, new[] { 1 }),
+                new RuntimeMapNode(9503, "battle_ui_test", 2, InGameNodeType.Battle,
+                    "戦闘", string.Empty, Array.Empty<int>())
+            });
+            yield return _harness.LoadAsync();
+            var hud = UnityEngine.Object.FindFirstObjectByType<BattleSupplyHudView>();
+            var before = _harness.QueryService.CreateSnapshot().RunHud;
+            _harness.Presenter.OnMapNodeClicked(0);
+            EventDialog dialog = null;
+            for (int frame = 0; frame < 300 && dialog == null; frame++)
+            {
+                yield return null;
+                dialog = UnityEngine.Object.FindFirstObjectByType<EventDialog>();
+            }
+            Assert.That(dialog, Is.Not.Null);
+            var rows = dialog.GetComponentsInChildren<Button>();
+            Button gold = rows.Single(button => button.GetComponentInChildren<TMPro.TMP_Text>().text.Contains("100"));
+            Assert.That(gold.GetComponentInChildren<TMPro.TMP_Text>().text, Does.Contain("<color="));
+            gold.onClick.Invoke();
+            for (int frame = 0; frame < 300 && _harness.QueryService.CreateSnapshot().CurrentPage != BattleScenePage.Map; frame++)
+                yield return null;
+            var after = _harness.QueryService.CreateSnapshot();
+            Assert.That(after.CurrentPage, Is.EqualTo(BattleScenePage.Map));
+            Assert.That(after.RunHud.Gold, Is.EqualTo(before.Gold + 100));
+            Assert.That(after.RunHud.Hp, Is.EqualTo(before.Hp));
+            Assert.That(UnityEngine.Object.FindFirstObjectByType<BattleSupplyHudView>(), Is.SameAs(hud));
+        }
+
+        [UnityTest]
         public IEnumerator NativeBattle_ShowsBoundArtworkAndCompactEnemyHud()
         {
             yield return OpenBattle();
