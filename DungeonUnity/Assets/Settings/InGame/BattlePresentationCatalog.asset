@@ -19,6 +19,8 @@ MonoBehaviour:
     Sprite: {fileID: 21300000, guid: e9cfabb9d8dd340f8ad0fe9adffad029, type: 3}
   - ItemKey: relic_protective_box
     Sprite: {fileID: 21300000, guid: dd569c157a227442cae7bee5580571fa, type: 3}
+  - ItemKey: potion_swift_potion
+    Sprite: {fileID: 21300000, guid: d9ab0695461684344bb10a9959afb29c, type: 3}
   Artwork:
   - ImageId: card_art_cinder_slash
     Sprite: {fileID: 21300000, guid: ade9b96ae543b4db691411f6a2b5fd87, type: 3}
