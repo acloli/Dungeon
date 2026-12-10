@@ -141,6 +141,10 @@ battle.potion.use_confirm_title,ポーション使用,Use Potion,使用药水,�
 battle.potion.use_confirm_message,{0}を使用しますか？,Use {0}?,要使用{0}吗？,要使用{0}嗎？,{0}을(를) 사용하시겠습니까?
 battle.potion.replace_title,ポーション入れ替え,Potion Replace,药水替换,藥水替換,포션 교체
 battle.potion.replace_message,所持上限です。入れ替えるポーションを選んでください。,Potion slots are full. Choose a potion to replace.,药水槽已满。请选择要替换的药水。,藥水槽已滿。請選擇要替換的藥水。,포션 슬롯이 가득 찼습니다. 교체할 포션을 선택하세요.
+battle.potion.replace_offer,入手,New Potion,获得,獲得,획득
+battle.potion.replace_owned,手放す,Give Up,舍弃,捨棄,포기
+battle.potion.replace_cancel,やめる,Cancel,取消,取消,취소
+battle.potion.replace_confirm,入れ替える,Replace,替换,替換,교체
 character.name.momo,モモ,Momo,桃桃,桃桃,모모
 character.desc.momo,遺物を探して迷宮を歩く探検家。近距離での攻撃と防御を得意とする。,An explorer searching the labyrinth for relics. Skilled in close-range attacks and defense.,在迷宫中寻找遗物的探险家，擅长近距离攻击与防御。,在迷宮中尋找遺物的探險家，擅長近距離攻擊與防禦。,유물을 찾아 미궁을 탐험하는 탐험가. 근거리 공격과 방어가 특기다.
 character.biography.momo,猫たちが暮らす街を拠点に、珍しい品や未知の場所を求めて迷宮へ向かう探検家。近距離で攻撃し、身を守りながら探索を進める。,"An explorer based in a town of cats, venturing into the labyrinth in search of unusual treasures and unfamiliar places. Fights at close range and stays on guard while exploring.",以猫咪们生活的城镇为据点，为寻找珍奇物品与未知之地而踏入迷宫的探险家。以近距离攻击应战，一边保护自己一边继续探索。,以貓咪們生活的城鎮為據點，為尋找珍奇物品與未知之地而踏入迷宮的探險家。以近距離攻擊應戰，一邊保護自己一邊繼續探索。,고양이들이 사는 마을을 거점으로 삼아 신기한 물건과 낯선 장소를 찾아 미궁으로 향하는 탐험가. 근거리 공격으로 싸우며 스스로를 지키면서 탐험을 이어 간다.
