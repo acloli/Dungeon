@@ -496,7 +496,11 @@ namespace Dungeon.Tests.EditMode
             Assert.That(replaceSerialized.FindProperty("_ownedPotionRoot").objectReferenceValue, Is.Not.Null);
             Assert.That(replaceSerialized.FindProperty("_ownedPotionTemplate").objectReferenceValue, Is.Not.Null);
             Assert.That(replaceSerialized.FindProperty("_offeredPotionView").objectReferenceValue, Is.Not.Null);
+            Assert.That(replaceSerialized.FindProperty("_ownedPotionScroll").objectReferenceValue, Is.Not.Null);
+            Assert.That(replaceSerialized.FindProperty("_detailPanel").objectReferenceValue, Is.Not.Null);
+            Assert.That(replaceSerialized.FindProperty("_detailText").objectReferenceValue, Is.Not.Null);
             Assert.That(replaceSerialized.FindProperty("_cancelButton").objectReferenceValue, Is.Not.Null);
+            Assert.That(replaceSerialized.FindProperty("_confirmButton").objectReferenceValue, Is.Not.Null);
         }
 
         [Test]
@@ -855,6 +859,10 @@ namespace Dungeon.Tests.EditMode
                     Sprite offeredArt = GetSerializedReference<Image>(offeredView, "_artImage").sprite;
                     Assert.That(offeredArt, Is.SameAs(catalog.FindItemArtwork(BattleIconViewModelFactory.CreatePotion(offered))));
                     Assert.That(offeredArt, Is.Not.SameAs(heldArt));
+                    Assert.That(GetSerializedReference<GameObject>(replace, "_detailPanel").activeSelf, Is.False);
+                    Assert.That(GetSerializedReference<Button>(replace, "_confirmButton").interactable, Is.False);
+                    Assert.That(GetSerializedReference<Component>(heldViews[0], "_nameText").gameObject.activeSelf, Is.False);
+                    Assert.That(GetSerializedReference<Component>(offeredView, "_nameText").gameObject.activeSelf, Is.False);
                 }
                 lifecycle.OnClosed();
             }
