@@ -73,6 +73,7 @@ namespace Dungeon.Runtime.InGame.Battle
             {
                 await _uiService.ShowPageAsync<MapPage>(new BattleMapPageParam(snapshot, null,
                     () => returned.TrySetResult(), localization: _localization), ct);
+                _hostView.BindHudOverlay(() => returned.TrySetResult(), true, false);
                 await returned.Task.AttachExternalCancellation(ct);
             }
             finally
@@ -287,7 +288,8 @@ namespace Dungeon.Runtime.InGame.Battle
             try
             {
                 await _uiService.ShowDialogAsync<PileInspectDialog>(
-                    BattleDialogOpenParams.SingleUse(new BattlePileInspectDialogParam(snapshot, _localization)),
+                    BattleDialogOpenParams.SingleUse(new BattlePileInspectDialogParam(snapshot, _localization,
+                        close => _hostView?.BindHudOverlay(close, false, snapshot.PileType == Domain.BattlePileType.Deck))),
                     ct);
             }
             finally

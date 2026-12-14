@@ -47,6 +47,45 @@ namespace Dungeon.Runtime.InGame.Battle.View
         private bool _showBattleHud;
         private int _visiblePotionCount;
 
+        private Action _openMap;
+        private Action _openDeck;
+        private Action _openMenu;
+        private bool _chromeEnabled = true;
+
+        public void BindRunHud(Action map, Action deck, Action menu)
+        {
+            _openMap = map;
+            _openDeck = deck;
+            _openMenu = menu;
+            RefreshHeader();
+        }
+
+        private void RefreshHeader()
+        {
+            if (_runHud == null) return;
+            _runHud.Bind(_chromeEnabled && _openMap != null ? () => InvokeHeader(_openMap) : null,
+                _chromeEnabled && _openDeck != null ? () => InvokeHeader(_openDeck) : null,
+                _chromeEnabled && _openMenu != null ? () => InvokeHeader(_openMenu) : null, false);
+        }
+
+        private void InvokeHeader(Action action)
+        {
+            if (_showBattleHud && _battlePageView != null)
+            {
+                if (_battlePageView.IsHandTransitioning) return;
+                _battlePageView.CancelCardPresentation(false);
+            }
+            action?.Invoke();
+        }
+
+        public void BindHudOverlay(Action close, bool mapOpen, bool deckOpen)
+        {
+            if (_runHud == null) return;
+            Action map = mapOpen ? close : _openMap == null ? null : () => { _openMap(); close(); };
+            Action deck = deckOpen ? close : () => { _openDeck?.Invoke(); close(); };
+            _runHud.Bind(map, deck, null, deckOpen);
+        }
+
         public void RenderRunHud(BattleRunHudSnapshot snapshot, int recovery)
         {
             if (_runHud == null)
@@ -64,7 +103,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
         }
 
         /// <summary>
-        /// 札の確認中は冒険情報も暗幕の背面へ移す
+        /// 札の確認中はポップアップ層でヘッダーだけを暗幕より前に描画する
         /// </summary>
         public void SetRunHudBehindDialog(bool behindDialog)
         {
@@ -72,6 +111,9 @@ namespace Dungeon.Runtime.InGame.Battle.View
             var root = _runHud.GetComponentInParent<UIRoot>();
             if (root != null)
                 root.SetParent((RectTransform)_runHud.transform, behindDialog ? UILayer.Popup : UILayer.System);
+            var canvas = _runHud.GetComponent<Canvas>();
+            canvas.overrideSorting = behindDialog;
+            if (behindDialog) canvas.sortingOrder = (int)UILayer.System;
         }
 
         public void ReleaseRunHud()
@@ -267,6 +309,8 @@ namespace Dungeon.Runtime.InGame.Battle.View
 
         public void SetHostChromeInteractable(bool interactable)
         {
+            _chromeEnabled = interactable;
+            RefreshHeader();
             ApplyCanvasGroupState(_ownedRelicCanvasGroup, interactable);
             ApplyCanvasGroupState(_ownedRelicHintCanvasGroup, interactable);
             ApplyCanvasGroupState(_ownedPotionCanvasGroup, interactable);

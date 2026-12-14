@@ -35,11 +35,13 @@ namespace Dungeon.Runtime.InGame.Battle.View
         {
             if (_mapButton != null)
             {
+                _mapButton.gameObject.SetActive(false);
                 _mapButton.onClick.RemoveAllListeners();
                 if (onMap != null) _mapButton.onClick.AddListener(() => { if (IsHandTransitioning) return; CancelCardPresentation(false); onMap(); });
             }
             if (_menuButton != null)
             {
+                _menuButton.gameObject.SetActive(false);
                 _menuButton.onClick.RemoveAllListeners();
                 if (onMenu != null) _menuButton.onClick.AddListener(() => { if (IsHandTransitioning) return; CancelCardPresentation(false); onMenu(); });
             }

@@ -32,6 +32,32 @@ namespace Dungeon.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator RunHeader_DeckShowsPermanentCardsAndTogglesWithoutChangingHand()
+        {
+            yield return OpenBattle();
+            var hud = UnityEngine.Object.FindFirstObjectByType<BattleSupplyHudView>();
+            var header = hud.GetComponent<BattleViewportFitter>().Content;
+            var deck = header.Find("DeckButton").GetComponent<Button>();
+            var before = _harness.FlowService.GetDeckCards().ToArray();
+            var hand = _harness.QueryService.CreateSnapshot().Combat.HandCount;
+            deck.onClick.Invoke();
+            yield return WaitForPileDialog();
+            var dialog = UnityEngine.Object.FindFirstObjectByType<PileInspectDialog>();
+            var root = dialog.GetComponent<BattleViewportFitter>().Content;
+            Assert.That(root.Find("TitleText").gameObject.activeSelf, Is.False);
+            Assert.That(root.Find("CloseButton").gameObject.activeSelf, Is.False);
+            Assert.That(deck.transform.Find("Selected").gameObject.activeSelf, Is.True);
+            var scroll = dialog.GetComponentInChildren<ScrollRect>();
+            Assert.That(scroll.content.GetComponentsInChildren<CardIconView>().Length, Is.EqualTo(before.Length));
+            yield return Capture("native-deck.png");
+            deck.onClick.Invoke();
+            for (int i = 0; i < 300 && dialog != null && dialog.gameObject.activeInHierarchy; i++) yield return null;
+            Assert.That(dialog == null || !dialog.gameObject.activeInHierarchy, Is.True);
+            CollectionAssert.AreEqual(before, _harness.FlowService.GetDeckCards());
+            Assert.That(_harness.QueryService.CreateSnapshot().Combat.HandCount, Is.EqualTo(hand));
+        }
+
+        [UnityTest]
         public IEnumerator PileButtons_OpenTheirOwnCardsAndCloseBackToBattle()
         {
             yield return OpenBattle();

@@ -35,6 +35,7 @@ namespace Dungeon.Runtime.InGame.Battle.Services
 
             return new BattleSceneSnapshotBuilder(state.CurrentPage)
             {
+                DeckCount = state.Deck.Count,
                 HostChrome = BuildHostChromeSnapshot(state),
                 Map = BuildMapSnapshot(state),
                 Combat = BuildCombatSnapshot(state),

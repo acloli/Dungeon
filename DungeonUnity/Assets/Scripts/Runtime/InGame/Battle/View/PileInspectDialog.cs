@@ -51,6 +51,10 @@ namespace Dungeon.Runtime.InGame.Battle.View
                     : BattleIconViewModelFactory.Localize(_param.Localization, key, fallback);
             }
 
+            bool deck = snapshot.PileType == BattlePileType.Deck;
+            _titleText.gameObject.SetActive(!deck);
+            _closeButton.gameObject.SetActive(!deck);
+            _cardScroll.GetComponent<RectTransform>().offsetMax = new Vector2(0, deck ? -200 : -315);
             BuildCards(snapshot.Cards);
             _cardScroll.StopMovement();
             _cardScroll.verticalNormalizedPosition = 1f;
@@ -61,6 +65,8 @@ namespace Dungeon.Runtime.InGame.Battle.View
         /// <summary>
         /// 閉じる処理
         /// </summary>
+        protected override void OnOpened() => _param?.BindClose?.Invoke(Close);
+
         protected override void OnClosed()
         {
             ClearCards();

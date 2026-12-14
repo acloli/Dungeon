@@ -1117,6 +1117,8 @@ namespace Dungeon.Tests.EditMode
 
             public void RenderRunHud(BattleRunHudSnapshot snapshot, int recovery) => RenderedRunHudGold.Add(snapshot.Gold);
 
+            public void BindRunHud(Action map, Action deck, Action menu) { }
+            public void BindHudOverlay(Action close, bool mapOpen, bool deckOpen) { }
             public void SetRunHudBehindDialog(bool behindDialog) { }
             public void ReleaseRunHud() { }
 

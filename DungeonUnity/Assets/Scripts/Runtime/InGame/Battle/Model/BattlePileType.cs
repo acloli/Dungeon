@@ -7,6 +7,7 @@ namespace Dungeon.Runtime.InGame.Domain
     {
         Draw,
         Discard,
-        Exhaust
+        Exhaust,
+        Deck
     }
 }

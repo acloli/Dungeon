@@ -1,3 +1,4 @@
+using System;
 using Dungeon.Runtime.InGame.Battle.Model;
 using Dungeon.Runtime.InGame.Battle.Services;
 using TFramework.Localization;
@@ -19,6 +20,32 @@ namespace Dungeon.Runtime.InGame.Battle.View
         [SerializeField] private TFTextUGUI _recovery;
         [SerializeField] private Image _healthFill;
 
+        [SerializeField] private RunRouteGraphic _route;
+        [SerializeField] private RectTransform _paw;
+        [SerializeField] private Image _boss;
+        [SerializeField] private Button _mapButton;
+        [SerializeField] private Button _deckButton;
+        [SerializeField] private Button _menuButton;
+        [SerializeField] private RectTransform _deckIcon;
+        [SerializeField] private GameObject _deckMarker;
+        [SerializeField] private TFTextUGUI _deckCount;
+        private float _lift;
+
+        public void Bind(Action map, Action deck, Action menu, bool selected)
+        {
+            BindButton(_mapButton, map);
+            BindButton(_deckButton, deck);
+            BindButton(_menuButton, menu);
+            _deckMarker.SetActive(selected);
+        }
+
+        private static void BindButton(Button button, Action action)
+        {
+            button.onClick.RemoveAllListeners();
+            button.interactable = action != null;
+            if (action != null) button.onClick.AddListener(action.Invoke);
+        }
+
         private const float RecoveryDuration = 1.25f;
         private float _recoveryElapsed = RecoveryDuration;
         private Vector2 _recoveryHome;
@@ -35,8 +62,15 @@ namespace Dungeon.Runtime.InGame.Battle.View
             }
 
             _floor.text = hud.Floor.ToString();
-            _totalFloors.text = string.Format(BattleIconViewModelFactory.Localize(localization, "restshop.floor_suffix", "/ {0} 階"), hud.TotalFloors);
-            _hp.text = $"{hud.Hp} / {hud.MaxHp}";
+            _totalFloors.text = string.Format(BattleIconViewModelFactory.Localize(localization, "restshop.floor_suffix", "/ {0} 階"), hud.TotalFloors).Replace(" ", string.Empty);
+            _hp.text = $"{hud.Hp}/{hud.MaxHp}";
+            _deckCount.text = hud.DeckCount.ToString();
+            _route.SetFloor(hud.Floor, hud.TotalFloors);
+            _paw.gameObject.SetActive(!_route.AtBoss);
+            _paw.sizeDelta = Vector2.one * (_route.Count > 8 ? 48 : 55);
+            _boss.rectTransform.sizeDelta = Vector2.one * (_route.Count > 8 ? 55 : 62);
+            _boss.transform.localScale = Vector3.one * (_route.AtBoss ? 1.15f : 1);
+            _route.rectTransform.offsetMin = new Vector2(hud.TotalFloors >= 10 ? 180 : 133, 0);
             _gold.text = hud.Gold.ToString();
 
             float target = hud.MaxHp > 0 ? Mathf.Clamp01((float)hud.Hp / hud.MaxHp) : 0f;
@@ -62,6 +96,13 @@ namespace Dungeon.Runtime.InGame.Battle.View
 
         private void LateUpdate()
         {
+            float phase = Time.unscaledTime % 4f;
+            float step = phase < .48f ? Mathf.Sin(phase * Mathf.PI / .48f) : 0;
+            _paw.anchoredPosition = _route.CurrentPoint + Vector2.up * (9 * step);
+            _paw.localRotation = Quaternion.Euler(0, 0, 10 * step);
+            _lift = Mathf.MoveTowards(_lift, _deckMarker.activeSelf ? 1 : 0, Time.unscaledDeltaTime / .26f);
+            _deckIcon.anchoredPosition = new Vector2(-5, 3 + 9 * Ease(_lift));
+            _deckIcon.localRotation = Quaternion.Euler(0, 0, 6 * Ease(_lift));
             if (_recoveryElapsed >= RecoveryDuration)
             {
                 return;

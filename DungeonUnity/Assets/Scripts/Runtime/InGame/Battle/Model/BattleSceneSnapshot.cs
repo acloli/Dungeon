@@ -21,12 +21,13 @@ namespace Dungeon.Runtime.InGame.Battle.Model
             BattleEventSnapshot battleEvent = null,
             BattleResultSnapshot result = null,
             BattlePotionReplaceSnapshot potionReplace = null,
-            BattlePileInspectSnapshot pileInspect = null)
+            BattlePileInspectSnapshot pileInspect = null,
+            int deckCount = 0)
         {
             CurrentPage = currentPage;
             HostChrome = hostChrome ?? new BattleHostChromeSnapshot();
             Map = map ?? new BattleMapSnapshot();
-            RunHud = new BattleRunHudSnapshot(Map.CurrentFloor, Map.TotalFloors, Map.PlayerHp, Map.PlayerMaxHp, Map.Gold);
+            RunHud = new BattleRunHudSnapshot(Map.CurrentFloor, Map.TotalFloors, Map.PlayerHp, Map.PlayerMaxHp, Map.Gold, deckCount);
             Combat = combat ?? new BattleCombatSnapshot();
             Reward = reward ?? new BattleRewardSnapshot();
             RestShop = restShop ?? new BattleRestShopSnapshot();
@@ -269,15 +270,17 @@ namespace Dungeon.Runtime.InGame.Battle.Model
 
     public readonly struct BattleRunHudSnapshot
     {
-        public BattleRunHudSnapshot(int floor, int totalFloors, int hp, int maxHp, int gold)
+        public BattleRunHudSnapshot(int floor, int totalFloors, int hp, int maxHp, int gold, int deckCount = 0)
         {
             Floor = floor;
             TotalFloors = totalFloors;
+            DeckCount = deckCount;
             Hp = hp;
             MaxHp = maxHp;
             Gold = gold;
         }
 
+        public int DeckCount { get; }
         public int Floor { get; }
         public int TotalFloors { get; }
         public int Hp { get; }

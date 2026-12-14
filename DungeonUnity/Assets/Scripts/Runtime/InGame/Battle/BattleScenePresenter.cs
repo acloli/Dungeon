@@ -1,5 +1,6 @@
 using Dungeon.Runtime.SceneFlow;
 using System;
+using System.Linq;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using Dungeon.Runtime.InGame.Battle.Model;
@@ -28,7 +29,9 @@ namespace Dungeon.Runtime.InGame.Battle
         private BattleSceneSnapshot _lastSnapshot;
         private Action _onResultBackClicked;
         private Action _onSaveQuitClicked;
-        private int _battleOverlayRequest;
+        private enum Overlay { None, Map, Menu, Deck }
+        private Overlay _battleOverlayRequest;
+        private bool _inspectingDeck;
         private bool _isRendering;
         private bool _renderRequested;
 
@@ -255,12 +258,34 @@ namespace Dungeon.Runtime.InGame.Battle
             RequestRender();
         }
 
-        public void OnBattleMapClicked() => RequestBattleOverlay(1);
-        public void OnBattleMenuClicked() => RequestBattleOverlay(2);
+        public void OnBattleMapClicked() => RequestBattleOverlay(Overlay.Map);
+        public void OnBattleMenuClicked() => RequestBattleOverlay(Overlay.Menu);
 
-        private void RequestBattleOverlay(int overlay)
+        private void OnDeckClicked()
         {
-            if (_lastSnapshot?.CurrentPage != BattleScenePage.Battle || _battleOverlayRequest != 0) return;
+            if (_lastSnapshot?.CurrentPage == BattleScenePage.Battle)
+                RequestBattleOverlay(Overlay.Deck);
+            else if (!_inspectingDeck)
+                InspectDeckAsync(_presenterCts.Token).Forget(Debug.LogException);
+        }
+
+        private async UniTask InspectDeckAsync(CancellationToken ct)
+        {
+            _inspectingDeck = true;
+            try
+            {
+                var cards = _flowService.GetDeckCards().ToArray();
+                await _uiCoordinator.ShowPileInspectAsync(new BattlePileInspectSnapshot(BattlePileType.Deck, cards, true), ct);
+            }
+            finally
+            {
+                _inspectingDeck = false;
+            }
+        }
+
+        private void RequestBattleOverlay(Overlay overlay)
+        {
+            if (_lastSnapshot?.CurrentPage != BattleScenePage.Battle || _battleOverlayRequest != Overlay.None) return;
             _flowService.CancelHandCardSelection();
             _battleOverlayRequest = overlay;
             RequestRender();
@@ -348,19 +373,17 @@ namespace Dungeon.Runtime.InGame.Battle
                     _view.SetSaveQuitVisible(false);
                     await _uiCoordinator.ShowBattleAsync(ct);
                     _battlePagePresenter.Render(snapshot.Combat);
-                    if (_battleOverlayRequest != 0)
+                    if (_battleOverlayRequest != Overlay.None)
                     {
-                        int overlay = _battleOverlayRequest;
-                        try
+                        var overlay = _battleOverlayRequest;
+                        _battleOverlayRequest = Overlay.None;
+                        if (overlay == Overlay.Deck) await InspectDeckAsync(ct);
+                        else if (overlay == Overlay.Map) await _uiCoordinator.ShowBattleMapAsync(snapshot.Map, ct);
+                        else if (await _uiCoordinator.ShowBattleMenuAsync(ct))
                         {
-                            if (overlay == 1) await _uiCoordinator.ShowBattleMapAsync(snapshot.Map, ct);
-                            else if (await _uiCoordinator.ShowBattleMenuAsync(ct))
-                            {
-                                _onSaveQuitClicked?.Invoke();
-                                return;
-                            }
+                            _onSaveQuitClicked?.Invoke();
+                            return;
                         }
-                        finally { _battleOverlayRequest = 0; }
                         _renderRequested = true;
                         break;
                     }
@@ -566,6 +589,11 @@ namespace Dungeon.Runtime.InGame.Battle
         private void RenderHostChrome(BattleSceneSnapshot snapshot)
         {
             _view.RenderRunHud(snapshot.RunHud, 0);
+            bool battle = snapshot.CurrentPage == BattleScenePage.Battle;
+            bool canInspect = battle || snapshot.CurrentPage == BattleScenePage.Map ||
+                snapshot.CurrentPage == BattleScenePage.RestShop || snapshot.CurrentPage == BattleScenePage.Shop;
+            _view.BindRunHud(battle ? OnBattleMapClicked : null, canInspect ? OnDeckClicked : null,
+                battle ? OnBattleMenuClicked : canInspect && !snapshot.Map.CanReturnToReward ? OnSaveQuitClicked : null);
             BattleHostChromeSnapshot hostChrome = snapshot.HostChrome;
             _view.BuildOwnedRelics(hostChrome.OwnedRelics, OnOwnedRelicClicked);
             _view.SetOwnedRelicHint(hostChrome.OwnedRelicHintMessage, hostChrome.SelectedOwnedRelicIndex);

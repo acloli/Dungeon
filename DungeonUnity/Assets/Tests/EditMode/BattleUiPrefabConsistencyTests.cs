@@ -473,6 +473,28 @@ namespace Dungeon.Tests.EditMode
             Assert.That(serialized.FindProperty("_cardTemplate").objectReferenceValue, Is.Not.Null);
         }
 
+        [TestCase(1, 1, 1, true)]
+        [TestCase(3, 6, 6, false)]
+        [TestCase(9, 10, 10, false)]
+        [TestCase(10, 10, 10, true)]
+        [TestCase(14, 15, 10, false)]
+        public void RunHud_ShowsOneStopPerFloorAndReservesBoss(int floor, int total, int count, bool boss)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath("BattleSupplyHudView"));
+            var instance = Object.Instantiate(prefab);
+            try
+            {
+                var hud = instance.GetComponent<BattleSupplyHudView>();
+                hud.Apply(new BattleRunHudSnapshot(floor, total, 64, 80, 99, 12));
+                var route = instance.GetComponentInChildren<RunRouteGraphic>();
+                Assert.That(route.Count, Is.EqualTo(count));
+                Assert.That(route.AtBoss, Is.EqualTo(boss));
+                Assert.That(route.transform.Find("Current").gameObject.activeSelf, Is.EqualTo(!boss));
+                Assert.That(ReadText(GetSerializedReference<Component>(hud, "_deckCount")), Is.EqualTo("12"));
+            }
+            finally { Object.DestroyImmediate(instance); }
+        }
+
         [Test]
         public void PileInspectDialog_HasSerializedViewReferences()
         {
