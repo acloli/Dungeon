@@ -18,13 +18,14 @@ namespace Dungeon.Runtime.InGame.Battle.View
     {
         [SerializeField] private TFTextUGUI _titleText;
         [SerializeField] private Transform _cardRoot;
+        [SerializeField] private ScrollRect _cardScroll;
         [SerializeField] private CardIconView _cardTemplate;
         [SerializeField] private BattlePresentationCatalog _presentationCatalog;
         [SerializeField] private Button _closeButton;
         [SerializeField] [UnityEngine.Serialization.FormerlySerializedAs("_backgroundButton")] private Button _backgroundAreaButton;
 
         private readonly List<CardIconView> _cardViews = new List<CardIconView>();
-        private int _selectedCardIndex = -1;
+        private CardIconView _selectedCard;
         private BattlePileInspectDialogParam _param;
 
         /// <summary>
@@ -36,8 +37,6 @@ namespace Dungeon.Runtime.InGame.Battle.View
             _param = param as BattlePileInspectDialogParam;
             BattlePileInspectSnapshot snapshot = _param?.Snapshot;
             if (snapshot == null) return UniTask.CompletedTask;
-
-            _selectedCardIndex = -1;
 
             if (_titleText != null)
             {
@@ -53,6 +52,8 @@ namespace Dungeon.Runtime.InGame.Battle.View
             }
 
             BuildCards(snapshot.Cards);
+            _cardScroll.StopMovement();
+            _cardScroll.verticalNormalizedPosition = 1f;
             WireButtons();
             return UniTask.CompletedTask;
         }
@@ -64,7 +65,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
         {
             ClearCards();
             UnwireButtons();
-            _selectedCardIndex = -1;
+            _selectedCard = null;
         }
 
         /// <summary>
@@ -88,11 +89,10 @@ namespace Dungeon.Runtime.InGame.Battle.View
                     continue;
                 }
 
-                int cardIndex = i;
                 CardIconView cardView = Instantiate(_cardTemplate, _cardRoot);
                 cardView.gameObject.SetActive(true);
-                cardView.Bind(BattleIconViewModelFactory.CreateCard(model, isSelected: cardIndex == _selectedCardIndex),
-                    () => OnCardClicked(cardIndex));
+                cardView.Bind(BattleIconViewModelFactory.CreateCard(model),
+                    () => OnCardClicked(cardView));
                 _presentationCatalog?.PresentCard(cardView, model, _param.Localization);
                 _cardViews.Add(cardView);
             }
@@ -129,13 +129,12 @@ namespace Dungeon.Runtime.InGame.Battle.View
         /// <summary>
         /// カードクリック通知
         /// </summary>
-        private void OnCardClicked(int index)
+        private void OnCardClicked(CardIconView card)
         {
-            _selectedCardIndex = _selectedCardIndex == index
-                ? BattleSceneConstants.UnselectedCardIndex
-                : index;
-
-            BuildCards(_param?.Snapshot?.Cards);
+            var next = _selectedCard == card ? null : card;
+            _selectedCard?.SetSelected(false);
+            _selectedCard = next;
+            _selectedCard?.SetSelected(true);
         }
 
         /// <summary>
@@ -185,13 +184,10 @@ namespace Dungeon.Runtime.InGame.Battle.View
         /// </summary>
         private void OnBackgroundAreaClicked()
         {
-            if (_selectedCardIndex < 0)
-            {
-                return;
-            }
-
-            _selectedCardIndex = BattleSceneConstants.UnselectedCardIndex;
-            BuildCards(_param?.Snapshot?.Cards);
+            _selectedCard?.SetSelected(false);
+            _selectedCard = null;
         }
+
+        protected override void OnBackgroundClicked() => OnBackgroundAreaClicked();
     }
 }

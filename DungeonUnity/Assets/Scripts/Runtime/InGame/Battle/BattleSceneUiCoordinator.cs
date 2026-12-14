@@ -281,6 +281,7 @@ namespace Dungeon.Runtime.InGame.Battle
             if (_hostView != null)
             {
                 _hostView.SetHostChromeInteractable(false);
+                _hostView.SetRunHudBehindDialog(true);
             }
 
             try
@@ -293,6 +294,7 @@ namespace Dungeon.Runtime.InGame.Battle
             {
                 if (_hostView != null)
                 {
+                    _hostView.SetRunHudBehindDialog(false);
                     _hostView.SetHostChromeInteractable(true);
                 }
             }

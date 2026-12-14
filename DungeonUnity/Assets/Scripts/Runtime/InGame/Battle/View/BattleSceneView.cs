@@ -63,6 +63,17 @@ namespace Dungeon.Runtime.InGame.Battle.View
             _runHud.Apply(snapshot, _localization, recovery);
         }
 
+        /// <summary>
+        /// 札の確認中は冒険情報も暗幕の背面へ移す
+        /// </summary>
+        public void SetRunHudBehindDialog(bool behindDialog)
+        {
+            if (_runHud == null) return;
+            var root = _runHud.GetComponentInParent<UIRoot>();
+            if (root != null)
+                root.SetParent((RectTransform)_runHud.transform, behindDialog ? UILayer.Popup : UILayer.System);
+        }
+
         public void ReleaseRunHud()
         {
             if (_runHud == null) return;

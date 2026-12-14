@@ -312,6 +312,7 @@ namespace Dungeon.Tests.EditMode
 
             public void RenderRunHud(BattleRunHudSnapshot snapshot, int recovery) { }
 
+            public void SetRunHudBehindDialog(bool behindDialog) { }
             public void ReleaseRunHud() { }
 
             public void SetHostChromeInteractable(bool interactable)

@@ -32,6 +32,84 @@ namespace Dungeon.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator PileButtons_OpenTheirOwnCardsAndCloseBackToBattle()
+        {
+            yield return OpenBattle();
+            var view = UnityEngine.Object.FindFirstObjectByType<BattlePageView>();
+            foreach (var (button, pile) in new[]
+            {
+                ("DrawPilePanel", BattlePileType.Draw), ("DiscardPilePanel", BattlePileType.Discard),
+                ("ExhaustPilePanel", BattlePileType.Exhaust)
+            })
+            {
+                view.PresentationRoot.GetComponentsInChildren<Button>().Single(item => item.name == button).onClick.Invoke();
+                yield return WaitForPileDialog();
+                var dialog = UnityEngine.Object.FindFirstObjectByType<PileInspectDialog>();
+                var hud = UnityEngine.Object.FindFirstObjectByType<BattleSupplyHudView>();
+                Assert.That(hud.transform.parent.name, Is.EqualTo("Popup"));
+                var snapshot = _harness.QueryService.CreateSnapshot().PileInspect;
+                Assert.That(snapshot.PileType, Is.EqualTo(pile));
+                var scroll = dialog.GetComponentInChildren<ScrollRect>();
+                Assert.That(scroll.content.GetComponentsInChildren<CardIconView>().Length, Is.EqualTo(snapshot.Cards.Count));
+                Assert.That(scroll.verticalScrollbar.gameObject.activeSelf, Is.False);
+                if (pile == BattlePileType.Draw) yield return Capture("native-pile-inspect.png");
+                dialog.GetComponent<BattleViewportFitter>().Content.Find("CloseButton").GetComponent<Button>().onClick.Invoke();
+                for (int frame = 0; frame < 300 && _harness.QueryService.CreateSnapshot().PileInspect.IsOpen; frame++)
+                    yield return null;
+                Assert.That(_harness.QueryService.CreateSnapshot().PileInspect.IsOpen, Is.False);
+                Assert.That(hud.transform.parent.name, Is.EqualTo("System"));
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator LongPile_ScrollbarReachesLastRowAndSelectionKeepsPosition()
+        {
+            yield return OpenBattle();
+            var deck = _harness.FlowService.GetDeckCards().ToArray();
+            var cards = Enumerable.Range(0, 18).Select(i => deck[i % deck.Length]).ToArray();
+            var snapshot = new BattlePileInspectSnapshot(BattlePileType.Draw, cards, true);
+            var showing = _harness.UiCoordinator.ShowPileInspectAsync(snapshot, CancellationToken.None);
+            yield return WaitForPileDialog();
+            var dialog = UnityEngine.Object.FindFirstObjectByType<PileInspectDialog>();
+            var scroll = dialog.GetComponentInChildren<ScrollRect>();
+            var icons = scroll.content.GetComponentsInChildren<CardIconView>();
+            Assert.That(icons.Length, Is.EqualTo(cards.Length));
+            Assert.That(scroll.content.GetComponent<GridLayoutGroup>().constraintCount, Is.EqualTo(3));
+            Assert.That(scroll.verticalScrollbar.gameObject.activeInHierarchy, Is.True);
+            Assert.That(scroll.verticalScrollbar.size, Is.InRange(.01f, .99f));
+            Assert.That(scroll.verticalNormalizedPosition, Is.EqualTo(1f).Within(.01f));
+            yield return Capture("native-pile-inspect-overflow.png");
+
+            scroll.verticalScrollbar.value = 0f;
+            yield return null;
+            Assert.That(scroll.verticalNormalizedPosition, Is.EqualTo(0f).Within(.01f));
+            var last = icons.Last();
+            var cardBounds = RectTransformUtility.CalculateRelativeRectTransformBounds(scroll.viewport, last.transform);
+            Assert.That(cardBounds.min.y, Is.GreaterThanOrEqualTo(scroll.viewport.rect.yMin - 1f));
+            last.GetComponent<Button>().onClick.Invoke();
+            yield return null;
+            Assert.That(last != null && last.transform.Find("SelectionHighlight").gameObject.activeSelf, Is.True);
+            Assert.That(scroll.verticalNormalizedPosition, Is.EqualTo(0f).Within(.01f));
+            dialog.GetComponent<BattleViewportFitter>().Content.Find("CloseButton").GetComponent<Button>().onClick.Invoke();
+            yield return showing.ToCoroutine();
+        }
+
+        private static IEnumerator WaitForPileDialog()
+        {
+            for (int frame = 0; frame < 300; frame++)
+            {
+                var dialog = UnityEngine.Object.FindFirstObjectByType<PileInspectDialog>();
+                if (dialog != null && dialog.CanvasGroup.interactable)
+                {
+                    yield return null;
+                    yield break;
+                }
+                yield return null;
+            }
+            Assert.Fail("札の確認画面が開かなかった");
+        }
+
+        [UnityTest]
         public IEnumerator RunResult_ReviewsFinalInventoryAndReturnsThroughHome()
         {
             _harness = new BattleScenePlayModeHarness();

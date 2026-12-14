@@ -37,7 +37,7 @@ namespace Dungeon.Runtime.Common.UI.MultiIcon
             SetText(_quantityText, icon.ShowQuantity ? icon.Quantity.ToString() : string.Empty);
             SetBadgeVisible(_costText, icon.ShowCost);
             SetActive(_quantityText, icon.ShowQuantity);
-            SetActive(_selectionHighlight, icon.IsSelected);
+            SetSelected(icon.IsSelected);
             SetDisabledState(!icon.IsAffordable || !icon.IsInteractable);
             ApplyRarityColor(icon.Rarity);
             WireClick(onClick, icon.IsInteractable);
@@ -52,7 +52,7 @@ namespace Dungeon.Runtime.Common.UI.MultiIcon
         }
 
         /// <summary>
-        /// アイコン下部の補助ラベルを設定する
+        /// アイコン下部の補助ラベルを設定
         /// </summary>
         protected void SetFooterLabel(string value, bool isVisible)
         {
@@ -69,6 +69,11 @@ namespace Dungeon.Runtime.Common.UI.MultiIcon
             SetActive(_descriptionText, !isCompact);
             SetBadgeVisible(_costText, !isCompact && _costText != null && !string.IsNullOrEmpty(_costText.text));
             SetActive(_quantityText, !isCompact && _quantityText != null && !string.IsNullOrEmpty(_quantityText.text));
+        }
+
+        public void SetSelected(bool selected)
+        {
+            SetActive(_selectionHighlight, selected);
         }
 
         public void SetArtSprite(Sprite sprite)
