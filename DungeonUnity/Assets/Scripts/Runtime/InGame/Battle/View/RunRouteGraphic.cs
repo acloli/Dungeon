@@ -6,6 +6,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
     /// <summary>
     /// 分岐を同じ階にまとめたヘッダーの経路
     /// </summary>
+    [RequireComponent(typeof(CanvasRenderer))]
     public sealed class RunRouteGraphic : MaskableGraphic
     {
         private static readonly Color32 Passed = new Color32(72, 232, 221, 255);

@@ -32,6 +32,22 @@ namespace Dungeon.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator RunHeader_DenseRouteKeepsPawClearOfBoss()
+        {
+            yield return OpenBattle();
+            var hud = UnityEngine.Object.FindFirstObjectByType<BattleSupplyHudView>();
+            UnityEngine.Object.FindFirstObjectByType<BattleSceneView>()
+                .RenderRunHud(new BattleRunHudSnapshot(9, 10, 64, 80, 99, 12), 0);
+            yield return null;
+            var route = hud.GetComponentInChildren<RunRouteGraphic>();
+            var paw = (RectTransform)route.transform.Find("Current");
+            var boss = (RectTransform)route.transform.Find("Boss");
+            Assert.That(route.canvasRenderer.GetMesh().vertexCount, Is.GreaterThan(0));
+            Assert.That(paw.localPosition.x + paw.rect.width / 2, Is.LessThan(boss.localPosition.x - boss.rect.width / 2));
+            yield return Capture("native-header-ten.png");
+        }
+
+        [UnityTest]
         public IEnumerator RunHeader_DeckShowsPermanentCardsAndTogglesWithoutChangingHand()
         {
             yield return OpenBattle();
@@ -50,11 +66,61 @@ namespace Dungeon.Tests.PlayMode
             var scroll = dialog.GetComponentInChildren<ScrollRect>();
             Assert.That(scroll.content.GetComponentsInChildren<CardIconView>().Length, Is.EqualTo(before.Length));
             yield return Capture("native-deck.png");
+            AssertHeaderHit(deck);
+            var fade = root.Find("BottomFade").GetComponent<PileEdgeFade>();
+            Assert.That(fade.canvasRenderer.GetAlpha(), Is.GreaterThan(.9f));
+            scroll.verticalNormalizedPosition = .25f;
+            yield return null;
+            scroll.content.GetComponentsInChildren<CardIconView>()[4].GetComponent<Button>().onClick.Invoke();
+            yield return null;
+            var detail = root.Find("DetailShade/DetailCard");
+            Assert.That(detail.gameObject.activeInHierarchy, Is.True);
+            yield return Capture("native-deck-detail.png");
+            detail.GetComponent<Button>().onClick.Invoke();
+            yield return null;
+            Assert.That(detail.gameObject.activeInHierarchy, Is.False);
+            Assert.That(scroll.verticalNormalizedPosition, Is.EqualTo(.25f).Within(.01f));
+
+            var route = header.Find("Floor").GetComponent<Button>();
+            AssertHeaderHit(route);
+            route.onClick.Invoke();
+            for (int i = 0; i < 300; i++)
+            {
+                var preview = UnityEngine.Object.FindFirstObjectByType<MapPage>();
+                if (preview != null && preview.CanvasGroup.interactable && deck.interactable) break;
+                yield return null;
+            }
+            Assert.That(UnityEngine.Object.FindFirstObjectByType<MapPage>(), Is.Not.Null);
+            yield return null;
+            AssertHeaderHit(deck);
+            deck.onClick.Invoke();
+            yield return WaitForPileDialog();
+            dialog = UnityEngine.Object.FindFirstObjectByType<PileInspectDialog>();
+            scroll = dialog.GetComponentInChildren<ScrollRect>();
+            Assert.That(scroll.verticalNormalizedPosition, Is.EqualTo(.25f).Within(.01f));
+            scroll.verticalNormalizedPosition = 0;
+            yield return null;
+            yield return null;
+            Assert.That(dialog.GetComponentInChildren<PileEdgeFade>().canvasRenderer.GetAlpha(), Is.LessThan(.01f));
             deck.onClick.Invoke();
             for (int i = 0; i < 300 && dialog != null && dialog.gameObject.activeInHierarchy; i++) yield return null;
             Assert.That(dialog == null || !dialog.gameObject.activeInHierarchy, Is.True);
             CollectionAssert.AreEqual(before, _harness.FlowService.GetDeckCards());
             Assert.That(_harness.QueryService.CreateSnapshot().Combat.HandCount, Is.EqualTo(hand));
+        }
+
+        private static void AssertHeaderHit(Button button)
+        {
+            var rect = (RectTransform)button.transform;
+            var system = UnityEngine.Object.FindFirstObjectByType<EventSystem>();
+            var results = new System.Collections.Generic.List<RaycastResult>();
+            system.RaycastAll(new PointerEventData(system)
+            {
+                position = RectTransformUtility.WorldToScreenPoint(null, rect.TransformPoint(rect.rect.center))
+            }, results);
+            Assert.That(results, Is.Not.Empty);
+            Assert.That(results[0].gameObject.GetComponentInParent<Button>(), Is.SameAs(button), results[0].gameObject.name);
+            Assert.That(button.IsInteractable(), Is.True);
         }
 
         [UnityTest]

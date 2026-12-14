@@ -19,6 +19,8 @@ namespace Dungeon.Runtime.InGame.Battle
         private readonly IUIService _uiService;
         private readonly ILocalizationService _localization;
         private IBattleSceneHostView _hostView;
+        private float _deckPosition = 1f;
+        private bool _resumeDeck;
 
         public BattleSceneUiCoordinator(IUIService uiService, ILocalizationService localization = null)
         {
@@ -67,19 +69,25 @@ namespace Dungeon.Runtime.InGame.Battle
         public async UniTask ShowBattleMapAsync(BattleMapSnapshot snapshot, CancellationToken ct)
         {
             var returned = new UniTaskCompletionSource();
+            bool switchingToDeck = false;
             _hostView.SetHostChromeInteractable(false);
             _hostView.SetBattleVisible(false);
             try
             {
                 await _uiService.ShowPageAsync<MapPage>(new BattleMapPageParam(snapshot, null,
                     () => returned.TrySetResult(), localization: _localization), ct);
-                _hostView.BindHudOverlay(() => returned.TrySetResult(), true, false);
+                _hostView.BindHudOverlay(() => returned.TrySetResult(), () =>
+                {
+                    switchingToDeck = true;
+                    returned.TrySetResult();
+                }, true, false);
                 await returned.Task.AttachExternalCancellation(ct);
             }
             finally
             {
                 if (!ct.IsCancellationRequested)
                 {
+                    if (!switchingToDeck) _resumeDeck = false;
                     await _uiService.ClearStackAsync(ct);
                     _hostView.SetBattleVisible(true);
                     _hostView.SetHostChromeInteractable(true);
@@ -287,10 +295,19 @@ namespace Dungeon.Runtime.InGame.Battle
 
             try
             {
-                await _uiService.ShowDialogAsync<PileInspectDialog>(
-                    BattleDialogOpenParams.SingleUse(new BattlePileInspectDialogParam(snapshot, _localization,
-                        close => _hostView?.BindHudOverlay(close, false, snapshot.PileType == Domain.BattlePileType.Deck))),
-                    ct);
+                bool deck = snapshot.PileType == Domain.BattlePileType.Deck;
+                var param = new BattlePileInspectDialogParam(snapshot, _localization,
+                    close => _hostView?.BindHudOverlay(close, () =>
+                    {
+                        _resumeDeck = deck;
+                        close();
+                    }, false, deck))
+                {
+                    ScrollPosition = deck && _resumeDeck ? _deckPosition : 1f
+                };
+                _resumeDeck = false;
+                await _uiService.ShowDialogAsync<PileInspectDialog>(BattleDialogOpenParams.SingleUse(param), ct);
+                _deckPosition = deck ? param.ScrollPosition : 1f;
             }
             finally
             {

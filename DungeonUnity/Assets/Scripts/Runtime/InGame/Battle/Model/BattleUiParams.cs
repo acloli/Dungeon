@@ -300,6 +300,7 @@ namespace Dungeon.Runtime.InGame.Battle.Model
     public sealed class BattlePileInspectDialogParam
     {
         public Action<Action> BindClose { get; }
+        public float ScrollPosition { get; set; } = 1f;
 
         public BattlePileInspectDialogParam(BattlePileInspectSnapshot snapshot, ILocalizationService localization = null,
             Action<Action> bindClose = null)

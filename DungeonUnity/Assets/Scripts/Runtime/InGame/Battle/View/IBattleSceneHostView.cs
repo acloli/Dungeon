@@ -22,7 +22,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
         void RenderRunHud(BattleRunHudSnapshot snapshot, int recovery);
         void SetRunHudBehindDialog(bool behindDialog);
         void BindRunHud(Action map, Action deck, Action menu);
-        void BindHudOverlay(Action close, bool mapOpen, bool deckOpen);
+        void BindHudOverlay(Action close, Action switchView, bool mapOpen, bool deckOpen);
         void ReleaseRunHud();
         void WireHostBackgroundClick(Action onClicked);
         void UnwireHostBackgroundClick();

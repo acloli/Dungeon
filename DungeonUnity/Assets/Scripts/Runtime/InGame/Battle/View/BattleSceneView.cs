@@ -78,11 +78,11 @@ namespace Dungeon.Runtime.InGame.Battle.View
             action?.Invoke();
         }
 
-        public void BindHudOverlay(Action close, bool mapOpen, bool deckOpen)
+        public void BindHudOverlay(Action close, Action switchView, bool mapOpen, bool deckOpen)
         {
             if (_runHud == null) return;
-            Action map = mapOpen ? close : _openMap == null ? null : () => { _openMap(); close(); };
-            Action deck = deckOpen ? close : () => { _openDeck?.Invoke(); close(); };
+            Action map = mapOpen ? close : _openMap == null ? null : () => { _openMap(); switchView(); };
+            Action deck = deckOpen ? close : () => { _openDeck?.Invoke(); switchView(); };
             _runHud.Bind(map, deck, null, deckOpen);
         }
 

@@ -24,6 +24,9 @@ namespace Dungeon.Runtime.InGame.Battle.View
         [SerializeField] private Button _closeButton;
         [SerializeField] [UnityEngine.Serialization.FormerlySerializedAs("_backgroundButton")] private Button _backgroundAreaButton;
 
+        [SerializeField] private Button _detailShade;
+        [SerializeField] private CardIconView _detailCard;
+
         private readonly List<CardIconView> _cardViews = new List<CardIconView>();
         private CardIconView _selectedCard;
         private BattlePileInspectDialogParam _param;
@@ -38,7 +41,9 @@ namespace Dungeon.Runtime.InGame.Battle.View
             BattlePileInspectSnapshot snapshot = _param?.Snapshot;
             if (snapshot == null) return UniTask.CompletedTask;
 
-            if (_titleText != null)
+            bool deck = snapshot.PileType == BattlePileType.Deck;
+            _titleText.gameObject.SetActive(!deck);
+            if (!deck)
             {
                 (string key, string fallback) = snapshot.PileType switch
                 {
@@ -51,10 +56,9 @@ namespace Dungeon.Runtime.InGame.Battle.View
                     : BattleIconViewModelFactory.Localize(_param.Localization, key, fallback);
             }
 
-            bool deck = snapshot.PileType == BattlePileType.Deck;
-            _titleText.gameObject.SetActive(!deck);
             _closeButton.gameObject.SetActive(!deck);
             _cardScroll.GetComponent<RectTransform>().offsetMax = new Vector2(0, deck ? -200 : -315);
+            _detailShade.gameObject.SetActive(false);
             BuildCards(snapshot.Cards);
             _cardScroll.StopMovement();
             _cardScroll.verticalNormalizedPosition = 1f;
@@ -62,13 +66,26 @@ namespace Dungeon.Runtime.InGame.Battle.View
             return UniTask.CompletedTask;
         }
 
-        /// <summary>
-        /// 閉じる処理
-        /// </summary>
-        protected override void OnOpened() => _param?.BindClose?.Invoke(Close);
+        protected override void OnOpened()
+        {
+            _param?.BindClose?.Invoke(Close);
+            if (_param?.Snapshot.PileType != BattlePileType.Deck) return;
+            Canvas.ForceUpdateCanvases();
+            _cardScroll.verticalNormalizedPosition = _param.ScrollPosition;
+            _cardScroll.onValueChanged.AddListener(RememberPosition);
+        }
+
+        private void Update()
+        {
+            if (UnityEngine.InputSystem.Keyboard.current?.escapeKey.wasPressedThisFrame != true) return;
+            if (_detailShade.gameObject.activeSelf) OnBackgroundAreaClicked();
+            else Close();
+        }
 
         protected override void OnClosed()
         {
+            _detailCard.Clear();
+            _detailShade.gameObject.SetActive(false);
             ClearCards();
             UnwireButtons();
             _selectedCard = null;
@@ -98,7 +115,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
                 CardIconView cardView = Instantiate(_cardTemplate, _cardRoot);
                 cardView.gameObject.SetActive(true);
                 cardView.Bind(BattleIconViewModelFactory.CreateCard(model),
-                    () => OnCardClicked(cardView));
+                    () => OnCardClicked(cardView, model));
                 _presentationCatalog?.PresentCard(cardView, model, _param.Localization);
                 _cardViews.Add(cardView);
             }
@@ -135,12 +152,17 @@ namespace Dungeon.Runtime.InGame.Battle.View
         /// <summary>
         /// カードクリック通知
         /// </summary>
-        private void OnCardClicked(CardIconView card)
+        private void OnCardClicked(CardIconView card, RuntimeCard model)
         {
             var next = _selectedCard == card ? null : card;
             _selectedCard?.SetSelected(false);
             _selectedCard = next;
             _selectedCard?.SetSelected(true);
+            _cardScroll.StopMovement();
+            _detailShade.gameObject.SetActive(next != null);
+            if (next == null) return;
+            _detailCard.Bind(BattleIconViewModelFactory.CreateCard(model), OnBackgroundAreaClicked);
+            _presentationCatalog?.PresentCard(_detailCard, model, _param.Localization);
         }
 
         /// <summary>
@@ -149,6 +171,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
         private void WireButtons()
         {
             UnwireButtons();
+            _detailShade.onClick.AddListener(OnBackgroundAreaClicked);
 
             if (_closeButton != null)
             {
@@ -166,6 +189,8 @@ namespace Dungeon.Runtime.InGame.Battle.View
         /// </summary>
         private void UnwireButtons()
         {
+            _detailShade.onClick.RemoveListener(OnBackgroundAreaClicked);
+            _cardScroll.onValueChanged.RemoveListener(RememberPosition);
             if (_closeButton != null)
             {
                 _closeButton.onClick.RemoveListener(OnCloseClicked);
@@ -175,6 +200,12 @@ namespace Dungeon.Runtime.InGame.Battle.View
             {
                 _backgroundAreaButton.onClick.RemoveListener(OnBackgroundAreaClicked);
             }
+        }
+
+        private void RememberPosition(Vector2 position)
+        {
+            if (_param?.Snapshot.PileType == BattlePileType.Deck)
+                _param.ScrollPosition = Mathf.Clamp01(position.y);
         }
 
         /// <summary>
@@ -190,6 +221,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
         /// </summary>
         private void OnBackgroundAreaClicked()
         {
+            _detailShade.gameObject.SetActive(false);
             _selectedCard?.SetSelected(false);
             _selectedCard = null;
         }

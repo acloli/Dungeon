@@ -10,6 +10,7 @@ GameObject:
   m_Component:
   - component: {fileID: 912939148179015580}
   - component: {fileID: 2310318252308776810}
+  - component: {fileID: 4516226812596916122}
   m_Layer: 0
   m_Name: Route
   m_TagString: Untagged
@@ -58,6 +59,14 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
+--- !u!222 &4516226812596916122
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 354393825140936601}
+  m_CullTransparentMesh: 1
 --- !u!1 &1441236020355766759
 GameObject:
   m_ObjectHideFlags: 0
