@@ -72,30 +72,44 @@ namespace Dungeon.Runtime.InGame.Battle
         /// </summary>
         public async UniTask ShowBattleMapAsync(BattleMapSnapshot snapshot, CancellationToken ct)
         {
-            var returned = new UniTaskCompletionSource();
+            var supply = _uiService.CurrentPage as BattleSupplyPage;
+            var host = _hostView;
             bool switchingToDeck = false;
-            _hostView.SetHostChromeInteractable(false);
-            _hostView.SetBattleVisible(false);
+            host.SetHostChromeInteractable(false);
+            if (supply != null) supply.SetInputEnabled(false);
             try
             {
-                await _uiService.ShowPageAsync<MapPage>(new BattleMapPageParam(snapshot, null,
-                    () => returned.TrySetResult(), localization: _localization), ct);
-                _hostView.BindHudOverlay(() => returned.TrySetResult(), () =>
-                {
-                    switchingToDeck = true;
-                    returned.TrySetResult();
-                }, true, false);
-                await returned.Task.AttachExternalCancellation(ct);
+                switchingToDeck = await _overlays.WithOverlayAsync<MapPage, bool>(BattleUiAddressCatalog.MapPage,
+                    async (page, group, shield, token) =>
+                    {
+                        var returned = new UniTaskCompletionSource<bool>();
+                        IUIPageLifecycle lifecycle = page;
+                        await lifecycle.OnInitializeAsync(token);
+                        await lifecycle.OnPreOpenAsync(new BattleMapPageParam(snapshot, null,
+                            () => returned.TrySetResult(false), localization: _localization), token);
+                        var motion = page.CreatePreviewTransition();
+                        host.BindHudOverlay(null, null, true, false);
+                        await motion.PlayShowAsync(group, token);
+                        lifecycle.OnOpened();
+                        if (shield != null) shield.enabled = false;
+                        if (supply == null) host.SetBattleVisible(false);
+                        host.BindHudOverlay(() => returned.TrySetResult(false), () => returned.TrySetResult(true), true, false);
+                        bool deck = await returned.Task.AttachExternalCancellation(token);
+                        host.SetHostChromeInteractable(false);
+                        if (shield != null) shield.enabled = true;
+                        if (supply == null) host.SetBattleVisible(true);
+                        await lifecycle.OnPreCloseAsync(token);
+                        await motion.PlayHideAsync(group, token);
+                        lifecycle.OnClosed();
+                        return deck;
+                    }, page => ((IUIPageLifecycle)page).OnTerminate(), ct);
             }
             finally
             {
-                if (!ct.IsCancellationRequested)
-                {
-                    if (!switchingToDeck) _resumeDeck = false;
-                    await _uiService.ClearStackAsync(ct);
-                    _hostView.SetBattleVisible(true);
-                    _hostView.SetHostChromeInteractable(true);
-                }
+                if (!switchingToDeck) _resumeDeck = false;
+                if (supply != null) supply.SetInputEnabled(true);
+                if (!ct.IsCancellationRequested && _hostView != null)
+                    host.SetHostChromeInteractable(true);
             }
         }
 

@@ -32,6 +32,8 @@ namespace Dungeon.Runtime.InGame.Battle
         private enum Overlay { None, Map, Menu, Deck }
         private Overlay _battleOverlayRequest;
         private bool _inspectingDeck;
+        private bool _browsing;
+        private Overlay _nextPreview;
         private bool _menuOpen;
         private bool _isRendering;
         private bool _renderRequested;
@@ -267,8 +269,38 @@ namespace Dungeon.Runtime.InGame.Battle
         {
             if (_lastSnapshot?.CurrentPage == BattleScenePage.Battle)
                 RequestBattleOverlay(Overlay.Deck);
-            else if (!_inspectingDeck)
-                InspectDeckAsync(_presenterCts.Token).Forget(Debug.LogException);
+            else
+                RequestPreview(Overlay.Deck);
+        }
+
+        private void OnSupplyMapClicked() => RequestPreview(Overlay.Map);
+
+        // 補給ページの入力待ちを維持し、閉じてから次の閲覧画面へ切り替える
+        private void RequestPreview(Overlay overlay)
+        {
+            if (_menuOpen || _lastSnapshot == null) return;
+            _nextPreview = overlay;
+            if (!_browsing) BrowseAsync(_presenterCts.Token).Forget(Debug.LogException);
+        }
+
+        private async UniTask BrowseAsync(CancellationToken ct)
+        {
+            _browsing = true;
+            try
+            {
+                while (_nextPreview != Overlay.None)
+                {
+                    ct.ThrowIfCancellationRequested();
+                    var next = _nextPreview;
+                    _nextPreview = Overlay.None;
+                    if (next == Overlay.Map) await _uiCoordinator.ShowBattleMapAsync(_lastSnapshot.Map, ct);
+                    else await InspectDeckAsync(ct);
+                }
+            }
+            finally
+            {
+                _browsing = false;
+            }
         }
 
         private async UniTask InspectDeckAsync(CancellationToken ct)
@@ -298,7 +330,7 @@ namespace Dungeon.Runtime.InGame.Battle
         /// </summary>
         public void OnSaveQuitClicked()
         {
-            if (_menuOpen || _inspectingDeck || _lastSnapshot == null || _lastSnapshot.Map.CanReturnToReward) return;
+            if (_menuOpen || _browsing || _inspectingDeck || _lastSnapshot == null || _lastSnapshot.Map.CanReturnToReward) return;
             var page = _lastSnapshot.CurrentPage;
             if (page == BattleScenePage.Map || page == BattleScenePage.RestShop || page == BattleScenePage.Shop)
                 OpenMenuAsync(_presenterCts.Token).Forget(Debug.LogException);
@@ -602,7 +634,8 @@ namespace Dungeon.Runtime.InGame.Battle
             bool battle = snapshot.CurrentPage == BattleScenePage.Battle;
             bool canInspect = battle || snapshot.CurrentPage == BattleScenePage.Map ||
                 snapshot.CurrentPage == BattleScenePage.RestShop || snapshot.CurrentPage == BattleScenePage.Shop;
-            _view.BindRunHud(battle ? OnBattleMapClicked : null, canInspect ? OnDeckClicked : null,
+            bool supply = snapshot.CurrentPage == BattleScenePage.RestShop || snapshot.CurrentPage == BattleScenePage.Shop;
+            _view.BindRunHud(battle ? OnBattleMapClicked : supply ? OnSupplyMapClicked : null, canInspect ? OnDeckClicked : null,
                 battle ? OnBattleMenuClicked : canInspect && !snapshot.Map.CanReturnToReward ? OnSaveQuitClicked : null);
             BattleHostChromeSnapshot hostChrome = snapshot.HostChrome;
             _view.BuildOwnedRelics(hostChrome.OwnedRelics, OnOwnedRelicClicked);

@@ -5,6 +5,7 @@ using Dungeon.Runtime.InGame.Battle.View;
 using TFramework.Resource;
 using TFramework.UI;
 using UnityEngine;
+using UnityEngine.UI;
 using VContainer;
 using VContainer.Unity;
 
@@ -28,12 +29,13 @@ namespace Dungeon.Runtime.InGame.Battle
             Func<T, IUIAnimation> motion, Func<T, CancellationToken, UniTask<TResult>> wait,
             CancellationToken ct) where T : Component, IUIDialog
         {
-            return await WithOverlayAsync<T, TResult>(address, async (dialog, group, token) =>
+            return await WithOverlayAsync<T, TResult>(address, async (dialog, group, shield, token) =>
             {
                 await dialog.OnPreOpenAsync(param, token);
                 Canvas.ForceUpdateCanvases();
                 var transition = motion(dialog);
                 await transition.PlayShowAsync(group, token);
+                if (shield != null) shield.enabled = false;
                 dialog.OnOpened();
                 TResult result = await wait(dialog, token);
                 await dialog.OnPreCloseAsync(token);
@@ -44,14 +46,14 @@ namespace Dungeon.Runtime.InGame.Battle
         }
 
         public async UniTask<TResult> WithOverlayAsync<T, TResult>(string address,
-            Func<T, CanvasGroup, CancellationToken, UniTask<TResult>> show, Action<T> terminate,
+            Func<T, CanvasGroup, Image, CancellationToken, UniTask<TResult>> show, Action<T> terminate,
             CancellationToken ct) where T : Component
         {
             var root = UnityEngine.Object.FindFirstObjectByType<UIRoot>();
             if (root == null) throw new InvalidOperationException("UIRoot が見つかりません");
             var parent = root.GetLayerContainer(UILayer.Dialog);
             var hud = root.GetComponentInChildren<BattleSupplyHudView>();
-            var shield = hud != null ? hud.GetComponent<UnityEngine.UI.Image>() : null;
+            var shield = hud != null ? hud.GetComponent<Image>() : null;
             T view = null;
             if (shield != null) shield.enabled = true;
             try
@@ -65,9 +67,7 @@ namespace Dungeon.Runtime.InGame.Battle
                 rect.offsetMin = rect.offsetMax = Vector2.zero;
                 _injector.InjectGameObject(view.gameObject);
                 view.gameObject.SetActive(true);
-                var task = show(view, group, ct);
-                if (shield != null) shield.enabled = false;
-                return await task;
+                return await show(view, group, shield, ct);
             }
             finally
             {

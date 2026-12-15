@@ -78,7 +78,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
                 TFTextUGUI label = _returnButton.GetComponentInChildren<TFTextUGUI>(true);
                 if (label != null)
                 {
-                    label.text = readOnly ? "戦闘に戻る" : "報酬に戻る";
+                    label.text = readOnly ? "続ける" : "報酬に戻る";
                     label.SetLocalizationKey(readOnly ? "battle.menu.resume" : "battle.reward.return");
                 }
             }
@@ -257,16 +257,21 @@ namespace Dungeon.Runtime.InGame.Battle.View
 
         protected override UniTask OnPreOpenAsync(object param, CancellationToken ct)
         {
+            ct.ThrowIfCancellationRequested();
+            Canvas.ForceUpdateCanvases();
             Apply(param as BattleMapPageParam);
             return UniTask.CompletedTask;
         }
 
-        protected override void OnOpened()
+        public IUIAnimation CreatePreviewTransition()
         {
-            if (_param != null)
-            {
-                SetScrollPosition(_param.Snapshot.CurrentFloor);
-            }
+            var rect = (RectTransform)transform;
+            var home = rect.anchoredPosition;
+            var background = GetComponent<Image>();
+            var color = background.color;
+            background.color = new Color(color.r, color.g, color.b, 1);
+            return new RunTransition(.24f, .18f, (progress, _) =>
+                rect.anchoredPosition = home + Vector2.right * (rect.rect.width * (1 - progress)));
         }
 
         protected override void OnClosed()
