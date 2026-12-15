@@ -195,3 +195,12 @@ battle.result.cards,カード,Cards,卡牌,卡牌,카드
 battle.result.relics,レリック,Relics,遗物,遺物,유물
 battle.result.empty,なし,None,无,無,없음
 battle.result.back,結果に戻る,Back to Results,返回结算,返回結算,결과로 돌아가기
+run.menu.title,メニュー,Menu,菜单,選單,메뉴
+run.menu.music,BGM,Music,音乐,音樂,배경음
+run.menu.sound,効果音,SFX,音效,音效,효과음
+run.menu.resume,続ける,Resume,继续,繼續,계속하기
+run.menu.suspend,中断する,Suspend,中断,中斷,중단하기
+run.menu.abandon,あきらめる,Abandon,放弃,放棄,포기하기
+run.menu.back,戻る,Back,返回,返回,돌아가기
+run.menu.ask_suspend,冒険を中断しますか？,Suspend this run?,要中断冒险吗？,要中斷冒險嗎？,모험을 중단할까요?
+run.menu.ask_abandon,冒険をあきらめますか？\n再開できません。,Abandon this run?\nYou can’t resume it.,要放弃冒险吗？\n放弃后无法继续。,要放棄冒險嗎？\n放棄後無法繼續。,모험을 포기할까요?\n다시 시작할 수 없습니다.
