@@ -56,7 +56,8 @@ namespace Dungeon.Runtime.InGame.Battle
 
             _hostView.SetBattleVisible(false);
 
-            BattleMapPageParam param = new BattleMapPageParam(snapshot, onMapNodeClicked, onReturnToReward, onSaveQuit,
+            // 冒険中のメニューは共通ヘッダーから開き、ページ内の入口は重複させない
+            BattleMapPageParam param = new BattleMapPageParam(snapshot, onMapNodeClicked, onReturnToReward,
                 canTravelWithReturn: true, localization: _localization);
             if (_uiService.CurrentPage is MapPage currentMapPage)
             {

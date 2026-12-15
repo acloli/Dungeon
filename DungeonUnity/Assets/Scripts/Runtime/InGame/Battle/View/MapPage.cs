@@ -62,8 +62,8 @@ namespace Dungeon.Runtime.InGame.Battle.View
                 ? _scrollRect.content.anchoredPosition : Vector2.zero;
             _param = param;
             BindAction(_returnButton, param?.OnReturn);
-            // メニューは共通ヘッダーの歯車から開く
-            BindAction(_saveQuitButton, null);
+            // 共通ヘッダーがない単独表示ではページ内の入口を使う
+            BindAction(_saveQuitButton, param != null && !param.IsReadOnly ? param.OnSaveQuit : null);
             if (_param == null)
             {
                 ClearDynamicButtons();
