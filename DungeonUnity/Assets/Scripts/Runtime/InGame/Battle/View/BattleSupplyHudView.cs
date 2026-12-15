@@ -60,6 +60,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
         {
             button.onClick.RemoveAllListeners();
             button.interactable = action != null;
+            if (button.targetGraphic != null) button.targetGraphic.raycastTarget = action != null;
             if (action != null) button.onClick.AddListener(action.Invoke);
         }
 
