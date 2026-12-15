@@ -6,6 +6,7 @@
     "TFramework.Localization",
     "TFramework.MasterData",
     "TFramework.Scene",
+    "TFramework.Resource",
     "TFramework.UI",
     "Unity.TextMeshPro",
     "Unity.InputSystem",
