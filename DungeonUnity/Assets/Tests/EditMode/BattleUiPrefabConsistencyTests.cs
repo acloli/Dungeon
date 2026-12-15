@@ -497,6 +497,28 @@ namespace Dungeon.Tests.EditMode
             finally { Object.DestroyImmediate(instance); }
         }
 
+        [TestCase(0)]
+        [TestCase(1)]
+        [TestCase(62)]
+        [TestCase(80)]
+        public void RunHud_HealthUsesRoundedLeftAnchoredWidth(int hp)
+        {
+            var instance = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath("BattleSupplyHudView")));
+            try
+            {
+                var hud = instance.GetComponent<BattleSupplyHudView>();
+                hud.Apply(new BattleRunHudSnapshot(1, 8, hp, 80, 0, 12));
+                var fill = GetSerializedReference<Image>(hud, "_healthFill");
+                var track = (RectTransform)fill.transform.parent;
+                Assert.That(fill.type, Is.EqualTo(Image.Type.Sliced));
+                Assert.That(fill.rectTransform.pivot.x, Is.Zero);
+                Assert.That(fill.rectTransform.anchoredPosition.x, Is.Zero);
+                Assert.That(fill.enabled, Is.EqualTo(hp > 0));
+                Assert.That(fill.rectTransform.rect.width, Is.EqualTo(track.rect.width * hp / 80f).Within(.01f));
+            }
+            finally { Object.DestroyImmediate(instance); }
+        }
+
         [Test]
         public void PileInspectDialog_HasSerializedViewReferences()
         {

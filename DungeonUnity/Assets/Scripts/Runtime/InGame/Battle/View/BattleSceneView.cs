@@ -65,7 +65,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
             if (_runHud == null) return;
             _runHud.Bind(_chromeEnabled && _openMap != null ? () => InvokeHeader(_openMap) : null,
                 _chromeEnabled && _openDeck != null ? () => InvokeHeader(_openDeck) : null,
-                _chromeEnabled && _openMenu != null ? () => InvokeHeader(_openMenu) : null, false);
+                _chromeEnabled && _openMenu != null ? () => InvokeHeader(_openMenu) : null, false, showRoute: _openMap != null);
         }
 
         private void InvokeHeader(Action action)
@@ -83,7 +83,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
             if (_runHud == null) return;
             Action map = mapOpen ? close : _openMap == null ? null : () => { _openMap(); switchView(); };
             Action deck = deckOpen ? close : () => { _openDeck?.Invoke(); switchView(); };
-            _runHud.Bind(map, deck, null, deckOpen);
+            _runHud.Bind(map, deck, null, deckOpen, mapOpen, map != null);
         }
 
         public void RenderRunHud(BattleRunHudSnapshot snapshot, int recovery)

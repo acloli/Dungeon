@@ -15,6 +15,15 @@ namespace Dungeon.Runtime.InGame.Battle.View
         private int _count = 6;
         private int _position = 2;
 
+        private bool _highlighted;
+
+        public void SetHighlighted(bool highlighted)
+        {
+            if (_highlighted == highlighted) return;
+            _highlighted = highlighted;
+            SetVerticesDirty();
+        }
+
         public int Count => _count;
         public bool AtBoss => _position == _count - 1;
         public Vector2 CurrentPoint => Point(Progress(_position));
@@ -47,6 +56,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
             mesh.Clear();
             if (_count < 2) return;
             float end = Progress(_position);
+            Color32 ahead = _highlighted ? new Color32(184, 165, 240, 255) : Ahead;
             for (int i = 0; i < 100 && i * .01f < end; i++)
             {
                 var start = Point(i * .01f);
@@ -61,12 +71,12 @@ namespace Dungeon.Runtime.InGame.Battle.View
                 mesh.AddTriangle(index, index + 2, index + 3);
             }
             for (float t = end + .034f; t < 1f; t += .034f)
-                Disc(mesh, Point(t), 3.6f, Ahead);
+                Disc(mesh, Point(t), 3.6f, ahead);
             for (int i = 0; i < _count - 1; i++)
             {
                 if (i == _position) continue;
                 Vector2 center = Point(Progress(i));
-                Disc(mesh, center, 10, i < _position ? Passed : Ahead);
+                Disc(mesh, center, 10, i < _position ? Passed : ahead);
                 if (i > _position) Disc(mesh, center, 5.5f, Hollow);
             }
         }
