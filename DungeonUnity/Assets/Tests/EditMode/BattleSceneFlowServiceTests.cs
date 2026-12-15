@@ -1431,6 +1431,22 @@ namespace Dungeon.Tests.EditMode
             Assert.That(RestShop(snapshot).IsRestShopContinueEnabled, Is.False);
         }
 
+        [TestCase(RunMenuAction.Suspend, 0)]
+        [TestCase(RunMenuAction.Abandon, 1)]
+        public void ExitRun_WaitsForCheckpointAndDeletesOnlyOnAbandon(RunMenuAction action, int deletes)
+        {
+            var save = new FakeRunSaveService { Gate = new UniTaskCompletionSource() };
+            var service = CreateServiceWithRunSave(CreateRunDefinition(), save, 0);
+            service.Initialize(5501);
+            var exit = service.ExitRunAsync(action, CancellationToken.None);
+            Assert.That(exit.Status, Is.EqualTo(UniTaskStatus.Pending));
+            Assert.That(save.DeleteCallCount, Is.Zero);
+            save.Gate.TrySetResult();
+            exit.GetAwaiter().GetResult();
+            Assert.That(save.DeleteCallCount, Is.EqualTo(deletes));
+            Assert.That(save.SaveCallCount, Is.EqualTo(1));
+        }
+
         [Test]
         public void Initialize_RequestSave_SavesMapCheckpoint()
         {
@@ -3576,6 +3592,7 @@ namespace Dungeon.Tests.EditMode
 
         private sealed class FakeRunSaveService : IRunSaveService
         {
+            public UniTaskCompletionSource Gate { get; set; }
             public int SaveCallCount { get; private set; }
             public int DeleteCallCount { get; private set; }
             public RunSaveData LastSavedData { get; private set; }
@@ -3584,7 +3601,7 @@ namespace Dungeon.Tests.EditMode
             {
                 SaveCallCount++;
                 LastSavedData = data;
-                return UniTask.CompletedTask;
+                return Gate?.Task ?? UniTask.CompletedTask;
             }
 
             public UniTask<RunSaveData> LoadCurrentRunAsync(System.Threading.CancellationToken token = default)

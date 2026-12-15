@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using Dungeon.Runtime.InGame.Battle.Model;
 using Dungeon.Runtime.InGame.Domain;
 using Dungeon.Runtime.InGame.Save.Model;
@@ -1255,10 +1256,37 @@ namespace Dungeon.Runtime.InGame.Battle.Services
                 _mapSeed,
                 CurrentMapLayoutVersion,
                 _randomProvider.Counter);
-            _runSaveService.SaveCurrentRunAsync(data).Forget(ex =>
+            var previous = _pendingSave;
+            _pendingSave = new UniTaskCompletionSource();
+            WriteCheckpointAsync(data, previous, _pendingSave, CancellationToken.None).Forget(ex =>
+                TLogger.Error($"RunSave request failed: {ex.Message}", "Battle"));
+        }
+
+        private UniTaskCompletionSource _pendingSave;
+
+        // シーンを離れる際に最後の保存が完了するまで待てるよう、要求順に書き込む
+        private async UniTask WriteCheckpointAsync(RunSaveData data, UniTaskCompletionSource previous,
+            UniTaskCompletionSource completion, CancellationToken ct)
+        {
+            try
             {
-                TLogger.Error($"RunSave request failed: {ex.Message}", "Battle");
-            });
+                if (previous != null) await previous.Task.AttachExternalCancellation(ct);
+                await _runSaveService.SaveCurrentRunAsync(data, ct);
+            }
+            finally
+            {
+                completion.TrySetResult();
+            }
+        }
+
+        public async UniTask ExitRunAsync(RunMenuAction action, CancellationToken ct)
+        {
+            if (action == RunMenuAction.Resume) return;
+            ct.ThrowIfCancellationRequested();
+            if (_pendingSave != null) await _pendingSave.Task.AttachExternalCancellation(ct);
+            ct.ThrowIfCancellationRequested();
+            if (action == RunMenuAction.Abandon)
+                _runSaveService?.DeleteSavedRun();
         }
 
         /// <summary>

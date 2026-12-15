@@ -2,6 +2,8 @@ using Dungeon.Runtime.InGame.Battle.Model;
 using Dungeon.Runtime.InGame.Domain;
 using Dungeon.Runtime.InGame.Save.Model;
 using System.Collections.Generic;
+using System.Threading;
+using Cysharp.Threading.Tasks;
 
 namespace Dungeon.Runtime.InGame.Battle.Services
 {
@@ -14,6 +16,8 @@ namespace Dungeon.Runtime.InGame.Battle.Services
         /// Run初期化
         /// </summary>
         void Initialize(int runProfileId);
+
+        UniTask ExitRunAsync(RunMenuAction action, CancellationToken ct);
 
         /// <summary>
         /// セーブデータからの初期化

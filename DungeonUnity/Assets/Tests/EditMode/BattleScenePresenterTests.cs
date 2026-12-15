@@ -764,6 +764,14 @@ namespace Dungeon.Tests.EditMode
 
         private sealed class FakeBattleSceneFlowService : IBattleSceneFlowService
         {
+            public RunMenuAction? ExitAction { get; private set; }
+
+            public UniTask ExitRunAsync(RunMenuAction action, CancellationToken ct)
+            {
+                ExitAction = action;
+                return UniTask.CompletedTask;
+            }
+
             private BattleSceneSnapshot _snapshot;
 
             public FakeBattleSceneFlowService(BattleSceneSnapshot snapshot)
