@@ -1,54 +1,51 @@
-using System.Threading;
-using Cysharp.Threading.Tasks;
 using TFramework.Audio;
-using TFramework.SaveData;
+using UnityEngine;
 
 namespace Dungeon.Runtime.Common.UI.Controls
 {
-    /// <summary>
-    /// ミキサー未設定でも音声サービスが保存した音量からスイッチを復元する
-    /// </summary>
-    public sealed class AudioToggleService
+    public interface IAudioToggleService
     {
+        bool MusicEnabled { get; }
+        bool SoundEnabled { get; }
+        void SetMusic(bool enabled);
+        void SetSound(bool enabled);
+    }
+
+    /// <summary>
+    /// 音量の単独値は現行の JSON 保存で復元できないため、オン・オフは端末設定に保持する
+    /// </summary>
+    public sealed class AudioToggleService : IAudioToggleService
+    {
+        private const string MusicKey = "NekoRelic.Audio.MusicEnabled";
+        private const string SoundKey = "NekoRelic.Audio.SoundEnabled";
         private readonly IAudioService _audio;
-        private readonly ISaveDataService _save;
         private readonly AudioModuleSettings _settings;
-        private bool _loaded;
-        private float _musicVolume;
-        private float _soundVolume;
 
-        public bool MusicEnabled { get; private set; }
-        public bool SoundEnabled { get; private set; }
+        public bool MusicEnabled => PlayerPrefs.GetInt(MusicKey, 1) != 0;
+        public bool SoundEnabled => PlayerPrefs.GetInt(SoundKey, 1) != 0;
 
-        public AudioToggleService(IAudioService audio, ISaveDataService save, AudioModuleSettings settings)
+        public AudioToggleService(IAudioService audio, AudioModuleSettings settings)
         {
             _audio = audio;
-            _save = save;
             _settings = settings;
+            if (PlayerPrefs.HasKey(MusicKey)) Apply(AudioLayer.BGM, MusicEnabled);
+            if (PlayerPrefs.HasKey(SoundKey)) Apply(AudioLayer.SE, SoundEnabled);
         }
 
-        public async UniTask LoadAsync(CancellationToken ct)
+        public void SetMusic(bool enabled) => Change(MusicKey, AudioLayer.BGM, enabled);
+        public void SetSound(bool enabled) => Change(SoundKey, AudioLayer.SE, enabled);
+
+        private void Change(string key, AudioLayer layer, bool enabled)
         {
-            if (_loaded) return;
-            float music = await _save.LoadAsync("Audio.Volume.BGM", _settings.DefaultBgmVolume, ct);
-            float sound = await _save.LoadAsync("Audio.Volume.SE", _settings.DefaultSeVolume, ct);
-            MusicEnabled = music > 0;
-            SoundEnabled = sound > 0;
-            _musicVolume = MusicEnabled ? music : _settings.DefaultBgmVolume;
-            _soundVolume = SoundEnabled ? sound : _settings.DefaultSeVolume;
-            _loaded = true;
+            Apply(layer, enabled);
+            PlayerPrefs.SetInt(key, enabled ? 1 : 0);
+            PlayerPrefs.Save();
         }
 
-        public void SetMusic(bool enabled)
+        private void Apply(AudioLayer layer, bool enabled)
         {
-            _audio.SetVolume(AudioLayer.BGM, enabled ? _musicVolume : 0);
-            MusicEnabled = enabled;
-        }
-
-        public void SetSound(bool enabled)
-        {
-            _audio.SetVolume(AudioLayer.SE, enabled ? _soundVolume : 0);
-            SoundEnabled = enabled;
+            float volume = layer == AudioLayer.BGM ? _settings.DefaultBgmVolume : _settings.DefaultSeVolume;
+            _audio.SetVolume(layer, enabled ? volume : 0);
         }
     }
 }

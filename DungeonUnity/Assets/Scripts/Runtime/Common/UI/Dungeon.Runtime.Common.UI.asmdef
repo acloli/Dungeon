@@ -5,7 +5,6 @@
         "TFramework.Core",
         "TFramework.UI",
         "TFramework.Audio",
-        "TFramework.SaveData",
         "Unity.TextMeshPro",
         "UniTask",
         "Game.MasterData.Generated"

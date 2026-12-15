@@ -45,11 +45,11 @@ namespace Dungeon.Runtime.OutGame.Main
         private MainMenuCharacterData _selectedCharacter;
         private bool _pageTransition;
         private bool _actionInProgress;
-        private readonly AudioToggleService _audio;
+        private readonly IAudioToggleService _audio;
 
         public bool IsInitialized => _lobbyBindings != null;
 
-        public MainSceneUiCoordinator(IUIService ui, IMainMenuDataSource dataSource, IMainMenuActionHandler actions, AudioToggleService audio)
+        public MainSceneUiCoordinator(IUIService ui, IMainMenuDataSource dataSource, IMainMenuActionHandler actions, IAudioToggleService audio)
         {
             _ui = ui;
             _dataSource = dataSource;
@@ -420,10 +420,9 @@ namespace Dungeon.Runtime.OutGame.Main
             else await ShowCardsAsync(ct);
         }
 
-        private async UniTask ShowSettingsAsync(CancellationToken ct)
+        private UniTask ShowSettingsAsync(CancellationToken ct)
         {
-            await _audio.LoadAsync(ct);
-            await ShowDialogAsync<SettingsDialog>(dialog =>
+            return ShowDialogAsync<SettingsDialog>(dialog =>
             {
                 var controls = CloseControls(dialog.CloseButton, dialog.Close);
                 dialog.BgmToggle.Toggle.isOn = _audio.MusicEnabled;

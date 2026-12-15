@@ -1,3 +1,4 @@
+using Dungeon.Runtime.Common.UI.Controls;
 using VContainer;
 using VContainer.Unity;
 
@@ -13,7 +14,7 @@ namespace Dungeon.Runtime.InGame.Battle
         /// </summary>
         protected override void Configure(IContainerBuilder builder)
         {
-            builder.Register<Dungeon.Runtime.Common.UI.Controls.AudioToggleService>(Lifetime.Scoped);
+            builder.Register<AudioToggleService>(Lifetime.Scoped).As<IAudioToggleService>();
             builder.Register<Save.Services.CollectionProgressService>(Lifetime.Scoped).As<Save.Services.ICollectionProgressService>();
             builder.Register<Save.Services.RunSaveService>(Lifetime.Scoped).As<Save.Services.IRunSaveService>();
             builder.Register<Services.BattleRandomProvider>(Lifetime.Singleton).As<Services.IBattleRandomProvider>();
