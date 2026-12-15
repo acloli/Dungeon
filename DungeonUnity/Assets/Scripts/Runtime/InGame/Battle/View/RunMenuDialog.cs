@@ -30,11 +30,39 @@ namespace Dungeon.Runtime.InGame.Battle.View
         private ScreenInputBindings _controls;
         private RunMenuAction _pending;
         private RunMenuParam _param;
+        private CanvasGroup _confirmationGroup;
+        private float _confirmationTime;
+        private bool _returning;
+
+        public IUIAnimation CreateTransition()
+        {
+            var backdrop = GetComponent<Image>();
+            var color = backdrop.color;
+            var sheet = (RectTransform)_sheet.transform;
+            var home = sheet.anchoredPosition;
+            var bottom = sheet.InverseTransformPoint(((RectTransform)transform).TransformPoint(
+                new Vector3(0, ((RectTransform)transform).rect.yMin, 0)));
+            float distance = sheet.rect.yMax - bottom.y;
+            return new RunTransition(.22f, .18f, (progress, shade) =>
+            {
+                backdrop.color = new Color(color.r, color.g, color.b, color.a * shade);
+                sheet.anchoredPosition = home + Vector2.down * (distance * (1 - progress));
+                if (_confirmation.gameObject.activeSelf) SetConfirmationProgress(progress);
+            });
+        }
+
+        private void SetConfirmationProgress(float progress)
+        {
+            _confirmationGroup.interactable = progress >= 1 && !_returning;
+            _confirmationGroup.alpha = progress;
+            _confirmation.localScale = Vector3.one * Mathf.Lerp(.94f, 1, progress);
+        }
 
         protected override UniTask OnPreOpenAsync(object param, CancellationToken ct)
         {
             ct.ThrowIfCancellationRequested();
             _param = (RunMenuParam)param;
+            _confirmationGroup = _confirmation.GetComponent<CanvasGroup>();
             _heading.text = _param.Text("title", "メニュー");
             _musicLabel.text = _param.Text("music", "BGM");
             _soundLabel.text = _param.Text("sound", "効果音");
@@ -71,7 +99,10 @@ namespace Dungeon.Runtime.InGame.Battle.View
             Label(_accept, abandon ? _param.Text("abandon", "あきらめる") : _param.Text("suspend", "中断する"));
             _sheet.SetActive(false);
             _confirmation.sizeDelta = new Vector2(854, abandon ? 556 : 496);
+            _returning = false;
+            _confirmationTime = Time.unscaledTime;
             _confirmation.gameObject.SetActive(true);
+            SetConfirmationProgress(0);
         }
 
         private void ShowSheet()
@@ -83,20 +114,33 @@ namespace Dungeon.Runtime.InGame.Battle.View
 
         private void Confirm()
         {
-            if (_pending != RunMenuAction.Resume) CloseWithResult(_pending);
+            if (!_returning && _pending != RunMenuAction.Resume) CloseWithResult(_pending);
         }
 
         private void Back()
         {
             if (_pending == RunMenuAction.Resume) CloseWithResult(RunMenuAction.Resume);
-            else ShowSheet();
+            else if (!Application.isPlaying) ShowSheet();
+            else if (!_returning)
+            {
+                _returning = true;
+                _confirmationTime = Time.unscaledTime;
+            }
         }
 
         protected override void OnBackgroundClicked() => Back();
 
         private void Update()
         {
-            if (_controls != null && CanvasGroup.interactable && Keyboard.current?.escapeKey.wasPressedThisFrame == true)
+            if (_controls == null || !CanvasGroup.interactable) return;
+            if (_confirmation.gameObject.activeSelf)
+            {
+                float t = Mathf.Clamp01((Time.unscaledTime - _confirmationTime) / (_returning ? .12f : .16f));
+                float v = _returning ? t : 1 - t;
+                SetConfirmationProgress(1 - v * v * v);
+                if (_returning && t >= 1) ShowSheet();
+            }
+            if (Keyboard.current?.escapeKey.wasPressedThisFrame == true)
                 Back();
         }
 

@@ -641,6 +641,7 @@ GameObject:
   - component: {fileID: 8641196248697098949}
   - component: {fileID: 8263702746479413892}
   - component: {fileID: 5116985317243407447}
+  - component: {fileID: 2279223988670182531}
   m_Layer: 0
   m_Name: CloseButton
   m_TagString: Untagged
@@ -750,6 +751,18 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &2279223988670182531
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3194022587445414911}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d109f6d74f259470cbafc089872d6579, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Dungeon.Runtime.InGame.Battle::Dungeon.Runtime.InGame.Battle.View.RunButtonPress
 --- !u!1 &4911550653912292355
 GameObject:
   m_ObjectHideFlags: 0

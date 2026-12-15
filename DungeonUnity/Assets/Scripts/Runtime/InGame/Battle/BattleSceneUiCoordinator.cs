@@ -17,15 +17,18 @@ namespace Dungeon.Runtime.InGame.Battle
     {
         private readonly IUIService _uiService;
         private readonly IAudioToggleService _audio;
+        private readonly RunOverlayHost _overlays;
         private readonly ILocalizationService _localization;
         private IBattleSceneHostView _hostView;
         private float _deckPosition = 1f;
         private bool _resumeDeck;
 
-        public BattleSceneUiCoordinator(IUIService uiService, ILocalizationService localization = null, IAudioToggleService audio = null)
+        public BattleSceneUiCoordinator(IUIService uiService, ILocalizationService localization = null, IAudioToggleService audio = null,
+            RunOverlayHost overlays = null)
         {
             _uiService = uiService;
             _audio = audio;
+            _overlays = overlays;
             _localization = localization;
         }
 
@@ -106,8 +109,9 @@ namespace Dungeon.Runtime.InGame.Battle
             {
                 var param = new RunMenuParam(_localization, _audio.MusicEnabled, _audio.SoundEnabled,
                     _audio.SetMusic, _audio.SetSound);
-                return await ShowHostChromeModalAsync(() => _uiService.ShowDialogAsync<RunMenuDialog, RunMenuAction>(
-                    BattleDialogOpenParams.SingleUse(param), ct));
+                return await ShowHostChromeModalAsync(() => _overlays.ShowDialogAsync<RunMenuDialog, RunMenuAction>(
+                    BattleUiAddressCatalog.RunMenuDialog, param, dialog => dialog.CreateTransition(),
+                    (dialog, token) => dialog.WaitForResultAsync(token), ct));
             }
             finally
             {
@@ -297,7 +301,17 @@ namespace Dungeon.Runtime.InGame.Battle
                     ScrollPosition = deck && _resumeDeck ? _deckPosition : 1f
                 };
                 _resumeDeck = false;
-                await _uiService.ShowDialogAsync<PileInspectDialog>(BattleDialogOpenParams.SingleUse(param), ct);
+                await _overlays.ShowDialogAsync<PileInspectDialog, bool>(BattleUiAddressCatalog.PileInspectDialog,
+                    param, dialog =>
+                    {
+                        _hostView?.BindHudOverlay(null, null, false, deck);
+                        return dialog.CreateTransition();
+                    }, async (dialog, token) =>
+                    {
+                        await dialog.WaitUntilClosedAsync(token);
+                        _hostView?.SetHostChromeInteractable(false);
+                        return true;
+                    }, ct);
                 _deckPosition = deck ? param.ScrollPosition : 1f;
             }
             finally

@@ -877,6 +877,7 @@ GameObject:
   - component: {fileID: 5666235539300493827}
   - component: {fileID: 793386240630270198}
   - component: {fileID: 5229394470094328499}
+  - component: {fileID: 5623374508159130537}
   m_Layer: 0
   m_Name: Accept
   m_TagString: Untagged
@@ -986,6 +987,18 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &5623374508159130537
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1706754552461474478}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d109f6d74f259470cbafc089872d6579, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Dungeon.Runtime.InGame.Battle::Dungeon.Runtime.InGame.Battle.View.RunButtonPress
 --- !u!1 &1731162211687905248
 GameObject:
   m_ObjectHideFlags: 0
@@ -998,6 +1011,7 @@ GameObject:
   - component: {fileID: 6193233822559037360}
   - component: {fileID: 8158495887726618677}
   - component: {fileID: 762665521333883845}
+  - component: {fileID: 9216299850013863930}
   m_Layer: 0
   m_Name: Resume
   m_TagString: Untagged
@@ -1107,6 +1121,18 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &9216299850013863930
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1731162211687905248}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d109f6d74f259470cbafc089872d6579, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Dungeon.Runtime.InGame.Battle::Dungeon.Runtime.InGame.Battle.View.RunButtonPress
 --- !u!1 &2012968536843858641
 GameObject:
   m_ObjectHideFlags: 0
@@ -1830,6 +1856,7 @@ GameObject:
   - component: {fileID: 1442034442314944963}
   - component: {fileID: 3476675556307789029}
   - component: {fileID: 43129099983794665}
+  - component: {fileID: 784290944849367457}
   m_Layer: 0
   m_Name: Suspend
   m_TagString: Untagged
@@ -1939,6 +1966,18 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &784290944849367457
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3884673036002390453}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d109f6d74f259470cbafc089872d6579, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Dungeon.Runtime.InGame.Battle::Dungeon.Runtime.InGame.Battle.View.RunButtonPress
 --- !u!1 &4537543345106946409
 GameObject:
   m_ObjectHideFlags: 0
@@ -2334,6 +2373,7 @@ GameObject:
   - component: {fileID: 9201466978223617740}
   - component: {fileID: 5654133878979006021}
   - component: {fileID: 3980277750821420731}
+  - component: {fileID: 3463328334842761514}
   m_Layer: 5
   m_Name: Confirmation
   m_TagString: Untagged
@@ -2402,6 +2442,18 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!225 &3463328334842761514
+CanvasGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5017643725693255725}
+  m_Enabled: 1
+  m_Alpha: 1
+  m_Interactable: 1
+  m_BlocksRaycasts: 1
+  m_IgnoreParentGroups: 0
 --- !u!1 &5269737828593595037
 GameObject:
   m_ObjectHideFlags: 0
@@ -2414,6 +2466,7 @@ GameObject:
   - component: {fileID: 1022216961505786155}
   - component: {fileID: 5684474262552768608}
   - component: {fileID: 1275952650914368528}
+  - component: {fileID: 118404025292828185}
   m_Layer: 0
   m_Name: Back
   m_TagString: Untagged
@@ -2523,6 +2576,18 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &118404025292828185
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5269737828593595037}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d109f6d74f259470cbafc089872d6579, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Dungeon.Runtime.InGame.Battle::Dungeon.Runtime.InGame.Battle.View.RunButtonPress
 --- !u!1 &5363134270537072241
 GameObject:
   m_ObjectHideFlags: 0
@@ -2765,6 +2830,7 @@ GameObject:
   - component: {fileID: 3204487143592023621}
   - component: {fileID: 8295976618357835879}
   - component: {fileID: 2538668128006925034}
+  - component: {fileID: 1033371309512201954}
   m_Layer: 0
   m_Name: BgmToggle
   m_TagString: Untagged
@@ -2898,6 +2964,18 @@ MonoBehaviour:
   _toggle: {fileID: 11623189432147466}
   _onState: {fileID: 8411272281714800396}
   _offState: {fileID: 9205838050069232289}
+--- !u!114 &1033371309512201954
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5959439112294310694}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d109f6d74f259470cbafc089872d6579, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Dungeon.Runtime.InGame.Battle::Dungeon.Runtime.InGame.Battle.View.RunButtonPress
 --- !u!1 &6011969328517462112
 GameObject:
   m_ObjectHideFlags: 0
@@ -3136,6 +3214,7 @@ GameObject:
   - component: {fileID: 8066046019661017398}
   - component: {fileID: 4283389627514430111}
   - component: {fileID: 1430658112343012405}
+  - component: {fileID: 4808998331242520993}
   m_Layer: 0
   m_Name: SoundEffectToggle
   m_TagString: Untagged
@@ -3269,6 +3348,18 @@ MonoBehaviour:
   _toggle: {fileID: 2647019392395910884}
   _onState: {fileID: 2369287630321674630}
   _offState: {fileID: 9150188820337423382}
+--- !u!114 &4808998331242520993
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6232242578035775814}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d109f6d74f259470cbafc089872d6579, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Dungeon.Runtime.InGame.Battle::Dungeon.Runtime.InGame.Battle.View.RunButtonPress
 --- !u!1 &6321452035804142134
 GameObject:
   m_ObjectHideFlags: 0
@@ -5021,6 +5112,7 @@ GameObject:
   - component: {fileID: 2421470756295448934}
   - component: {fileID: 7269018857973368853}
   - component: {fileID: 1776058167171501733}
+  - component: {fileID: 5268533739159109987}
   m_Layer: 0
   m_Name: Abandon
   m_TagString: Untagged
@@ -5130,6 +5222,18 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &5268533739159109987
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9048511702768242369}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d109f6d74f259470cbafc089872d6579, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Dungeon.Runtime.InGame.Battle::Dungeon.Runtime.InGame.Battle.View.RunButtonPress
 --- !u!1 &9150188820337423382
 GameObject:
   m_ObjectHideFlags: 0
