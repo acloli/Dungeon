@@ -20,6 +20,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 11d025c327f1a4268a1afb7e4a14c9dc
+    m_Address: RunMenuDialog
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 162da7b7c23124d2190720ea4ea2fcab
     m_Address: Localization/localization.csv
     m_ReadOnly: 0

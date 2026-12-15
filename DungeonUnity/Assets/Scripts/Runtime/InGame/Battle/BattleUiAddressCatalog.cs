@@ -63,5 +63,7 @@ namespace Dungeon.Runtime.InGame.Battle
         /// 薬水交換ダイアログPrefabキー
         /// </summary>
         public const string PotionReplaceDialog = "PotionReplaceDialog";
+
+        public const string RunMenuDialog = "RunMenuDialog";
     }
 }

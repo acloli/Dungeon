@@ -53,6 +53,7 @@ namespace Dungeon.Tests.EditMode
         [TestCase("CardSelectDialog", true, "CommonDialog")]
         [TestCase("PileInspectDialog", true, "CommonDialog")]
         [TestCase("PotionReplaceDialog", true, "CommonDialog")]
+        [TestCase("RunMenuDialog", true, "CommonDialog")]
         [TestCase("MultiIcon", false, null)]
         [TestCase("CardIcon", true, "MultiIcon")]
         [TestCase("RelicIcon", true, "MultiIcon")]
@@ -90,6 +91,7 @@ namespace Dungeon.Tests.EditMode
             AssertPrefabContainsComponent<CardSelectDialog>("CardSelectDialog");
             AssertPrefabContainsComponent<PileInspectDialog>("PileInspectDialog");
             AssertPrefabContainsComponent<PotionReplaceDialog>("PotionReplaceDialog");
+            AssertPrefabContainsComponent<RunMenuDialog>("RunMenuDialog");
 
             GameObject mapPagePrefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{UiFolder}/MapPage.prefab");
             MapPage mapPageComponent = mapPagePrefab.GetComponent<MapPage>();
@@ -834,6 +836,45 @@ namespace Dungeon.Tests.EditMode
             }
         }
 
+        [TestCase("Suspend", RunMenuAction.Suspend)]
+        [TestCase("Abandon", RunMenuAction.Abandon)]
+        public void RunMenu_RequiresConfirmationAndKeepsAudioChanges(string button, RunMenuAction expected)
+        {
+            var instance = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath("RunMenuDialog")));
+            var dialog = instance.GetComponent<RunMenuDialog>();
+            IUIDialog lifecycle = dialog;
+            try
+            {
+                int musicChanges = 0;
+                int soundChanges = 0;
+                var param = new RunMenuParam(null, true, false, on => musicChanges++, on => soundChanges++);
+                lifecycle.OnPreOpenAsync(param, System.Threading.CancellationToken.None).GetAwaiter().GetResult();
+                var result = dialog.WaitForResultAsync();
+                var content = dialog.GetComponent<BattleViewportFitter>().Content;
+                var sheet = content.Find("Sheet");
+                var confirm = content.Find("Confirmation");
+                var music = sheet.Find("Audio/BgmToggle").GetComponent<Toggle>();
+                var sound = sheet.Find("Audio/SoundEffectToggle").GetComponent<Toggle>();
+                music.isOn = false;
+                sound.isOn = true;
+                sheet.Find(button).GetComponent<Button>().onClick.Invoke();
+                Assert.That(result.Status, Is.EqualTo(Cysharp.Threading.Tasks.UniTaskStatus.Pending));
+                confirm.Find("Back").GetComponent<Button>().onClick.Invoke();
+                Assert.That(music.isOn, Is.False);
+                Assert.That(sound.isOn, Is.True);
+                Assert.That(musicChanges, Is.EqualTo(1));
+                Assert.That(soundChanges, Is.EqualTo(1));
+                sheet.Find(button).GetComponent<Button>().onClick.Invoke();
+                confirm.Find("Accept").GetComponent<Button>().onClick.Invoke();
+                Assert.That(result.GetAwaiter().GetResult(), Is.EqualTo(expected));
+            }
+            finally
+            {
+                lifecycle.OnClosed();
+                Object.DestroyImmediate(instance);
+            }
+        }
+
         [TestCase("EventDialog")]
         [TestCase("ResultDialog")]
         [TestCase("PotionReplaceDialog")]
@@ -960,6 +1001,7 @@ namespace Dungeon.Tests.EditMode
             StringAssert.Contains($"m_Address: {BattleUiAddressCatalog.CardSelectDialog}", yaml);
             StringAssert.Contains($"m_Address: {BattleUiAddressCatalog.PileInspectDialog}", yaml);
             StringAssert.Contains($"m_Address: {BattleUiAddressCatalog.PotionReplaceDialog}", yaml);
+            StringAssert.Contains($"m_Address: {BattleUiAddressCatalog.RunMenuDialog}", yaml);
             StringAssert.DoesNotContain("m_Address: MapPageView", yaml);
             StringAssert.DoesNotContain("m_Address: RewardDialogView", yaml);
             StringAssert.DoesNotContain("m_Address: RestShopDialogView", yaml);
