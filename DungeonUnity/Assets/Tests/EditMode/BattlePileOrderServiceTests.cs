@@ -50,6 +50,30 @@ namespace Dungeon.Tests.EditMode
             Assert.That(result[1], Is.SameAs(cardB));
         }
 
+        private sealed class DrawOrderRelicRule : IBattleRelicPileOrderRule
+        {
+            public bool AppliesTo(BattlePileType pileType, IReadOnlyList<RuntimeRelic> ownedRelics)
+                => pileType == BattlePileType.Draw && System.Linq.Enumerable.Any(ownedRelics, relic => relic.Id == 97);
+
+            public int GetSortKey(RuntimeCard card, int sourceIndex) => -sourceIndex;
+        }
+
+        [Test]
+        public void Order_UsesAcquiredRelicForAffectedPileWithoutMovingCards()
+        {
+            var service = new BattlePileOrderService(new[] { new DrawOrderRelicRule() });
+            var state = new BattleSceneState();
+            var first = BattleTestData.Card(1001).Build();
+            var second = BattleTestData.Card(1001).Build();
+            var cards = new[] { first, second };
+
+            Assert.That(service.Order(BattlePileType.Draw, cards, state), Is.EqualTo(cards));
+            state.OwnedRelics.Add(BattleTestData.Relic(97).Build());
+            Assert.That(service.Order(BattlePileType.Draw, cards, state), Is.EqualTo(new[] { second, first }));
+            Assert.That(service.Order(BattlePileType.Discard, cards, state), Is.EqualTo(cards));
+            Assert.That(cards, Is.EqualTo(new[] { first, second }));
+        }
+
         [Test]
         public void Order_EmptyList_ReturnsEmpty()
         {
