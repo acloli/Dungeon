@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using Dungeon.Runtime.Common.UI.Binding;
+using Dungeon.Runtime.Common.UI.Controls;
 using Dungeon.Runtime.Common.UI.Dialog;
 using Dungeon.Runtime.Common.UI.MultiIcon;
 using Dungeon.Runtime.Common.UI.Page;
@@ -44,16 +45,16 @@ namespace Dungeon.Runtime.OutGame.Main
         private MainMenuCharacterData _selectedCharacter;
         private bool _pageTransition;
         private bool _actionInProgress;
-        private bool _bgmEnabled;
-        private bool _soundEffectEnabled;
+        private readonly AudioToggleService _audio;
 
         public bool IsInitialized => _lobbyBindings != null;
 
-        public MainSceneUiCoordinator(IUIService ui, IMainMenuDataSource dataSource, IMainMenuActionHandler actions)
+        public MainSceneUiCoordinator(IUIService ui, IMainMenuDataSource dataSource, IMainMenuActionHandler actions, AudioToggleService audio)
         {
             _ui = ui;
             _dataSource = dataSource;
             _actions = actions;
+            _audio = audio;
         }
 
         public async UniTask InitializeAsync(MainSceneView view, CancellationToken ct)
@@ -62,8 +63,6 @@ namespace Dungeon.Runtime.OutGame.Main
             _view = view != null ? view : throw new ArgumentNullException(nameof(view));
             _lifetime = CancellationTokenSource.CreateLinkedTokenSource(ct);
             _data = await _dataSource.LoadAsync(_lifetime.Token);
-            _bgmEnabled = _data.BgmEnabled;
-            _soundEffectEnabled = _data.SoundEffectEnabled;
             await _ui.ClearStackAsync(_lifetime.Token);
             _view.SetVisible(true);
             _view.SelectHome();
@@ -421,15 +420,16 @@ namespace Dungeon.Runtime.OutGame.Main
             else await ShowCardsAsync(ct);
         }
 
-        private UniTask ShowSettingsAsync(CancellationToken ct)
+        private async UniTask ShowSettingsAsync(CancellationToken ct)
         {
-            return ShowDialogAsync<SettingsDialog>(dialog =>
+            await _audio.LoadAsync(ct);
+            await ShowDialogAsync<SettingsDialog>(dialog =>
             {
                 var controls = CloseControls(dialog.CloseButton, dialog.Close);
-                dialog.BgmToggle.Toggle.isOn = _bgmEnabled;
-                dialog.SoundEffectToggle.Toggle.isOn = _soundEffectEnabled;
-                controls.Add(dialog.BgmToggle.Toggle, value => _bgmEnabled = value);
-                controls.Add(dialog.SoundEffectToggle.Toggle, value => _soundEffectEnabled = value);
+                dialog.BgmToggle.Toggle.isOn = _audio.MusicEnabled;
+                dialog.SoundEffectToggle.Toggle.isOn = _audio.SoundEnabled;
+                controls.Add(dialog.BgmToggle.Toggle, _audio.SetMusic);
+                controls.Add(dialog.SoundEffectToggle.Toggle, _audio.SetSound);
                 dialog.VersionText.text = "Ver. " + _data.Version;
                 dialog.GameIdText.text = "ゲームID " + _data.GameId;
 
