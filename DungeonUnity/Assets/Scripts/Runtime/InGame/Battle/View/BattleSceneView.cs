@@ -105,15 +105,15 @@ namespace Dungeon.Runtime.InGame.Battle.View
         /// <summary>
         /// 札の確認中はポップアップ層でヘッダーだけを暗幕より前に描画する
         /// </summary>
-        public void SetRunHudBehindDialog(bool behindDialog)
+        public void SetRunHudBehindDialog(bool behindDialog, bool aboveDimmer = true)
         {
             if (_runHud == null) return;
             var root = _runHud.GetComponentInParent<UIRoot>();
             if (root != null)
                 root.SetParent((RectTransform)_runHud.transform, behindDialog ? UILayer.Popup : UILayer.System);
             var canvas = _runHud.GetComponent<Canvas>();
-            canvas.overrideSorting = behindDialog;
-            if (behindDialog) canvas.sortingOrder = (int)UILayer.System;
+            canvas.overrideSorting = behindDialog && aboveDimmer;
+            if (canvas.overrideSorting) canvas.sortingOrder = (int)UILayer.System;
         }
 
         public void ReleaseRunHud()

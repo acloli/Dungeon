@@ -6,8 +6,7 @@ using Dungeon.Runtime.InGame.Battle.Model;
 using Dungeon.Runtime.InGame.Battle.View;
 using TFramework.UI;
 using TFramework.Localization;
-using Dungeon.Runtime.Common.UI.Binding;
-using Dungeon.Runtime.Common.UI.Dialog;
+using Dungeon.Runtime.Common.UI.Controls;
 
 namespace Dungeon.Runtime.InGame.Battle
 {
@@ -17,14 +16,16 @@ namespace Dungeon.Runtime.InGame.Battle
     public sealed class BattleSceneUiCoordinator : IBattleSceneUiCoordinator
     {
         private readonly IUIService _uiService;
+        private readonly IAudioToggleService _audio;
         private readonly ILocalizationService _localization;
         private IBattleSceneHostView _hostView;
         private float _deckPosition = 1f;
         private bool _resumeDeck;
 
-        public BattleSceneUiCoordinator(IUIService uiService, ILocalizationService localization = null)
+        public BattleSceneUiCoordinator(IUIService uiService, ILocalizationService localization = null, IAudioToggleService audio = null)
         {
             _uiService = uiService;
+            _audio = audio;
             _localization = localization;
         }
 
@@ -96,31 +97,21 @@ namespace Dungeon.Runtime.InGame.Battle
         }
 
         /// <summary>
-        /// 最終チェックポイントへ戻ることを説明して中断を確認する
+        /// 元のページを保持したまま冒険メニューを開く
         /// </summary>
-        public async UniTask<bool> ShowBattleMenuAsync(CancellationToken ct)
+        public async UniTask<RunMenuAction> ShowBattleMenuAsync(CancellationToken ct)
         {
-            bool confirmed = false;
-            _hostView.SetHostChromeInteractable(false);
-            using var binding = new ScreenBinding<CommonConfirmDialog>(dialog =>
-            {
-                dialog.ApplyText(_localization?.Get("battle.menu.checkpoint_warning")?.Replace("\\n", "\n") ??
-                    "冒険を中断しますか？\n戦闘中の進行は保存されません\n最後のチェックポイントから再開します",
-                    _localization?.Get("battle.menu.resume") ?? "戦闘に戻る",
-                    _localization?.Get("battle.menu.quit") ?? "中断してホームへ");
-                var controls = new ScreenInputBindings();
-                controls.Add(dialog.CancelButton, dialog.Close);
-                controls.Add(dialog.ConfirmButton, () => { confirmed = true; dialog.Close(); });
-                return controls;
-            });
+            _hostView.SetRunHudBehindDialog(true, false);
             try
             {
-                await _uiService.ShowDialogAsync<CommonConfirmDialog>(new UIDialogOpenParam(binding, false), ct);
-                return confirmed;
+                var param = new RunMenuParam(_localization, _audio.MusicEnabled, _audio.SoundEnabled,
+                    _audio.SetMusic, _audio.SetSound);
+                return await ShowHostChromeModalAsync(() => _uiService.ShowDialogAsync<RunMenuDialog, RunMenuAction>(
+                    BattleDialogOpenParams.SingleUse(param), ct));
             }
             finally
             {
-                if (!ct.IsCancellationRequested) _hostView.SetHostChromeInteractable(true);
+                _hostView?.SetRunHudBehindDialog(false);
             }
         }
 

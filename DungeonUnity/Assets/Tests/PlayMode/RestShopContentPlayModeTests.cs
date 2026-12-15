@@ -28,6 +28,45 @@ namespace Dungeon.Tests.PlayMode
         private BattleScenePlayModeHarness _harness;
 
         [UnityTest]
+        public IEnumerator RunMenu_ResumesMapStationAndShopWithoutReplacingThePage()
+        {
+            _harness = new BattleScenePlayModeHarness(CreateRestShopNodes(), Enumerable.Range(0, 64).ToArray());
+            yield return _harness.LoadAsync();
+            yield return WaitForInitialSave();
+            var hud = UnityEngine.Object.FindFirstObjectByType<BattleSupplyHudView>();
+            var gear = FindButton(hud, "MenuButton");
+            var map = UnityEngine.Object.FindFirstObjectByType<MapPage>();
+            yield return OpenAndClose(gear, BattleScenePage.Map);
+            Assert.That(UnityEngine.Object.FindFirstObjectByType<MapPage>(), Is.SameAs(map));
+            _harness.Presenter.OnMapNodeClicked(0);
+            yield return WaitForDialog<BattleSupplyPage>();
+            var page = UnityEngine.Object.FindFirstObjectByType<BattleSupplyPage>();
+            yield return OpenAndClose(gear, BattleScenePage.RestShop);
+            Assert.That(page.CanvasGroup.interactable, Is.True);
+            FindButton(page.GetComponentInChildren<BattleSupplyStationView>(), "ShopButton").onClick.Invoke();
+            yield return WaitForSupplyContent<BattleShopView>(page);
+            yield return OpenAndClose(gear, BattleScenePage.Shop);
+            Assert.That(page.CanvasGroup.interactable, Is.True);
+            Assert.That(page.GetComponentInChildren<BattleShopView>(), Is.Not.Null);
+        }
+
+        private IEnumerator OpenAndClose(Button gear, BattleScenePage expected)
+        {
+            var save = _harness.SavedRun;
+            Assert.That(gear.interactable, Is.True);
+            gear.onClick.Invoke();
+            yield return WaitForDialog<RunMenuDialog>();
+            var dialog = UnityEngine.Object.FindFirstObjectByType<RunMenuDialog>();
+            Assert.That(gear.interactable, Is.False);
+            FindButton(dialog, "Backdrop").onClick.Invoke();
+            for (int frame = 0; frame < InitialSaveFrameLimit && !gear.interactable; frame++)
+                yield return null;
+            Assert.That(gear.interactable, Is.True);
+            Assert.That(_harness.QueryService.CreateSnapshot().CurrentPage, Is.EqualTo(expected));
+            Assert.That(_harness.SavedRun, Is.SameAs(save));
+        }
+
+        [UnityTest]
         public IEnumerator RestShopVisit_RefreshesLineupAndKeepsReopenStable_WithOwnedRelicAndFreeUpgradeRules()
         {
             _harness = new BattleScenePlayModeHarness(

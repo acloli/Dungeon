@@ -32,6 +32,7 @@ namespace Dungeon.Runtime.InGame.Battle
         private enum Overlay { None, Map, Menu, Deck }
         private Overlay _battleOverlayRequest;
         private bool _inspectingDeck;
+        private bool _menuOpen;
         private bool _isRendering;
         private bool _renderRequested;
 
@@ -60,6 +61,7 @@ namespace Dungeon.Runtime.InGame.Battle
             _onSaveQuitClicked = onSaveQuitClicked;
 
             _battlePagePresenter.Initialize(_view.BattlePageView, OnHandCardClicked, OnEnemyTargetClicked, OnEndTurnClicked, OnDrawPileClicked, OnDiscardPileClicked, OnExhaustPileClicked, OnHandCardInspected, OnHandCardPlayRequested, OnHandCardSelectionCanceled, OnBattleMapClicked, OnBattleMenuClicked);
+            _view.SetSaveQuitVisible(false);
             _view.WireSaveQuitButton(OnSaveQuitClicked);
             _view.WireHostBackgroundClick(OnHostBackgroundClicked);
             await _uiCoordinator.InitializeAsync(view, ct);
@@ -285,7 +287,7 @@ namespace Dungeon.Runtime.InGame.Battle
 
         private void RequestBattleOverlay(Overlay overlay)
         {
-            if (_lastSnapshot?.CurrentPage != BattleScenePage.Battle || _battleOverlayRequest != Overlay.None) return;
+            if (_menuOpen || _lastSnapshot?.CurrentPage != BattleScenePage.Battle || _battleOverlayRequest != Overlay.None) return;
             _flowService.CancelHandCardSelection();
             _battleOverlayRequest = overlay;
             RequestRender();
@@ -296,7 +298,27 @@ namespace Dungeon.Runtime.InGame.Battle
         /// </summary>
         public void OnSaveQuitClicked()
         {
-            _onSaveQuitClicked?.Invoke();
+            if (_menuOpen || _inspectingDeck || _lastSnapshot == null || _lastSnapshot.Map.CanReturnToReward) return;
+            var page = _lastSnapshot.CurrentPage;
+            if (page == BattleScenePage.Map || page == BattleScenePage.RestShop || page == BattleScenePage.Shop)
+                OpenMenuAsync(_presenterCts.Token).Forget(Debug.LogException);
+        }
+
+        private async UniTask<bool> OpenMenuAsync(CancellationToken ct)
+        {
+            _menuOpen = true;
+            try
+            {
+                var action = await _uiCoordinator.ShowBattleMenuAsync(ct);
+                if (action == RunMenuAction.Resume) return false;
+                await _flowService.ExitRunAsync(action, ct);
+                _onSaveQuitClicked?.Invoke();
+                return true;
+            }
+            finally
+            {
+                _menuOpen = false;
+            }
         }
 
         /// <summary>
@@ -365,12 +387,10 @@ namespace Dungeon.Runtime.InGame.Battle
             switch (snapshot.CurrentPage)
             {
                 case BattleScenePage.Map:
-                    _view.SetSaveQuitVisible(false);
                     Action onReturnToReward = snapshot.Map.CanReturnToReward ? OnReturnToRewardClicked : null;
                     await _uiCoordinator.ShowMapAsync(snapshot.Map, OnMapNodeClicked, ct, OnSaveQuitClicked, onReturnToReward);
                     break;
                 case BattleScenePage.Battle:
-                    _view.SetSaveQuitVisible(false);
                     await _uiCoordinator.ShowBattleAsync(ct);
                     _battlePagePresenter.Render(snapshot.Combat);
                     if (_battleOverlayRequest != Overlay.None)
@@ -379,11 +399,7 @@ namespace Dungeon.Runtime.InGame.Battle
                         _battleOverlayRequest = Overlay.None;
                         if (overlay == Overlay.Deck) await InspectDeckAsync(ct);
                         else if (overlay == Overlay.Map) await _uiCoordinator.ShowBattleMapAsync(snapshot.Map, ct);
-                        else if (await _uiCoordinator.ShowBattleMenuAsync(ct))
-                        {
-                            _onSaveQuitClicked?.Invoke();
-                            return;
-                        }
+                        else if (await OpenMenuAsync(ct)) return;
                         _renderRequested = true;
                         break;
                     }
@@ -397,24 +413,20 @@ namespace Dungeon.Runtime.InGame.Battle
                     }
                     break;
                 case BattleScenePage.Reward:
-                    _view.SetSaveQuitVisible(false);
                     await RenderRewardsAsync(snapshot, ct);
                     await RenderAsync(ct);
                     break;
                 case BattleScenePage.RestShop:
-                    _view.SetSaveQuitVisible(true);
                     RestShopDialogAction action = await _uiCoordinator.ShowRestShopAsync(snapshot.RestShop, ct, OnRestApplied);
                     ApplyRestShopAction(action);
                     await RenderAsync(ct);
                     break;
                 case BattleScenePage.Shop:
-                    _view.SetSaveQuitVisible(true);
                     ShopDialogResult shopResult = await _uiCoordinator.ShowShopAsync(snapshot.Shop, ct, OnShopItemPurchased);
                     ApplyShopAction(shopResult);
                     await RenderAsync(ct);
                     break;
                 case BattleScenePage.CardSelect:
-                    _view.SetSaveQuitVisible(true);
                     CardSelectMode cardSelectMode = _queryService.GetCardSelectMode();
                     BattleCardSelectDialogParam cardSelectParam = CreateCardSelectDialogParam(snapshot, cardSelectMode);
                     CardSelectDialogResult cardSelectResult = await _uiCoordinator.ShowCardSelectAsync(cardSelectParam, ct, snapshot);
@@ -429,13 +441,11 @@ namespace Dungeon.Runtime.InGame.Battle
                     await RenderAsync(ct);
                     break;
                 case BattleScenePage.Event:
-                    _view.SetSaveQuitVisible(false);
                     EventDialogResult eventResult = await _uiCoordinator.ShowEventAsync(snapshot.Event, ct);
                     _flowService.SelectEventChoice(eventResult.ChoiceId);
                     await RenderAsync(ct);
                     break;
                 case BattleScenePage.Result:
-                    _view.SetSaveQuitVisible(false);
                     await _uiCoordinator.ShowResultAsync(snapshot.Result, ct);
                     _onResultBackClicked?.Invoke();
                     break;

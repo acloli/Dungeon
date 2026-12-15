@@ -14,6 +14,9 @@ using UnityEngine;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
+using TFramework.Localization;
+using VContainer;
+using VContainer.Unity;
 
 namespace Dungeon.Tests.PlayMode
 {
@@ -24,9 +27,17 @@ namespace Dungeon.Tests.PlayMode
     {
         private BattleScenePlayModeHarness _harness;
 
+        [Inject] private ILocalizationService _localization;
+        private LanguageCode? _originalLanguage;
+
         [UnityTearDown]
         public IEnumerator TearDown()
         {
+            if (_originalLanguage.HasValue)
+            {
+                yield return _localization.LoadLanguageAsync(_originalLanguage.Value, CancellationToken.None).ToCoroutine();
+                _originalLanguage = null;
+            }
             if (_harness != null) yield return _harness.UnloadAsync();
             _harness = null;
         }
@@ -478,25 +489,52 @@ namespace Dungeon.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator BattleMenu_CancelPreservesBattleAndExposesCheckpointWarning()
+        public IEnumerator BattleMenu_CancelPreservesBattleAndShowsOnlyApprovedCopy()
         {
-            yield return OpenBattle();
-            var view = UnityEngine.Object.FindFirstObjectByType<BattlePageView>();
+            using (LifetimeScope.Enqueue(builder => builder.RegisterBuildCallback(scope => scope.Inject(this))))
+                yield return OpenBattle();
+            _originalLanguage = _localization.CurrentLanguage;
+            yield return _localization.LoadLanguageAsync(LanguageCode.Japanese, CancellationToken.None).ToCoroutine();
+            Assert.That(_localization.CurrentLanguage, Is.EqualTo(LanguageCode.Japanese));
             int energy = _harness.QueryService.CreateSnapshot().Combat.PlayerEnergy;
-            view.PresentationRoot.Find("MenuButton").GetComponent<Button>().onClick.Invoke();
-            Dungeon.Runtime.Common.UI.Dialog.CommonConfirmDialog dialog = null;
+            var checkpoint = _harness.SavedRun;
+            var hud = UnityEngine.Object.FindFirstObjectByType<BattleSupplyHudView>();
+            var gear = hud.GetComponent<BattleViewportFitter>().Content.Find("MenuButton").GetComponent<Button>();
+            Assert.That(gear.interactable, Is.True);
+            gear.onClick.Invoke();
+            RunMenuDialog dialog = null;
             for (int frame = 0; frame < 300; frame++)
             {
-                dialog = UnityEngine.Object.FindFirstObjectByType<Dungeon.Runtime.Common.UI.Dialog.CommonConfirmDialog>();
+                dialog = UnityEngine.Object.FindFirstObjectByType<RunMenuDialog>();
                 if (dialog != null && dialog.CanvasGroup.interactable) break;
                 yield return null;
             }
             Assert.That(dialog, Is.Not.Null);
-            Assert.That(dialog.BodyText.text, Does.Not.Contain("battle.menu."));
-            Assert.That(dialog.BodyText.text.Length, Is.GreaterThan(20));
+            Assert.That(gear.interactable, Is.False);
+            var root = dialog.GetComponent<BattleViewportFitter>().Content;
+            var sheet = root.Find("Sheet");
+            var confirm = root.Find("Confirmation");
+            Assert.That(sheet.gameObject.activeInHierarchy, Is.True);
+            Assert.That(confirm.gameObject.activeSelf, Is.False);
+            yield return new WaitForSecondsRealtime(.25f);
             yield return Capture("native-menu.png");
-            dialog.CancelButton.onClick.Invoke();
+            sheet.Find("Suspend").GetComponent<Button>().onClick.Invoke();
+            var message = confirm.Find("BodyText").GetComponent<TMPro.TMP_Text>();
+            Assert.That(message.text, Is.EqualTo("冒険を中断しますか？"));
+            Assert.That(confirm.Find("Accept").GetComponentInChildren<TMPro.TMP_Text>().text, Is.EqualTo("中断する"));
+            Assert.That(sheet.gameObject.activeSelf, Is.False);
+            yield return Capture("native-menu-suspend.png");
+            confirm.Find("Back").GetComponent<Button>().onClick.Invoke();
+            Assert.That(sheet.gameObject.activeInHierarchy, Is.True);
+            sheet.Find("Abandon").GetComponent<Button>().onClick.Invoke();
+            Assert.That(message.text, Is.EqualTo("冒険をあきらめますか？\n再開できません。"));
+            Assert.That(confirm.Find("Accept").GetComponentInChildren<TMPro.TMP_Text>().text, Is.EqualTo("あきらめる"));
+            yield return Capture("native-menu-abandon.png");
+            confirm.Find("Back").GetComponent<Button>().onClick.Invoke();
+            sheet.Find("Resume").GetComponent<Button>().onClick.Invoke();
             yield return new WaitForSecondsRealtime(.4f);
+            Assert.That(gear.interactable, Is.True);
+            Assert.That(_harness.SavedRun, Is.SameAs(checkpoint));
             Assert.That(_harness.QueryService.CreateSnapshot().CurrentPage, Is.EqualTo(BattleScenePage.Battle));
             Assert.That(_harness.QueryService.CreateSnapshot().Combat.PlayerEnergy, Is.EqualTo(energy));
         }

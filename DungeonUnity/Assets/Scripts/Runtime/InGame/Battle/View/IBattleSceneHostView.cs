@@ -20,7 +20,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
         void ClearOwnedPotions();
         void SetHostChromeInteractable(bool interactable);
         void RenderRunHud(BattleRunHudSnapshot snapshot, int recovery);
-        void SetRunHudBehindDialog(bool behindDialog);
+        void SetRunHudBehindDialog(bool behindDialog, bool aboveDimmer = true);
         void BindRunHud(Action map, Action deck, Action menu);
         void BindHudOverlay(Action close, Action switchView, bool mapOpen, bool deckOpen);
         void ReleaseRunHud();

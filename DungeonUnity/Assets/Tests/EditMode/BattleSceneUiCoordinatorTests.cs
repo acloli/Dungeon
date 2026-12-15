@@ -314,7 +314,7 @@ namespace Dungeon.Tests.EditMode
 
             public void BindRunHud(Action map, Action deck, Action menu) { }
             public void BindHudOverlay(Action close, Action switchView, bool mapOpen, bool deckOpen) { }
-            public void SetRunHudBehindDialog(bool behindDialog) { }
+            public void SetRunHudBehindDialog(bool behindDialog, bool aboveDimmer = true) { }
             public void ReleaseRunHud() { }
 
             public void SetHostChromeInteractable(bool interactable)

@@ -515,6 +515,24 @@ namespace Dungeon.Tests.EditMode
             Assert.That(view.IsSaveQuitVisible, Is.False);
         }
 
+        [TestCase(RunMenuAction.Resume, 0)]
+        [TestCase(RunMenuAction.Suspend, 1)]
+        [TestCase(RunMenuAction.Abandon, 1)]
+        public void BattleMenu_OnlyConfirmedExitsReturnHome(RunMenuAction action, int expectedReturns)
+        {
+            var flow = new FakeBattleSceneFlowService(CreateSnapshot(BattleScenePage.Battle));
+            var ui = new FakeBattleSceneUiCoordinator { MenuAction = action };
+            var presenter = new BattleScenePresenter(flow, flow, new BattlePagePresenter(), ui);
+            int returns = 0;
+            presenter.InitializeAsync(new FakeBattleSceneHostView(), 5501, () => Assert.Fail("Unexpected result"),
+                CancellationToken.None, () => returns++).GetAwaiter().GetResult();
+            presenter.OnBattleMenuClicked();
+            Assert.That(returns, Is.EqualTo(expectedReturns));
+            if (action == RunMenuAction.Resume) Assert.That(flow.ExitAction, Is.Null);
+            else Assert.That(flow.ExitAction, Is.EqualTo(action));
+            presenter.Dispose();
+        }
+
         [Test]
         public void OnSaveQuitClicked_InvokesQuitCallback()
         {
@@ -526,7 +544,12 @@ namespace Dungeon.Tests.EditMode
 
             presenter.InitializeAsync(view, 5501, () => { }, CancellationToken.None, () => called = true).GetAwaiter().GetResult();
             view.InvokeSaveQuit();
+            Assert.That(called, Is.False);
+            Assert.That(flowService.ExitAction, Is.Null);
 
+            uiCoordinator.MenuAction = RunMenuAction.Suspend;
+            view.InvokeSaveQuit();
+            Assert.That(flowService.ExitAction, Is.EqualTo(RunMenuAction.Suspend));
             Assert.That(called, Is.True);
         }
 
@@ -1127,7 +1150,7 @@ namespace Dungeon.Tests.EditMode
 
             public void BindRunHud(Action map, Action deck, Action menu) { }
             public void BindHudOverlay(Action close, Action switchView, bool mapOpen, bool deckOpen) { }
-            public void SetRunHudBehindDialog(bool behindDialog) { }
+            public void SetRunHudBehindDialog(bool behindDialog, bool aboveDimmer = true) { }
             public void ReleaseRunHud() { }
 
             public void SetHostChromeInteractable(bool interactable)
@@ -1259,7 +1282,8 @@ namespace Dungeon.Tests.EditMode
         private sealed class FakeBattleSceneUiCoordinator : IBattleSceneUiCoordinator
         {
             public UniTask ShowBattleMapAsync(BattleMapSnapshot snapshot, CancellationToken ct) => UniTask.CompletedTask;
-            public UniTask<bool> ShowBattleMenuAsync(CancellationToken ct) => UniTask.FromResult(false);
+            public RunMenuAction MenuAction { get; set; }
+            public UniTask<RunMenuAction> ShowBattleMenuAsync(CancellationToken ct) => UniTask.FromResult(MenuAction);
             public int InitializeCallCount { get; private set; }
             public int ShowMapCallCount { get; private set; }
             public int ShowBattleCallCount { get; private set; }
