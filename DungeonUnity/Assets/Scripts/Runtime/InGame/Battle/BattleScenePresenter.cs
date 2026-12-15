@@ -99,13 +99,15 @@ namespace Dungeon.Runtime.InGame.Battle
             await RenderAsync(ct);
         }
 
+        internal void CancelPendingTransitions() => _presenterCts.Cancel();
+
         /// <summary>
         /// View切り離し処理
         /// </summary>
         public void Dispose()
         {
             _battlePagePresenter.Dispose();
-            _presenterCts.Cancel();
+            CancelPendingTransitions();
             if (_view != null)
             {
                 _view.ReleaseRunHud();
@@ -280,7 +282,7 @@ namespace Dungeon.Runtime.InGame.Battle
         {
             if (_menuOpen || _lastSnapshot == null) return;
             _nextPreview = overlay;
-            if (!_browsing) BrowseAsync(_presenterCts.Token).Forget(Debug.LogException);
+            if (!_browsing) BrowseAsync(_presenterCts.Token).Forget();
         }
 
         private async UniTask BrowseAsync(CancellationToken ct)
@@ -333,7 +335,7 @@ namespace Dungeon.Runtime.InGame.Battle
             if (_menuOpen || _browsing || _inspectingDeck || _lastSnapshot == null || _lastSnapshot.Map.CanReturnToReward) return;
             var page = _lastSnapshot.CurrentPage;
             if (page == BattleScenePage.Map || page == BattleScenePage.RestShop || page == BattleScenePage.Shop)
-                OpenMenuAsync(_presenterCts.Token).Forget(Debug.LogException);
+                OpenMenuAsync(_presenterCts.Token).Forget();
         }
 
         private async UniTask<bool> OpenMenuAsync(CancellationToken ct)

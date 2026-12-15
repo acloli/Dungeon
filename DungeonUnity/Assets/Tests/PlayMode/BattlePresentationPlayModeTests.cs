@@ -68,6 +68,16 @@ namespace Dungeon.Tests.PlayMode
             var before = _harness.FlowService.GetDeckCards().ToArray();
             var hand = _harness.QueryService.CreateSnapshot().Combat.HandCount;
             deck.onClick.Invoke();
+            for (int i = 0; i < 300; i++)
+            {
+                var opening = UnityEngine.Object.FindFirstObjectByType<PileInspectDialog>();
+                if (opening != null && opening.CanvasGroup.alpha > 0)
+                {
+                    Assert.That(deck.transform.Find("Selected").gameObject.activeSelf, Is.True);
+                    break;
+                }
+                yield return null;
+            }
             yield return WaitForPileDialog();
             var dialog = UnityEngine.Object.FindFirstObjectByType<PileInspectDialog>();
             var root = dialog.GetComponent<BattleViewportFitter>().Content;
@@ -461,15 +471,31 @@ namespace Dungeon.Tests.PlayMode
             Assert.That(hud.transform.parent.name, Is.EqualTo("System"));
             view.PresentationRoot.Find("MapButton").GetComponent<Button>().onClick.Invoke();
             MapPage map = null;
+            bool captured = false;
             for (int frame = 0; frame < 300; frame++)
             {
                 map = UnityEngine.Object.FindObjectsByType<MapPage>(FindObjectsSortMode.None)
                     .FirstOrDefault(page => page.gameObject.activeInHierarchy && page.CanvasGroup.interactable);
                 Assert.That(UnityEngine.Object.FindFirstObjectByType<BattleSupplyHudView>(), Is.SameAs(hud));
                 if (map != null) break;
+                Assert.That(view.PresentationRoot.gameObject.activeInHierarchy, Is.True);
+                var sliding = UnityEngine.Object.FindFirstObjectByType<MapPage>();
+                if (sliding != null && sliding.CanvasGroup.alpha > 0)
+                {
+                    Assert.That(sliding.CanvasGroup.alpha, Is.EqualTo(1));
+                    Assert.That(sliding.CanvasGroup.blocksRaycasts, Is.True);
+                    var rect = (RectTransform)sliding.transform;
+                    if (rect.anchoredPosition.x > 100 && rect.anchoredPosition.x < rect.rect.width * .8f && !captured)
+                    {
+                        captured = true;
+                        yield return Capture("native-map-enter.png");
+                    }
+                }
                 yield return null;
             }
             Assert.That(map, Is.Not.Null);
+            Assert.That(((RectTransform)map.transform).anchoredPosition.x, Is.EqualTo(0).Within(.01f));
+            yield return Capture("native-map-preview.png");
             Assert.That(map.GetComponentsInChildren<BattleOptionButtonView>()
                 .All(node => !node.GetComponent<Button>().interactable), Is.True);
             var back = map.transform.Find("ReturnToBattleButton").GetComponent<Button>();
@@ -489,6 +515,25 @@ namespace Dungeon.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator SceneUnload_DuringMapExitDoesNotRecreateHeader()
+        {
+            yield return OpenBattle();
+            var hud = UnityEngine.Object.FindFirstObjectByType<BattleSupplyHudView>();
+            var route = hud.GetComponent<BattleViewportFitter>().Content.Find("Floor").GetComponent<Button>();
+            route.onClick.Invoke();
+            for (int i = 0; i < 300 && !route.interactable; i++) yield return null;
+            var map = UnityEngine.Object.FindFirstObjectByType<MapPage>();
+            Assert.That(map, Is.Not.Null);
+            Assert.That(map.CanvasGroup.interactable, Is.True);
+            route.onClick.Invoke();
+            yield return _harness.UnloadAsync();
+            _harness = null;
+            yield return new WaitForSecondsRealtime(.25f);
+            Assert.That(UnityEngine.Object.FindFirstObjectByType<BattleSupplyHudView>(), Is.Null);
+            Assert.That(UnityEngine.Object.FindFirstObjectByType<MapPage>(), Is.Null);
+        }
+
+        [UnityTest]
         public IEnumerator BattleMenu_CancelPreservesBattleAndShowsOnlyApprovedCopy()
         {
             using (LifetimeScope.Enqueue(builder => builder.RegisterBuildCallback(scope => scope.Inject(this))))
@@ -503,10 +548,22 @@ namespace Dungeon.Tests.PlayMode
             Assert.That(gear.interactable, Is.True);
             gear.onClick.Invoke();
             RunMenuDialog dialog = null;
+            bool captured = false;
             for (int frame = 0; frame < 300; frame++)
             {
                 dialog = UnityEngine.Object.FindFirstObjectByType<RunMenuDialog>();
                 if (dialog != null && dialog.CanvasGroup.interactable) break;
+                if (dialog != null && dialog.CanvasGroup.alpha > 0)
+                {
+                    Assert.That(dialog.CanvasGroup.alpha, Is.EqualTo(1));
+                    Assert.That(dialog.CanvasGroup.blocksRaycasts, Is.True);
+                    var panel = (RectTransform)dialog.GetComponent<BattleViewportFitter>().Content.Find("Sheet");
+                    if (!captured && panel.anchoredPosition.y < -80 && panel.anchoredPosition.y > -900)
+                    {
+                        captured = true;
+                        yield return Capture("native-menu-enter.png");
+                    }
+                }
                 yield return null;
             }
             Assert.That(dialog, Is.Not.Null);

@@ -27,6 +27,9 @@ namespace Dungeon.Runtime.InGame.Battle
         private BattleScenePresenter _presenter;
         private ILocalizationService _localization;
 
+        // シーンの直接アンロードでも遷移後の再描画を止める
+        private void OnDestroy() => _presenter?.CancelPendingTransitions();
+
         [Inject]
         private void Construct(BattleScenePresenter presenter, ILocalizationService localization)
         {

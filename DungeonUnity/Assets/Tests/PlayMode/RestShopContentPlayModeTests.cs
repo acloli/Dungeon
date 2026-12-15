@@ -50,6 +50,46 @@ namespace Dungeon.Tests.PlayMode
             Assert.That(page.GetComponentInChildren<BattleShopView>(), Is.Not.Null);
         }
 
+        [UnityTest]
+        public IEnumerator MapPreview_ReturnsToSameStationAndShopAfterDeckSwitch()
+        {
+            _harness = new BattleScenePlayModeHarness(CreateRestShopNodes(), Enumerable.Range(0, 64).ToArray());
+            yield return _harness.LoadAsync();
+            yield return WaitForInitialSave();
+            var hud = UnityEngine.Object.FindFirstObjectByType<BattleSupplyHudView>();
+            var route = FindButton(hud, "Floor");
+            var arrow = route.transform.Find("Next");
+            var deck = FindButton(hud, "DeckButton");
+            Assert.That(route.interactable, Is.False);
+            Assert.That(arrow.gameObject.activeSelf, Is.False);
+            _harness.Presenter.OnMapNodeClicked(0);
+            yield return WaitForDialog<BattleSupplyPage>();
+            var page = UnityEngine.Object.FindFirstObjectByType<BattleSupplyPage>();
+            foreach (var state in new[] { BattleScenePage.RestShop, BattleScenePage.Shop })
+            {
+                if (state == BattleScenePage.Shop)
+                {
+                    FindButton(page.GetComponentInChildren<BattleSupplyStationView>(), "ShopButton").onClick.Invoke();
+                    yield return WaitForSupplyContent<BattleShopView>(page);
+                }
+                Assert.That(route.interactable && arrow.gameObject.activeInHierarchy, Is.True);
+                route.onClick.Invoke();
+                yield return WaitForDialog<MapPage>();
+                Assert.That(page.CanvasGroup.interactable, Is.False);
+                Assert.That(Quaternion.Angle(arrow.localRotation, Quaternion.Euler(0, 0, -90)), Is.LessThan(1));
+                deck.onClick.Invoke();
+                yield return WaitForDialog<PileInspectDialog>();
+                Assert.That(deck.transform.Find("Selected").gameObject.activeSelf, Is.True);
+                route.onClick.Invoke();
+                yield return WaitForDialog<MapPage>();
+                route.onClick.Invoke();
+                yield return WaitForDialog<BattleSupplyPage>();
+                Assert.That(UnityEngine.Object.FindFirstObjectByType<BattleSupplyPage>(), Is.SameAs(page));
+                Assert.That(UnityEngine.Object.FindFirstObjectByType<MapPage>(), Is.Null);
+                Assert.That(_harness.QueryService.CreateSnapshot().CurrentPage, Is.EqualTo(state));
+            }
+        }
+
         private IEnumerator OpenAndClose(Button gear, BattleScenePage expected)
         {
             var save = _harness.SavedRun;
