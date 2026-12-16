@@ -15,6 +15,7 @@ using TFramework.UI;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace Dungeon.Tests.EditMode
@@ -25,6 +26,41 @@ namespace Dungeon.Tests.EditMode
     [TestFixture]
     public sealed class BattleUiPrefabConsistencyTests
     {
+        [Test]
+        public void TravelShade_CoversViewportBehindHeaderAndStartsHidden()
+        {
+            var hud = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath("BattleSupplyHudView"));
+            var binding = new SerializedObject(hud.GetComponent<BattleSupplyHudView>());
+            var shade = (UnityEngine.UI.Image)binding.FindProperty("_travelShade").objectReferenceValue;
+            Assert.That(shade.enabled, Is.False);
+            Assert.That(shade.raycastTarget, Is.True);
+            Assert.That(shade.transform, Is.EqualTo(hud.transform.GetChild(0)));
+            Assert.That(shade.rectTransform.anchorMin, Is.EqualTo(Vector2.zero));
+            Assert.That(shade.rectTransform.anchorMax, Is.EqualTo(Vector2.one));
+            Assert.That(shade.rectTransform.sizeDelta, Is.EqualTo(Vector2.zero));
+        }
+
+        [TestCase("MapPage", false)]
+        [TestCase("EventDialog", false)]
+        [TestCase("TreasureDialog", false)]
+        [TestCase("BattleSupplyPage", false)]
+        [TestCase("CardSelectDialog", false)]
+        [TestCase("ShopDialog", true)]
+        [TestCase("RewardDialog", false)]
+        [TestCase("CardPickDialog", false)]
+        [TestCase("PotionReplaceDialog", false)]
+        [TestCase("ResultDialog", false)]
+        public void RunWindow_HasMotionTargetAndInputGroup(string name, bool popup)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath(name));
+            var motion = prefab.GetComponent<RunWindowMotion>();
+            Assert.That(motion, Is.Not.Null);
+            Assert.That(prefab.GetComponent<CanvasGroup>(), Is.Not.Null);
+            var settings = new SerializedObject(motion);
+            Assert.That(settings.FindProperty("_panel").objectReferenceValue, Is.Not.Null);
+            Assert.That(settings.FindProperty("_popup").boolValue, Is.EqualTo(popup));
+        }
+
         private static string PrefabPath(string name)
         {
             if (name == "CommonDialog") return $"{CommonUiFolder}/Dialog/{name}.prefab";
@@ -45,12 +81,14 @@ namespace Dungeon.Tests.EditMode
         [TestCase("CommonDialog", false, null)]
         [TestCase("MapPage", true, "CommonPage")]
         [TestCase("RewardDialog", true, "CommonDialog")]
-        [TestCase("RestShopDialog", true, "CommonDialog")]
+        [TestCase("CardPickDialog", true, "CommonDialog")]
+        [TestCase("BattleSupplyPage", true, "CommonPage")]
         [TestCase("ResultDialog", true, "CommonDialog")]
         [TestCase("ShopDialog", true, "CommonDialog")]
         [TestCase("CardSelectDialog", true, "CommonDialog")]
         [TestCase("PileInspectDialog", true, "CommonDialog")]
         [TestCase("PotionReplaceDialog", true, "CommonDialog")]
+        [TestCase("RunMenuDialog", true, "CommonDialog")]
         [TestCase("MultiIcon", false, null)]
         [TestCase("CardIcon", true, "MultiIcon")]
         [TestCase("RelicIcon", true, "MultiIcon")]
@@ -81,12 +119,14 @@ namespace Dungeon.Tests.EditMode
         {
             AssertPrefabContainsComponent<MapPage>("MapPage");
             AssertPrefabContainsComponent<RewardDialog>("RewardDialog");
-            AssertPrefabContainsComponent<RestShopDialog>("RestShopDialog");
+            AssertPrefabContainsComponent<CardPickDialog>("CardPickDialog");
+            AssertPrefabContainsComponent<BattleSupplyPage>("BattleSupplyPage");
             AssertPrefabContainsComponent<ResultDialog>("ResultDialog");
             AssertPrefabContainsComponent<ShopDialog>("ShopDialog");
             AssertPrefabContainsComponent<CardSelectDialog>("CardSelectDialog");
             AssertPrefabContainsComponent<PileInspectDialog>("PileInspectDialog");
             AssertPrefabContainsComponent<PotionReplaceDialog>("PotionReplaceDialog");
+            AssertPrefabContainsComponent<RunMenuDialog>("RunMenuDialog");
 
             GameObject mapPagePrefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{UiFolder}/MapPage.prefab");
             MapPage mapPageComponent = mapPagePrefab.GetComponent<MapPage>();
@@ -135,6 +175,7 @@ namespace Dungeon.Tests.EditMode
                 Assert.That(labels, Does.Contain(RewardGold25Label));
                 Assert.That(labels, Does.Not.Contain(CardPickedLabel));
                 Assert.That(labels, Does.Not.Contain(PickCardLabel));
+                AssertFixedRewardViewport(dialog, overflows: false);
             }
             finally
             {
@@ -143,7 +184,7 @@ namespace Dungeon.Tests.EditMode
         }
 
         [Test]
-        public void RewardDialog_ShowsCardPickedWhenCardChoicesExist()
+        public void RewardDialog_KeepsFullPanelAfterAllRewardsAreClaimed()
         {
             GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{UiFolder}/RewardDialog.prefab");
             GameObject instance = Object.Instantiate(prefab);
@@ -164,14 +205,16 @@ namespace Dungeon.Tests.EditMode
                 BattleRewardSnapshot snapshot = new BattleRewardSnapshot(
                     rewardChoices: new[] { rewardEntry },
                     cardRewardPicked: true,
-                    battleGoldReward: 25);
+                    goldClaimed: true);
 
                 IUIDialog lifecycle = dialog;
                 lifecycle.OnPreOpenAsync(new BattleRewardDialogParam(snapshot), System.Threading.CancellationToken.None).GetAwaiter().GetResult();
                 lifecycle.OnOpened();
 
                 List<string> labels = GetRewardRowLabels(dialog);
-                Assert.That(labels, Does.Contain(CardPickedLabel));
+                Assert.That(labels, Is.Empty);
+                Assert.That(ReadText(GetSerializedReference<Component>(dialog, "_continueLabel")), Is.EqualTo("Proceed"));
+                AssertFixedRewardViewport(dialog, overflows: false);
             }
             finally
             {
@@ -180,18 +223,258 @@ namespace Dungeon.Tests.EditMode
         }
 
         [Test]
-        public void ShopDialog_HasSerializedViewReferences()
+        public void RewardDialog_RefreshesInPlaceForClaimsAndClosesForCardPick()
         {
-            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{UiFolder}/ShopDialog.prefab");
-            ShopDialog shopDialog = prefab.GetComponent<ShopDialog>();
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{UiFolder}/RewardDialog.prefab");
+            GameObject instance = Object.Instantiate(prefab);
 
-            SerializedObject serialized = new SerializedObject(shopDialog);
-            Assert.That(serialized.FindProperty("_leaveButton").objectReferenceValue, Is.Not.Null);
-            Assert.That(serialized.FindProperty("_goldText").objectReferenceValue, Is.Not.Null);
-            Assert.That(serialized.FindProperty("_cardRemovalButton").objectReferenceValue, Is.Not.Null);
-            Assert.That(serialized.FindProperty("_cardRemovalPriceText").objectReferenceValue, Is.Not.Null);
-            Assert.That(serialized.FindProperty("_shopItemsContainer").objectReferenceValue, Is.Not.Null);
-            Assert.That(serialized.FindProperty("_shopItemTemplate").objectReferenceValue, Is.Not.Null);
+            try
+            {
+                RewardDialog dialog = instance.GetComponent<RewardDialog>();
+                RuntimeCard card = CreateCard(1001, "Strike", 1);
+                RuntimeRewardEntry choice = new RuntimeRewardEntry(RewardType.Card, card.Id, card, null, null, 10, 1, 99);
+                RuntimePotion potion = new RuntimePotion(7, "potion_prism_blast", "Prism Blast", "", "", "", "",
+                    CardRarity.Rare, default, default, null);
+                RuntimeRelic relic = new RuntimeRelic(1, "echo", "Echo Bell", "", "", "", "relic_art_echo_vessel", CardRarity.Uncommon);
+                bool goldClaimed = false;
+                bool potionClaimed = false;
+                bool relicClaimed = false;
+                List<RewardDialogActionType> claimedActions = new List<RewardDialogActionType>();
+
+                BattleRewardSnapshot BuildSnapshot() => new BattleRewardSnapshot(
+                    rewardChoices: new[] { choice },
+                    goldClaimed: goldClaimed,
+                    battleGoldReward: goldClaimed ? 0 : 25,
+                    potionDropped: true,
+                    potionClaimed: potionClaimed,
+                    pendingPotionReward: potionClaimed ? null : potion,
+                    relicDropped: true,
+                    relicClaimed: relicClaimed,
+                    pendingRelicReward: relicClaimed ? null : relic);
+
+                BattleRewardDialogParam param = new BattleRewardDialogParam(
+                    BuildSnapshot(),
+                    onRewardClaimed: action =>
+                    {
+                        claimedActions.Add(action);
+                        switch (action)
+                        {
+                            case RewardDialogActionType.ClaimGold:
+                                goldClaimed = true;
+                                break;
+                            case RewardDialogActionType.ClaimPotion:
+                                potionClaimed = true;
+                                break;
+                            case RewardDialogActionType.ClaimRelic:
+                                relicClaimed = true;
+                                break;
+                        }
+
+                        return BuildSnapshot();
+                    });
+
+                IUIDialog lifecycle = dialog;
+                lifecycle.OnPreOpenAsync(param, System.Threading.CancellationToken.None).GetAwaiter().GetResult();
+                lifecycle.OnOpened();
+                Cysharp.Threading.Tasks.UniTask<RewardDialogResult> resultTask =
+                    dialog.WaitForResultAsync(System.Threading.CancellationToken.None);
+
+                Assert.That(GetRewardRowLabels(dialog), Is.EqualTo(new[] { "+25 Gold", "Pick a Card", "Prism Blast", "Echo Bell" }));
+
+                InvokeRewardRow(dialog, "+25 Gold");
+                Assert.That(resultTask.Status, Is.EqualTo(Cysharp.Threading.Tasks.UniTaskStatus.Pending));
+                Assert.That(GetRewardRowLabels(dialog), Is.EqualTo(new[] { "Pick a Card", "Prism Blast", "Echo Bell" }));
+
+                InvokeRewardRow(dialog, "Prism Blast");
+                Assert.That(resultTask.Status, Is.EqualTo(Cysharp.Threading.Tasks.UniTaskStatus.Pending));
+                Assert.That(GetRewardRowLabels(dialog), Is.EqualTo(new[] { "Pick a Card", "Echo Bell" }));
+
+                InvokeRewardRow(dialog, "Echo Bell");
+                Assert.That(resultTask.Status, Is.EqualTo(Cysharp.Threading.Tasks.UniTaskStatus.Pending));
+                Assert.That(GetRewardRowLabels(dialog), Is.EqualTo(new[] { "Pick a Card" }));
+                Assert.That(claimedActions, Is.EqualTo(new[]
+                {
+                    RewardDialogActionType.ClaimGold,
+                    RewardDialogActionType.ClaimPotion,
+                    RewardDialogActionType.ClaimRelic
+                }));
+
+                InvokeRewardRow(dialog, "Pick a Card");
+                Assert.That(resultTask.Status, Is.EqualTo(Cysharp.Threading.Tasks.UniTaskStatus.Succeeded));
+                Assert.That(resultTask.GetAwaiter().GetResult().Action, Is.EqualTo(RewardDialogActionType.PickCard));
+                Assert.That(claimedActions, Has.Count.EqualTo(3));
+            }
+            finally
+            {
+                Object.DestroyImmediate(instance);
+            }
+        }
+
+        [Test]
+        public void RewardDialog_UpdatesContinueToProceedAfterLastRewardClaimedInPlace()
+        {
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{UiFolder}/RewardDialog.prefab");
+            GameObject instance = Object.Instantiate(prefab);
+
+            try
+            {
+                RewardDialog dialog = instance.GetComponent<RewardDialog>();
+                BattleRewardSnapshot initial = new BattleRewardSnapshot(
+                    rewardChoices: System.Array.Empty<RuntimeRewardEntry>(),
+                    battleGoldReward: 25);
+                BattleRewardDialogParam param = new BattleRewardDialogParam(
+                    initial,
+                    onRewardClaimed: _ => new BattleRewardSnapshot(
+                        rewardChoices: System.Array.Empty<RuntimeRewardEntry>(),
+                        goldClaimed: true));
+
+                IUIDialog lifecycle = dialog;
+                lifecycle.OnPreOpenAsync(param, System.Threading.CancellationToken.None).GetAwaiter().GetResult();
+                lifecycle.OnOpened();
+                Cysharp.Threading.Tasks.UniTask<RewardDialogResult> resultTask =
+                    dialog.WaitForResultAsync(System.Threading.CancellationToken.None);
+
+                Component continueLabel = GetSerializedReference<Component>(dialog, "_continueLabel");
+                Assert.That(ReadText(continueLabel), Is.EqualTo("Skip Rewards"));
+
+                InvokeRewardRow(dialog, "+25 Gold");
+
+                Assert.That(resultTask.Status, Is.EqualTo(Cysharp.Threading.Tasks.UniTaskStatus.Pending));
+                Assert.That(GetRewardRowLabels(dialog), Is.Empty);
+                Assert.That(ReadText(continueLabel), Is.EqualTo("Proceed"));
+
+                InvokeButton(GetSerializedReference<Button>(dialog, "_continueButton"));
+                Assert.That(resultTask.Status, Is.EqualTo(Cysharp.Threading.Tasks.UniTaskStatus.Succeeded));
+                Assert.That(resultTask.GetAwaiter().GetResult().Action, Is.EqualTo(RewardDialogActionType.Continue));
+            }
+            finally
+            {
+                Object.DestroyImmediate(instance);
+            }
+        }
+
+        [Test]
+        public void RewardDialog_ClosesWhenClaimCallbackReturnsNull()
+        {
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{UiFolder}/RewardDialog.prefab");
+            GameObject instance = Object.Instantiate(prefab);
+
+            try
+            {
+                RewardDialog dialog = instance.GetComponent<RewardDialog>();
+                RuntimePotion potion = new RuntimePotion(7, "potion_prism_blast", "Prism Blast", "", "", "", "",
+                    CardRarity.Rare, default, default, null);
+                BattleRewardSnapshot snapshot = new BattleRewardSnapshot(
+                    rewardChoices: System.Array.Empty<RuntimeRewardEntry>(),
+                    potionDropped: true,
+                    pendingPotionReward: potion);
+                BattleRewardDialogParam param = new BattleRewardDialogParam(snapshot, onRewardClaimed: _ => null);
+
+                IUIDialog lifecycle = dialog;
+                lifecycle.OnPreOpenAsync(param, System.Threading.CancellationToken.None).GetAwaiter().GetResult();
+                lifecycle.OnOpened();
+                Cysharp.Threading.Tasks.UniTask<RewardDialogResult> resultTask =
+                    dialog.WaitForResultAsync(System.Threading.CancellationToken.None);
+
+                InvokeRewardRow(dialog, "Prism Blast");
+
+                Assert.That(resultTask.Status, Is.EqualTo(Cysharp.Threading.Tasks.UniTaskStatus.Succeeded));
+                Assert.That(resultTask.GetAwaiter().GetResult().Action, Is.EqualTo(RewardDialogActionType.ClaimPotion));
+            }
+            finally
+            {
+                Object.DestroyImmediate(instance);
+            }
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void RewardDialog_EnablesScrollOnlyPastFourRows(bool withExtraRow)
+        {
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{UiFolder}/RewardDialog.prefab");
+            GameObject instance = Object.Instantiate(prefab);
+
+            try
+            {
+                RewardDialog dialog = instance.GetComponent<RewardDialog>();
+                RuntimeCard card = CreateCard(1001, "Strike", 1);
+                var choice = new RuntimeRewardEntry(RewardType.Card, card.Id, card, null, null, 10, 1, 99);
+                var potion = new RuntimePotion(7, "potion_prism_blast", "Prism Blast", "", "", "", "",
+                    CardRarity.Rare, default, default, null);
+                var relic = new RuntimeRelic(1, "echo", "Echo Bell", "", "", "", "relic_art_echo_vessel", CardRarity.Uncommon);
+                var reward = new BattleRewardSnapshot(new[] { choice }, battleGoldReward: 14,
+                    pendingPotionReward: potion, pendingRelicReward: relic);
+                var scroll = GetSerializedReference<ScrollRect>(dialog, "_rewardScroll");
+                if (withExtraRow)
+                {
+                    var template = GetSerializedReference<BattleOptionButtonView>(dialog, "_rewardButtonTemplate");
+                    var extra = Object.Instantiate(template, scroll.content);
+                    extra.gameObject.SetActive(true);
+                }
+
+                IUIDialog lifecycle = dialog;
+                lifecycle.OnPreOpenAsync(new BattleRewardDialogParam(reward), System.Threading.CancellationToken.None)
+                    .GetAwaiter().GetResult();
+
+                var rows = dialog.GetComponentsInChildren<BattleOptionButtonView>();
+                Assert.That(rows, Has.Length.EqualTo(withExtraRow ? 5 : 4));
+                Assert.That(dialog.CanvasGroup.alpha, Is.Zero);
+                Assert.That(dialog.CanvasGroup.blocksRaycasts, Is.False);
+                AssertFixedRewardViewport(dialog, withExtraRow);
+                for (int i = 0; i < rows.Length; i++)
+                {
+                    var rect = (RectTransform)rows[i].transform;
+                    Assert.That(rect.rect.height, Is.EqualTo(100).Within(.01));
+                    Assert.That(rect.anchoredPosition.y, Is.EqualTo(-8 - 118 * i).Within(.01));
+                }
+                for (int i = withExtraRow ? 1 : 0; i < rows.Length; i++)
+                {
+                    MultiIconView badge = rows[i].GetComponentInChildren<MultiIconView>();
+                    Assert.That(badge != null, Is.EqualTo(i >= rows.Length - 2));
+                    Image icon = badge != null ? GetSerializedReference<Image>(badge, "_artImage")
+                        : rows[i].transform.Find("Icon").GetComponent<Image>();
+                    Assert.That(icon.sprite, Is.Not.Null);
+                }
+
+                Assert.That(scroll.content.anchoredPosition.y, Is.Zero.Within(.01));
+                scroll.OnScroll(new PointerEventData(EventSystem.current) { scrollDelta = Vector2.down });
+                Assert.That(scroll.content.anchoredPosition.y, Is.EqualTo(withExtraRow ? 118 : 0).Within(.01));
+            }
+            finally
+            {
+                Object.DestroyImmediate(instance);
+            }
+        }
+
+        private static void AssertFixedRewardViewport(RewardDialog dialog, bool overflows)
+        {
+            var scroll = GetSerializedReference<ScrollRect>(dialog, "_rewardScroll");
+            Assert.That(((RectTransform)scroll.viewport.parent).rect.height, Is.EqualTo(581).Within(.01));
+            Assert.That(scroll.viewport.rect.height, Is.EqualTo(470).Within(.01));
+            Assert.That(scroll.viewport.GetComponent<RectMask2D>(), Is.Not.Null);
+            Assert.That(scroll.enabled, Is.EqualTo(overflows));
+            Assert.That(scroll.verticalScrollbar.gameObject.activeSelf, Is.EqualTo(overflows));
+        }
+
+        [Test]
+        public void ShopPageAndDialog_KeepStockAndPurchaseContentsSeparate()
+        {
+            GameObject page = AssetDatabase.LoadAssetAtPath<GameObject>($"{UiFolder}/BattleSupplyPage.prefab");
+            var shop = page.GetComponentInChildren<BattleShopView>(true);
+            var shopView = new SerializedObject(shop);
+            foreach (string field in new[] { "_leaveButton", "_cardRemovalButton", "_cardRemovalPriceText",
+                         "_shopItemsContainer", "_shopItemTemplate" })
+                Assert.That(shopView.FindProperty(field).objectReferenceValue, Is.Not.Null, field);
+
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{UiFolder}/ShopDialog.prefab");
+            var dialog = new SerializedObject(prefab.GetComponent<ShopDialog>());
+            foreach (string field in new[] { "_buy", "_backToShop", "_detailCardRoot", "_detailIcon", "_detailPrice" })
+                Assert.That(dialog.FindProperty(field).objectReferenceValue, Is.Not.Null, field);
+
+            Assert.That(prefab.GetComponentInChildren<BattleShopView>(true), Is.Null);
+            Assert.That(prefab.GetComponentInChildren<BattleSupplyHudView>(true), Is.Null);
+            Assert.That(prefab.GetComponent<Image>().color.a, Is.InRange(0.1f, 0.95f));
+            Assert.That(page.GetComponentInChildren<BattleSupplyHudView>(true), Is.Null);
         }
 
         [Test]
@@ -213,6 +496,9 @@ namespace Dungeon.Tests.EditMode
         {
             GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{UiFolder}/CardSelectDialog.prefab");
             CardSelectDialog cardSelectDialog = prefab.GetComponent<CardSelectDialog>();
+            Assert.That(prefab.GetComponentInChildren<BattleSupplyStationView>(true), Is.Null);
+            Assert.That(prefab.GetComponentInChildren<BattleSupplyHudView>(true), Is.Null);
+            Assert.That(prefab.GetComponent<Image>().color.a, Is.InRange(0.1f, 0.95f));
 
             SerializedObject serialized = new SerializedObject(cardSelectDialog);
             Assert.That(serialized.FindProperty("_cancelButton").objectReferenceValue, Is.Not.Null);
@@ -222,6 +508,50 @@ namespace Dungeon.Tests.EditMode
             Assert.That(serialized.FindProperty("_cardContainer").objectReferenceValue, Is.Not.Null);
             Assert.That(serialized.FindProperty("_previewContainer").objectReferenceValue, Is.Not.Null);
             Assert.That(serialized.FindProperty("_cardTemplate").objectReferenceValue, Is.Not.Null);
+        }
+
+        [TestCase(1, 1, 1, true)]
+        [TestCase(3, 6, 6, false)]
+        [TestCase(9, 10, 10, false)]
+        [TestCase(10, 10, 10, true)]
+        [TestCase(14, 15, 10, false)]
+        public void RunHud_ShowsOneStopPerFloorAndReservesBoss(int floor, int total, int count, bool boss)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath("BattleSupplyHudView"));
+            var instance = Object.Instantiate(prefab);
+            try
+            {
+                var hud = instance.GetComponent<BattleSupplyHudView>();
+                hud.Apply(new BattleRunHudSnapshot(floor, total, 64, 80, 99, 12));
+                var route = instance.GetComponentInChildren<RunRouteGraphic>();
+                Assert.That(route.Count, Is.EqualTo(count));
+                Assert.That(route.AtBoss, Is.EqualTo(boss));
+                Assert.That(route.transform.Find("Current").gameObject.activeSelf, Is.EqualTo(!boss));
+                Assert.That(ReadText(GetSerializedReference<Component>(hud, "_deckCount")), Is.EqualTo("12"));
+            }
+            finally { Object.DestroyImmediate(instance); }
+        }
+
+        [TestCase(0)]
+        [TestCase(1)]
+        [TestCase(62)]
+        [TestCase(80)]
+        public void RunHud_HealthUsesRoundedLeftAnchoredWidth(int hp)
+        {
+            var instance = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath("BattleSupplyHudView")));
+            try
+            {
+                var hud = instance.GetComponent<BattleSupplyHudView>();
+                hud.Apply(new BattleRunHudSnapshot(1, 8, hp, 80, 0, 12));
+                var fill = GetSerializedReference<Image>(hud, "_healthFill");
+                var track = (RectTransform)fill.transform.parent;
+                Assert.That(fill.type, Is.EqualTo(Image.Type.Sliced));
+                Assert.That(fill.rectTransform.pivot.x, Is.Zero);
+                Assert.That(fill.rectTransform.anchoredPosition.x, Is.Zero);
+                Assert.That(fill.enabled, Is.EqualTo(hp > 0));
+                Assert.That(fill.rectTransform.rect.width, Is.EqualTo(track.rect.width * hp / 80f).Within(.01f));
+            }
+            finally { Object.DestroyImmediate(instance); }
         }
 
         [Test]
@@ -247,7 +577,11 @@ namespace Dungeon.Tests.EditMode
             Assert.That(replaceSerialized.FindProperty("_ownedPotionRoot").objectReferenceValue, Is.Not.Null);
             Assert.That(replaceSerialized.FindProperty("_ownedPotionTemplate").objectReferenceValue, Is.Not.Null);
             Assert.That(replaceSerialized.FindProperty("_offeredPotionView").objectReferenceValue, Is.Not.Null);
+            Assert.That(replaceSerialized.FindProperty("_ownedPotionScroll").objectReferenceValue, Is.Not.Null);
+            Assert.That(replaceSerialized.FindProperty("_detailPanel").objectReferenceValue, Is.Not.Null);
+            Assert.That(replaceSerialized.FindProperty("_detailText").objectReferenceValue, Is.Not.Null);
             Assert.That(replaceSerialized.FindProperty("_cancelButton").objectReferenceValue, Is.Not.Null);
+            Assert.That(replaceSerialized.FindProperty("_confirmButton").objectReferenceValue, Is.Not.Null);
         }
 
         [Test]
@@ -317,7 +651,8 @@ namespace Dungeon.Tests.EditMode
             try
             {
                 RuntimeCard strike = CreateCard(1001, "Strike", 1, 1002);
-                RuntimeCard strikePlus = CreateCard(1002, "Strike+", 1);
+                var strikePlus = new RuntimeCard(1002, "strike_plus", "Strike+", "", "", "", "", 1,
+                    CardType.Attack, CardRarity.Basic, default, null, isUpgraded: true, exhaustsOnPlay: true);
                 RuntimeCard guard = CreateCard(1003, "Guard", 1, 1004);
                 RuntimeCard guardPlus = CreateCard(1004, "Guard+", 1);
                 CardSelectDialog dialog = instance.GetComponent<CardSelectDialog>();
@@ -357,6 +692,10 @@ namespace Dungeon.Tests.EditMode
                 Assert.That(cancelButton.interactable, Is.True);
 
                 InvokeButton((Component)beforeViews[0]);
+
+                var keywords = dialog.GetComponentsInChildren<KeywordTooltip>();
+                Assert.That(keywords, Has.Length.EqualTo(1));
+                Assert.That(ReadText(GetSerializedReference<Component>(keywords[0], "_titleText")), Is.EqualTo("廃棄"));
 
                 Assert.That(confirmCount, Is.EqualTo(0));
                 Assert.That(GetCardViews(dialog).Count, Is.EqualTo(2));
@@ -538,14 +877,114 @@ namespace Dungeon.Tests.EditMode
                 Assert.That(GetCardViews(dialog).Count, Is.EqualTo(1));
                 Assert.That(GetPreviewCardViews(dialog).Count, Is.EqualTo(2));
                 Assert.That(previewCancelButton.gameObject.activeSelf, Is.True);
-                Assert.That(confirmButton.gameObject.activeSelf, Is.False);
+                Assert.That(confirmButton.gameObject.activeSelf, Is.True);
                 Assert.That(confirmButton.interactable, Is.False);
+                Assert.That(ReadText(GetSerializedReference<Component>(dialog, "_price")), Is.EqualTo("25"));
                 Assert.That(ReadText(messageText), Is.EqualTo("Not enough gold."));
 
                 InvokeButton(confirmButton);
 
                 Assert.That(confirmCount, Is.EqualTo(0));
                 Assert.That(GetCardViews(dialog).Count, Is.EqualTo(1));
+            }
+            finally
+            {
+                Object.DestroyImmediate(instance);
+            }
+        }
+
+        [TestCase("Suspend", RunMenuAction.Suspend)]
+        [TestCase("Abandon", RunMenuAction.Abandon)]
+        public void RunMenu_RequiresConfirmationAndKeepsAudioChanges(string button, RunMenuAction expected)
+        {
+            var instance = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath("RunMenuDialog")));
+            var dialog = instance.GetComponent<RunMenuDialog>();
+            IUIDialog lifecycle = dialog;
+            try
+            {
+                int musicChanges = 0;
+                int soundChanges = 0;
+                var param = new RunMenuParam(null, true, false, on => musicChanges++, on => soundChanges++);
+                lifecycle.OnPreOpenAsync(param, System.Threading.CancellationToken.None).GetAwaiter().GetResult();
+                var result = dialog.WaitForResultAsync();
+                var content = dialog.GetComponent<BattleViewportFitter>().Content;
+                var sheet = content.Find("Sheet");
+                var confirm = content.Find("Confirmation");
+                var music = sheet.Find("Audio/BgmToggle").GetComponent<Toggle>();
+                var sound = sheet.Find("Audio/SoundEffectToggle").GetComponent<Toggle>();
+                music.isOn = false;
+                sound.isOn = true;
+                sheet.Find(button).GetComponent<Button>().onClick.Invoke();
+                Assert.That(result.Status, Is.EqualTo(Cysharp.Threading.Tasks.UniTaskStatus.Pending));
+                confirm.Find("Back").GetComponent<Button>().onClick.Invoke();
+                Assert.That(music.isOn, Is.False);
+                Assert.That(sound.isOn, Is.True);
+                Assert.That(musicChanges, Is.EqualTo(1));
+                Assert.That(soundChanges, Is.EqualTo(1));
+                sheet.Find(button).GetComponent<Button>().onClick.Invoke();
+                confirm.Find("Accept").GetComponent<Button>().onClick.Invoke();
+                Assert.That(result.GetAwaiter().GetResult(), Is.EqualTo(expected));
+            }
+            finally
+            {
+                lifecycle.OnClosed();
+                Object.DestroyImmediate(instance);
+            }
+        }
+
+        [TestCase("EventDialog")]
+        [TestCase("ResultDialog")]
+        [TestCase("PotionReplaceDialog")]
+        public void Dialog_FirstFrameHasSnapshotContent(string name)
+        {
+            var instance = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath(name)));
+            try
+            {
+                IUIDialog lifecycle = instance.GetComponent<IUIDialog>();
+                var token = System.Threading.CancellationToken.None;
+                if (lifecycle is EventDialog evt)
+                {
+                    var snapshot = new BattleEventSnapshot(new RuntimeEvent(1, "Fountain", "", "", "",
+                        new[] { new RuntimeEventChoice(1, "Drink", EffectType.GainGold, 1) }));
+                    lifecycle.OnPreOpenAsync(new BattleEventDialogParam(snapshot), token).GetAwaiter().GetResult();
+                    Transform choices = GetSerializedReference<Transform>(evt, "_choicesContainer");
+                    Assert.That(choices.GetComponentsInChildren<Button>(), Has.Length.EqualTo(1));
+                    Assert.That(ReadText(choices.GetComponentsInChildren<Button>()[0].transform.Find("Label").GetComponent("TFTextUGUI")), Is.EqualTo("Drink"));
+                }
+                else if (lifecycle is ResultDialog result)
+                {
+                    lifecycle.OnPreOpenAsync(new BattleResultDialogParam(new BattleResultSnapshot(victory: false)), token)
+                        .GetAwaiter().GetResult();
+                    Assert.That(ReadText(GetSerializedReference<Component>(result, "_resultText")), Is.EqualTo("Run Failed"));
+                }
+                else
+                {
+                    var replace = (PotionReplaceDialog)lifecycle;
+                    var held = new RuntimePotion(2, "potion_block_potion", "Block Potion", "", "", "", "",
+                        CardRarity.Common, default, default, null);
+                    var offered = new RuntimePotion(7, "potion_prism_blast", "Prism Blast", "", "", "", "",
+                        CardRarity.Rare, default, default, null);
+                    MultiIconViewModel heldModel = BattleIconViewModelFactory.CreatePotion(held);
+                    var snapshot = new BattlePotionReplaceSnapshot(new[] { heldModel },
+                        new PendingPotionOffer(offered, PotionOfferSource.Reward));
+                    lifecycle.OnPreOpenAsync(new BattlePotionReplaceDialogParam(snapshot), token).GetAwaiter().GetResult();
+                    MultiIconView[] heldViews = GetSerializedReference<Transform>(replace, "_ownedPotionRoot")
+                        .GetComponentsInChildren<MultiIconView>();
+                    Assert.That(heldViews, Has.Length.EqualTo(1));
+                    var catalog = GetSerializedReference<BattlePresentationCatalog>(replace, "_presentationCatalog");
+                    Assert.That(catalog, Is.Not.Null);
+                    Sprite heldArt = GetSerializedReference<Image>(heldViews[0], "_artImage").sprite;
+                    Assert.That(heldArt, Is.SameAs(catalog.FindItemArtwork(heldModel)));
+                    var offeredView = GetSerializedReference<MultiIconView>(replace, "_offeredPotionView");
+                    Sprite offeredArt = GetSerializedReference<Image>(offeredView, "_artImage").sprite;
+                    Assert.That(offeredArt, Is.SameAs(catalog.FindItemArtwork(BattleIconViewModelFactory.CreatePotion(offered))));
+                    Assert.That(offeredArt, Is.Not.SameAs(heldArt));
+                    Assert.That(GetSerializedReference<GameObject>(replace, "_detailPanel").activeSelf, Is.False);
+                    Assert.That(GetSerializedReference<Button>(replace, "_confirmButton").interactable, Is.False);
+                    Assert.That(GetSerializedReference<Component>(heldViews[0], "_nameText").gameObject.activeSelf, Is.False);
+                    Assert.That(GetSerializedReference<Component>(offeredView, "_nameText").gameObject.activeSelf, Is.False);
+                }
+                lifecycle.OnClosed();
             }
             finally
             {
@@ -566,22 +1005,22 @@ namespace Dungeon.Tests.EditMode
                 PileInspectDialog dialog = instance.GetComponent<PileInspectDialog>();
                 BattlePileInspectSnapshot snapshot = new BattlePileInspectSnapshot(
                     BattlePileType.Exhaust,
-                    "Exhaust",
-                    new[]
-                    {
-                        BattleIconViewModelFactory.CreateCard(strike, isInteractable: false),
-                        BattleIconViewModelFactory.CreateCard(guard, isInteractable: false)
-                    },
+                    new[] { strike, guard },
                     isOpen: true);
 
                 IUIDialog lifecycle = dialog;
                 lifecycle.OnPreOpenAsync(new BattlePileInspectDialogParam(snapshot), System.Threading.CancellationToken.None).GetAwaiter().GetResult();
-                lifecycle.OnOpened();
 
                 System.Collections.IList cardViews = GetPileInspectCardViews(dialog);
                 Button backgroundButton = GetSerializedReference<Button>(dialog, "_backgroundAreaButton");
 
                 Assert.That(cardViews.Count, Is.EqualTo(2));
+                Assert.That(ReadText(GetSerializedReference<Component>(dialog, "_titleText")), Is.EqualTo("廃棄札"));
+                var catalog = GetSerializedReference<BattlePresentationCatalog>(dialog, "_presentationCatalog");
+                Assert.That(catalog, Is.Not.Null);
+                Assert.That(GetSerializedReference<Image>((Component)cardViews[0], "_artImage").sprite,
+                    Is.SameAs(catalog.FindCardArtwork(strike)));
+                lifecycle.OnOpened();
                 Assert.That(IsCardSelected((Component)cardViews[0]), Is.False);
                 Assert.That(IsCardSelected((Component)cardViews[1]), Is.False);
 
@@ -612,12 +1051,14 @@ namespace Dungeon.Tests.EditMode
 
             StringAssert.Contains($"m_Address: {BattleUiAddressCatalog.MapPage}", yaml);
             StringAssert.Contains($"m_Address: {BattleUiAddressCatalog.RewardDialog}", yaml);
-            StringAssert.Contains($"m_Address: {BattleUiAddressCatalog.RestShopDialog}", yaml);
+            StringAssert.Contains($"m_Address: {BattleUiAddressCatalog.CardPickDialog}", yaml);
+            StringAssert.Contains($"m_Address: {BattleUiAddressCatalog.BattleSupplyPage}", yaml);
             StringAssert.Contains($"m_Address: {BattleUiAddressCatalog.ResultDialog}", yaml);
             StringAssert.Contains($"m_Address: {BattleUiAddressCatalog.ShopDialog}", yaml);
             StringAssert.Contains($"m_Address: {BattleUiAddressCatalog.CardSelectDialog}", yaml);
             StringAssert.Contains($"m_Address: {BattleUiAddressCatalog.PileInspectDialog}", yaml);
             StringAssert.Contains($"m_Address: {BattleUiAddressCatalog.PotionReplaceDialog}", yaml);
+            StringAssert.Contains($"m_Address: {BattleUiAddressCatalog.RunMenuDialog}", yaml);
             StringAssert.DoesNotContain("m_Address: MapPageView", yaml);
             StringAssert.DoesNotContain("m_Address: RewardDialogView", yaml);
             StringAssert.DoesNotContain("m_Address: RestShopDialogView", yaml);
@@ -908,6 +1349,22 @@ namespace Dungeon.Tests.EditMode
             }
 
             return labels;
+        }
+
+        private static void InvokeRewardRow(RewardDialog dialog, string expectedLabel)
+        {
+            BattleOptionButtonView[] rows = dialog.GetComponentsInChildren<BattleOptionButtonView>(false);
+            for (int i = 0; i < rows.Length; i++)
+            {
+                Component labelText = GetSerializedReference<Component>(rows[i], "_labelText");
+                if (ReadText(labelText) == expectedLabel)
+                {
+                    InvokeButton(rows[i]);
+                    return;
+                }
+            }
+
+            Assert.Fail($"Reward row '{expectedLabel}' was not found.");
         }
 
         private static string ReadText(Component textComponent)

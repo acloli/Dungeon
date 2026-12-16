@@ -27,13 +27,13 @@ MonoBehaviour:
     EffectValue: 10
   - Id: 9103
     EventId: 9001
-    ChoiceId: 2
+    ChoiceId: 3
     LocalizationKey: event_fountain_choice3_text
     EffectType: 6
     EffectValue: 100
   - Id: 9104
     EventId: 9001
-    ChoiceId: 3
+    ChoiceId: 4
     LocalizationKey: event_fountain_choice4_text
     EffectType: 3
     EffectValue: 0

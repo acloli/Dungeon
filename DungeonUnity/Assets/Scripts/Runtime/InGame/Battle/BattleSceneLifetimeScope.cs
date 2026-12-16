@@ -1,3 +1,4 @@
+using Dungeon.Runtime.Common.UI.Controls;
 using VContainer;
 using VContainer.Unity;
 
@@ -13,6 +14,7 @@ namespace Dungeon.Runtime.InGame.Battle
         /// </summary>
         protected override void Configure(IContainerBuilder builder)
         {
+            builder.Register<AudioToggleService>(Lifetime.Scoped).As<IAudioToggleService>();
             builder.Register<Save.Services.CollectionProgressService>(Lifetime.Scoped).As<Save.Services.ICollectionProgressService>();
             builder.Register<Save.Services.RunSaveService>(Lifetime.Scoped).As<Save.Services.IRunSaveService>();
             builder.Register<Services.BattleRandomProvider>(Lifetime.Singleton).As<Services.IBattleRandomProvider>();
@@ -42,6 +44,7 @@ namespace Dungeon.Runtime.InGame.Battle
             builder.Register<Services.BattleSceneRules>(Lifetime.Singleton).As<Services.IBattleSceneRules>();
             builder.Register<Services.BattleSceneFlowService>(Lifetime.Scoped).As<Services.IBattleSceneFlowService, Services.IBattleSceneQueryService>();
             builder.Register<BattlePagePresenter>(Lifetime.Scoped);
+            builder.Register<RunOverlayHost>(Lifetime.Scoped);
             builder.Register<BattleSceneUiCoordinator>(Lifetime.Scoped).As<IBattleSceneUiCoordinator>();
             builder.Register<BattleScenePresenter>(Lifetime.Scoped);
             builder.RegisterComponentInHierarchy<BattleSceneController>().AsImplementedInterfaces();

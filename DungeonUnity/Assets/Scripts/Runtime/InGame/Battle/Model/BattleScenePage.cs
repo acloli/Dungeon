@@ -12,6 +12,7 @@ namespace Dungeon.Runtime.InGame.Battle.Model
         Shop,
         CardSelect,
         Result,
-        Event
+        Event,
+        Treasure
     }
 }

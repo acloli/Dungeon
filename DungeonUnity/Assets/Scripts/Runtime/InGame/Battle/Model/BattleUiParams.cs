@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using TFramework.Localization;
 using TFramework.UI;
 
 namespace Dungeon.Runtime.InGame.Battle.Model
@@ -9,14 +10,23 @@ namespace Dungeon.Runtime.InGame.Battle.Model
     /// </summary>
     public sealed class BattleMapPageParam
     {
-        public BattleMapPageParam(BattleMapSnapshot snapshot, Action<int> onMapNodeClicked)
+        public BattleMapPageParam(BattleMapSnapshot snapshot, Action<int> onMapNodeClicked, Action onReturn = null,
+            Action onSaveQuit = null, bool canTravelWithReturn = false, ILocalizationService localization = null)
         {
             Snapshot = snapshot;
             OnMapNodeClicked = onMapNodeClicked;
+            OnReturn = onReturn;
+            OnSaveQuit = onSaveQuit;
+            IsReadOnly = onReturn != null && !canTravelWithReturn;
+            Localization = localization;
         }
 
         public BattleMapSnapshot Snapshot { get; }
         public Action<int> OnMapNodeClicked { get; }
+        public Action OnReturn { get; }
+        public Action OnSaveQuit { get; }
+        public bool IsReadOnly { get; }
+        public ILocalizationService Localization { get; }
     }
 
     /// <summary>
@@ -24,12 +34,16 @@ namespace Dungeon.Runtime.InGame.Battle.Model
     /// </summary>
     public sealed class BattleRewardDialogParam
     {
-        public BattleRewardDialogParam(BattleRewardSnapshot snapshot)
+        public BattleRewardDialogParam(BattleRewardSnapshot snapshot, ILocalizationService localization = null, Func<RewardDialogActionType, BattleRewardSnapshot> onRewardClaimed = null)
         {
             Snapshot = snapshot;
+            Localization = localization;
+            OnRewardClaimed = onRewardClaimed;
         }
 
         public BattleRewardSnapshot Snapshot { get; }
+        public ILocalizationService Localization { get; }
+        public Func<RewardDialogActionType, BattleRewardSnapshot> OnRewardClaimed { get; }
     }
 
     /// <summary>
@@ -37,25 +51,14 @@ namespace Dungeon.Runtime.InGame.Battle.Model
     /// </summary>
     public sealed class BattleCardPickDialogParam
     {
-        public BattleCardPickDialogParam(BattleRewardSnapshot snapshot)
+        public BattleCardPickDialogParam(BattleRewardSnapshot snapshot, ILocalizationService localization = null)
         {
             Snapshot = snapshot;
+            Localization = localization;
         }
 
         public BattleRewardSnapshot Snapshot { get; }
-    }
-
-    /// <summary>
-    /// 補給ダイアログ表示パラメータクラス
-    /// </summary>
-    public sealed class BattleRestShopDialogParam
-    {
-        public BattleRestShopDialogParam(BattleRestShopSnapshot snapshot)
-        {
-            Snapshot = snapshot;
-        }
-
-        public BattleRestShopSnapshot Snapshot { get; }
+        public ILocalizationService Localization { get; }
     }
 
     /// <summary>
@@ -63,12 +66,14 @@ namespace Dungeon.Runtime.InGame.Battle.Model
     /// </summary>
     public sealed class BattleResultDialogParam
     {
-        public BattleResultDialogParam(BattleResultSnapshot snapshot)
+        public BattleResultDialogParam(BattleResultSnapshot snapshot, ILocalizationService localization = null)
         {
             Snapshot = snapshot;
+            Localization = localization;
         }
 
         public BattleResultSnapshot Snapshot { get; }
+        public ILocalizationService Localization { get; }
     }
 
     /// <summary>
@@ -89,7 +94,7 @@ namespace Dungeon.Runtime.InGame.Battle.Model
     }
 
     /// <summary>
-    /// ショップダイアログのアクション種別
+    /// ショップページのアクション種別
     /// </summary>
     public enum ShopDialogActionType
     {
@@ -99,12 +104,13 @@ namespace Dungeon.Runtime.InGame.Battle.Model
     }
 
     /// <summary>
-    /// ショップダイアログの返却結果
+    /// ショップページの返却結果
     /// </summary>
     public struct ShopDialogResult
     {
         public ShopDialogActionType Action;
         public int SlotIndex; // PurchaseItemの時に使用
+        public bool PurchaseAlreadyApplied;
     }
 
     /// <summary>
@@ -112,12 +118,16 @@ namespace Dungeon.Runtime.InGame.Battle.Model
     /// </summary>
     public sealed class BattleShopDialogParam
     {
-        public BattleShopDialogParam(BattleShopSnapshot snapshot)
+        public BattleShopDialogParam(BattleShopItemViewModel item, int gold, ILocalizationService localization)
         {
-            Snapshot = snapshot;
+            Item = item;
+            Gold = gold;
+            Localization = localization;
         }
 
-        public BattleShopSnapshot Snapshot { get; }
+        public BattleShopItemViewModel Item { get; }
+        public int Gold { get; }
+        public ILocalizationService Localization { get; }
     }
 
     /// <summary>
@@ -127,6 +137,7 @@ namespace Dungeon.Runtime.InGame.Battle.Model
     {
         public bool IsCanceled;
         public RuntimeCard SelectedCard;
+        public bool UpgradeAlreadyApplied;
     }
 
     /// <summary>
@@ -148,8 +159,10 @@ namespace Dungeon.Runtime.InGame.Battle.Model
             IReadOnlyDictionary<int, int> cardPrices,
             IReadOnlyDictionary<int, RuntimeCard> upgradedCards,
             int gold,
-            string message)
+            string message,
+            bool returnToStation = false)
         {
+            ReturnToStation = returnToStation;
             DeckCards = deckCards ?? Array.Empty<RuntimeCard>();
             CardPrices = cardPrices ?? new Dictionary<int, int>();
             UpgradedCards = upgradedCards ?? new Dictionary<int, RuntimeCard>();
@@ -162,6 +175,7 @@ namespace Dungeon.Runtime.InGame.Battle.Model
         public IReadOnlyDictionary<int, RuntimeCard> UpgradedCards { get; }
         public int Gold { get; }
         public string Message { get; }
+        public bool ReturnToStation { get; }
     }
 
     /// <summary>
@@ -177,7 +191,9 @@ namespace Dungeon.Runtime.InGame.Battle.Model
             IReadOnlyDictionary<int, int> cardPrices,
             IReadOnlyDictionary<int, RuntimeCard> upgradedCards,
             string message,
-            Func<RuntimeCard, BattleCardSelectDialogRefreshData> onCardConfirmed)
+            Func<RuntimeCard, BattleCardSelectDialogRefreshData> onCardConfirmed,
+            int removalPrice = 0,
+            ILocalizationService localization = null)
         {
             Gold = gold;
             DeckCards = deckCards ?? Array.Empty<RuntimeCard>();
@@ -187,6 +203,8 @@ namespace Dungeon.Runtime.InGame.Battle.Model
             UpgradedCards = upgradedCards ?? new Dictionary<int, RuntimeCard>();
             Message = message ?? string.Empty;
             OnCardConfirmed = onCardConfirmed;
+            RemovalPrice = removalPrice;
+            Localization = localization;
         }
 
         public int Gold { get; }
@@ -197,6 +215,13 @@ namespace Dungeon.Runtime.InGame.Battle.Model
         public IReadOnlyDictionary<int, RuntimeCard> UpgradedCards { get; }
         public string Message { get; }
         public Func<RuntimeCard, BattleCardSelectDialogRefreshData> OnCardConfirmed { get; }
+        public int RemovalPrice { get; }
+        public ILocalizationService Localization { get; private set; }
+
+        public void UseLocalization(ILocalizationService localization)
+        {
+            Localization ??= localization;
+        }
     }
 
     /// <summary>
@@ -259,11 +284,13 @@ namespace Dungeon.Runtime.InGame.Battle.Model
     /// </summary>
     public sealed class BattleEventDialogParam
     {
-        public BattleEventDialogParam(BattleEventSnapshot snapshot)
+        public BattleEventDialogParam(BattleEventSnapshot snapshot, ILocalizationService localization = null)
         {
             Snapshot = snapshot;
+            Localization = localization;
         }
 
+        public ILocalizationService Localization { get; }
         public BattleEventSnapshot Snapshot { get; }
     }
 
@@ -272,11 +299,18 @@ namespace Dungeon.Runtime.InGame.Battle.Model
     /// </summary>
     public sealed class BattlePileInspectDialogParam
     {
-        public BattlePileInspectDialogParam(BattlePileInspectSnapshot snapshot)
+        public Action<Action> BindClose { get; }
+        public float ScrollPosition { get; set; } = 1f;
+
+        public BattlePileInspectDialogParam(BattlePileInspectSnapshot snapshot, ILocalizationService localization = null,
+            Action<Action> bindClose = null)
         {
+            BindClose = bindClose;
             Snapshot = snapshot;
+            Localization = localization;
         }
 
         public BattlePileInspectSnapshot Snapshot { get; }
+        public ILocalizationService Localization { get; }
     }
 }

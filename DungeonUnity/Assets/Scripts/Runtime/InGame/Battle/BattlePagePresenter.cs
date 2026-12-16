@@ -22,7 +22,7 @@ namespace Dungeon.Runtime.InGame.Battle
         /// <summary>
         /// View接続初期化
         /// </summary>
-        public void Initialize(IBattlePageView view, Action<int> onHandCardClicked, Action<int> onEnemyTargetClicked, Action onEndTurnClicked, Action onDrawPileClicked = null, Action onDiscardPileClicked = null, Action onExhaustPileClicked = null)
+        public void Initialize(IBattlePageView view, Action<int> onHandCardClicked, Action<int> onEnemyTargetClicked, Action onEndTurnClicked, Action onDrawPileClicked = null, Action onDiscardPileClicked = null, Action onExhaustPileClicked = null, Action<int> onCardInspected = null, Func<int, int, bool> onCardPlay = null, Action onCardCanceled = null, Action onMap = null, Action onMenu = null)
         {
             _view = view;
             _onHandCardClicked = onHandCardClicked;
@@ -31,6 +31,8 @@ namespace Dungeon.Runtime.InGame.Battle
             _onDrawPileClicked = onDrawPileClicked;
             _onDiscardPileClicked = onDiscardPileClicked;
             _onExhaustPileClicked = onExhaustPileClicked;
+            _view.WireHeaderButtons(onMap, onMenu);
+            _view.WireCardInteractions(onCardInspected, onCardPlay, onCardCanceled);
             _view.WireButtons(_onEndTurnClicked);
             _view.WirePileButtons(_onDrawPileClicked, _onDiscardPileClicked, _onExhaustPileClicked);
         }
@@ -38,21 +40,33 @@ namespace Dungeon.Runtime.InGame.Battle
         /// <summary>
         /// 画面描画処理
         /// </summary>
-        public void Render(BattleCombatSnapshot snapshot)
+        public void Render(BattleCombatSnapshot snapshot, BattleMapSnapshot map = null)
         {
             if (_view == null)
             {
                 return;
             }
 
+            RenderBackdrop(snapshot);
             _view.BuildHandCards(snapshot.HandCards, _onHandCardClicked);
             _view.BuildEnemyButtons(snapshot.Enemies, snapshot.SelectedEnemyIndex, _onEnemyTargetClicked);
-            _view.SetBattleStateText(
-                BuildPlayerText(snapshot),
-                BuildEnemyText(snapshot),
-                snapshot.BattleHintMessage);
             _view.SetPileCounters(snapshot.DrawPileCount, snapshot.DiscardPileCount, snapshot.ExhaustPileCount, snapshot.HandCount, snapshot.MaxHandCount);
-            _view.SetBattleHud(BuildBattleHud(snapshot));
+
+            if (_view.ShowsDiagnostics)
+            {
+                _view.SetBattleStateText(BuildPlayerText(snapshot), BuildEnemyText(snapshot), snapshot.BattleHintMessage);
+                _view.SetBattleHud(BuildBattleHud(snapshot));
+            }
+        }
+
+        public void RenderBackdrop(BattleCombatSnapshot snapshot)
+        {
+            if (_view == null)
+            {
+                return;
+            }
+
+            _view.SetCombatSnapshot(snapshot);
         }
 
         /// <summary>
@@ -76,6 +90,8 @@ namespace Dungeon.Runtime.InGame.Battle
             {
                 return;
             }
+            _view.WireHeaderButtons(null, null);
+            _view.WireCardInteractions(null, null, null);
             _view.UnwireButtons();
             _view.UnwirePileButtons();
             _view = null;

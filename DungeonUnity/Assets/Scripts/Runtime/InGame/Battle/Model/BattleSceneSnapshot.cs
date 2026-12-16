@@ -21,11 +21,13 @@ namespace Dungeon.Runtime.InGame.Battle.Model
             BattleEventSnapshot battleEvent = null,
             BattleResultSnapshot result = null,
             BattlePotionReplaceSnapshot potionReplace = null,
-            BattlePileInspectSnapshot pileInspect = null)
+            BattlePileInspectSnapshot pileInspect = null,
+            int deckCount = 0)
         {
             CurrentPage = currentPage;
             HostChrome = hostChrome ?? new BattleHostChromeSnapshot();
             Map = map ?? new BattleMapSnapshot();
+            RunHud = new BattleRunHudSnapshot(Map.CurrentFloor, Map.TotalFloors, Map.PlayerHp, Map.PlayerMaxHp, Map.Gold, deckCount);
             Combat = combat ?? new BattleCombatSnapshot();
             Reward = reward ?? new BattleRewardSnapshot();
             RestShop = restShop ?? new BattleRestShopSnapshot();
@@ -39,6 +41,7 @@ namespace Dungeon.Runtime.InGame.Battle.Model
         public BattleScenePage CurrentPage { get; }
         public BattleHostChromeSnapshot HostChrome { get; }
         public BattleMapSnapshot Map { get; }
+        public BattleRunHudSnapshot RunHud { get; }
         public BattleCombatSnapshot Combat { get; }
         public BattleRewardSnapshot Reward { get; }
         public BattleRestShopSnapshot RestShop { get; }
@@ -58,7 +61,8 @@ namespace Dungeon.Runtime.InGame.Battle.Model
             int selectedOwnedPotionIndex = BattleSceneConstants.UnselectedCardIndex,
             string ownedRelicHintMessage = null,
             string ownedPotionHintMessage = null,
-            bool canUseSelectedPotion = false)
+            bool canUseSelectedPotion = false,
+            int potionCapacity = BattleSceneConstants.DefaultMaxPotionCount)
         {
             OwnedRelics = ownedRelics ?? Array.Empty<MultiIconViewModel>();
             OwnedPotions = ownedPotions ?? Array.Empty<MultiIconViewModel>();
@@ -67,6 +71,7 @@ namespace Dungeon.Runtime.InGame.Battle.Model
             OwnedRelicHintMessage = ownedRelicHintMessage ?? string.Empty;
             OwnedPotionHintMessage = ownedPotionHintMessage ?? string.Empty;
             CanUseSelectedPotion = canUseSelectedPotion;
+            PotionCapacity = Math.Max(0, potionCapacity);
         }
 
         public IReadOnlyList<MultiIconViewModel> OwnedRelics { get; }
@@ -76,6 +81,7 @@ namespace Dungeon.Runtime.InGame.Battle.Model
         public string OwnedRelicHintMessage { get; }
         public string OwnedPotionHintMessage { get; }
         public bool CanUseSelectedPotion { get; }
+        public int PotionCapacity { get; }
     }
 
     public sealed class BattleMapSnapshot
@@ -88,7 +94,11 @@ namespace Dungeon.Runtime.InGame.Battle.Model
             int totalFloors = 8,
             int currentNodeIndex = -1,
             IReadOnlyList<int> mapRouteNodeIndices = null,
-            IReadOnlyList<MapNodeLayout> nodeLayouts = null)
+            IReadOnlyList<MapNodeLayout> nodeLayouts = null,
+            int playerHp = 0,
+            int playerMaxHp = 0,
+            int gold = 0,
+            bool canReturnToReward = false)
         {
             Nodes = nodes ?? Array.Empty<RuntimeMapNode>();
             AvailableNodeIndices = availableNodeIndices ?? Array.Empty<int>();
@@ -98,6 +108,10 @@ namespace Dungeon.Runtime.InGame.Battle.Model
             CurrentNodeIndex = currentNodeIndex;
             MapRouteNodeIndices = mapRouteNodeIndices ?? Array.Empty<int>();
             NodeLayouts = nodeLayouts ?? Array.Empty<MapNodeLayout>();
+            PlayerHp = playerHp;
+            PlayerMaxHp = playerMaxHp;
+            Gold = gold;
+            CanReturnToReward = canReturnToReward;
         }
 
         public IReadOnlyList<RuntimeMapNode> Nodes { get; }
@@ -108,6 +122,10 @@ namespace Dungeon.Runtime.InGame.Battle.Model
         public int CurrentNodeIndex { get; }
         public IReadOnlyList<int> MapRouteNodeIndices { get; }
         public IReadOnlyList<MapNodeLayout> NodeLayouts { get; }
+        public int PlayerHp { get; }
+        public int PlayerMaxHp { get; }
+        public int Gold { get; }
+        public bool CanReturnToReward { get; }
     }
 
     /// <summary>
@@ -153,7 +171,8 @@ namespace Dungeon.Runtime.InGame.Battle.Model
             int maxHandCount = 0,
             RuntimeEnemy currentEnemy = null,
             int enemyHp = 0,
-            int enemyBlock = 0)
+            int enemyBlock = 0,
+            int selectedCardIndex = BattleSceneConstants.UnselectedCardIndex)
         {
             PlayerMaxHp = playerMaxHp;
             PlayerHp = playerHp;
@@ -177,6 +196,7 @@ namespace Dungeon.Runtime.InGame.Battle.Model
             CurrentEnemy = currentEnemy;
             EnemyHp = enemyHp;
             EnemyBlock = enemyBlock;
+            SelectedCardIndex = selectedCardIndex;
         }
 
         public int PlayerMaxHp { get; }
@@ -201,6 +221,7 @@ namespace Dungeon.Runtime.InGame.Battle.Model
         public RuntimeEnemy CurrentEnemy { get; }
         public int EnemyHp { get; }
         public int EnemyBlock { get; }
+        public int SelectedCardIndex { get; }
     }
 
     public sealed class BattleRewardSnapshot
@@ -215,7 +236,8 @@ namespace Dungeon.Runtime.InGame.Battle.Model
             bool potionDropped = false,
             bool relicDropped = false,
             RuntimePotion pendingPotionReward = null,
-            RuntimeRelic pendingRelicReward = null)
+            RuntimeRelic pendingRelicReward = null,
+            bool isTreasure = false)
         {
             RewardChoices = rewardChoices ?? Array.Empty<RuntimeRewardEntry>();
             GoldClaimed = goldClaimed;
@@ -227,6 +249,7 @@ namespace Dungeon.Runtime.InGame.Battle.Model
             RelicDropped = relicDropped;
             PendingPotionReward = pendingPotionReward;
             PendingRelicReward = pendingRelicReward;
+            IsTreasure = isTreasure;
         }
 
         public IReadOnlyList<RuntimeRewardEntry> RewardChoices { get; }
@@ -239,20 +262,59 @@ namespace Dungeon.Runtime.InGame.Battle.Model
         public bool RelicDropped { get; }
         public RuntimePotion PendingPotionReward { get; }
         public RuntimeRelic PendingRelicReward { get; }
+
+        public bool IsTreasure { get; }
+        public bool CanClaimGold => !GoldClaimed && BattleGoldReward > 0;
+        public bool CanPickCard => !CardRewardPicked && RewardChoices.Count > 0;
+        public bool CanClaimPotion => !PotionClaimed && PendingPotionReward != null;
+        public bool CanClaimRelic => !RelicClaimed && PendingRelicReward != null;
+        public bool HasPendingRewards => CanClaimGold || CanPickCard || CanClaimPotion || CanClaimRelic;
+    }
+
+    public readonly struct BattleRunHudSnapshot
+    {
+        public BattleRunHudSnapshot(int floor, int totalFloors, int hp, int maxHp, int gold, int deckCount = 0)
+        {
+            Floor = floor;
+            TotalFloors = totalFloors;
+            DeckCount = deckCount;
+            Hp = hp;
+            MaxHp = maxHp;
+            Gold = gold;
+        }
+
+        public int DeckCount { get; }
+        public int Floor { get; }
+        public int TotalFloors { get; }
+        public int Hp { get; }
+        public int MaxHp { get; }
+        public int Gold { get; }
     }
 
     public sealed class BattleRestShopSnapshot
     {
         public BattleRestShopSnapshot(
             string restShopMessage = null,
-            bool isRestShopContinueEnabled = false)
+            bool isRestShopContinueEnabled = false,
+            int recovery = 0,
+            bool rested = false,
+            bool upgraded = false,
+            bool hasUpgradeableCards = true)
         {
             RestShopMessage = restShopMessage ?? string.Empty;
             IsRestShopContinueEnabled = isRestShopContinueEnabled;
+            Recovery = recovery;
+            Rested = rested;
+            Upgraded = upgraded;
+            HasUpgradeableCards = hasUpgradeableCards;
         }
 
         public string RestShopMessage { get; }
         public bool IsRestShopContinueEnabled { get; }
+        public int Recovery { get; }
+        public bool Rested { get; }
+        public bool Upgraded { get; }
+        public bool HasUpgradeableCards { get; }
     }
 
     public sealed class BattleShopSnapshot
@@ -261,18 +323,21 @@ namespace Dungeon.Runtime.InGame.Battle.Model
             int gold = 100,
             IReadOnlyList<BattleShopItemViewModel> shopItems = null,
             bool isCardRemovalSoldOut = false,
-            int cardRemovalPrice = 0)
+            int cardRemovalPrice = 0,
+            bool hasRemovableCards = true)
         {
             Gold = gold;
             ShopItems = shopItems ?? Array.Empty<BattleShopItemViewModel>();
             IsCardRemovalSoldOut = isCardRemovalSoldOut;
             CardRemovalPrice = cardRemovalPrice;
+            HasRemovableCards = hasRemovableCards;
         }
 
         public int Gold { get; }
         public IReadOnlyList<BattleShopItemViewModel> ShopItems { get; }
         public bool IsCardRemovalSoldOut { get; }
         public int CardRemovalPrice { get; }
+        public bool HasRemovableCards { get; }
     }
 
     public sealed class BattleEventSnapshot
@@ -287,12 +352,32 @@ namespace Dungeon.Runtime.InGame.Battle.Model
 
     public sealed class BattleResultSnapshot
     {
-        public BattleResultSnapshot(string resultMessage = null)
+        public BattleResultSnapshot(bool? victory = null, int hp = 0, int maxHp = 0, int gold = 0,
+            int reachedFloor = 0, int normalWins = 0, int eliteWins = 0, int bossWins = 0,
+            IReadOnlyList<RuntimeCard> cards = null, IReadOnlyList<MultiIconViewModel> relics = null)
         {
-            ResultMessage = resultMessage ?? string.Empty;
+            Victory = victory;
+            Hp = hp;
+            MaxHp = maxHp;
+            Gold = gold;
+            ReachedFloor = reachedFloor;
+            NormalWins = normalWins;
+            EliteWins = eliteWins;
+            BossWins = bossWins;
+            Cards = cards ?? Array.Empty<RuntimeCard>();
+            Relics = relics ?? Array.Empty<MultiIconViewModel>();
         }
 
-        public string ResultMessage { get; }
+        public bool? Victory { get; }
+        public int Hp { get; }
+        public int MaxHp { get; }
+        public int Gold { get; }
+        public int ReachedFloor { get; }
+        public int NormalWins { get; }
+        public int EliteWins { get; }
+        public int BossWins { get; }
+        public IReadOnlyList<RuntimeCard> Cards { get; }
+        public IReadOnlyList<MultiIconViewModel> Relics { get; }
     }
 
     public sealed class BattlePotionReplaceSnapshot
@@ -316,19 +401,16 @@ namespace Dungeon.Runtime.InGame.Battle.Model
     {
         public BattlePileInspectSnapshot(
             BattlePileType pileType = BattlePileType.Draw,
-            string title = null,
-            IReadOnlyList<MultiIconViewModel> cards = null,
+            IReadOnlyList<RuntimeCard> cards = null,
             bool isOpen = false)
         {
             PileType = pileType;
-            Title = title ?? string.Empty;
-            Cards = cards ?? Array.Empty<MultiIconViewModel>();
+            Cards = cards ?? Array.Empty<RuntimeCard>();
             IsOpen = isOpen;
         }
 
         public BattlePileType PileType { get; }
-        public string Title { get; }
-        public IReadOnlyList<MultiIconViewModel> Cards { get; }
+        public IReadOnlyList<RuntimeCard> Cards { get; }
         public bool IsOpen { get; }
     }
 }

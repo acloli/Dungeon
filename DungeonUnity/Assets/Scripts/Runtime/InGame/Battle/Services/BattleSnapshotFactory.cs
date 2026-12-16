@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Dungeon.Runtime.Common.UI.MultiIcon;
 using Dungeon.Runtime.InGame.Battle.Model;
 using Dungeon.Runtime.InGame.Domain;
@@ -34,6 +35,7 @@ namespace Dungeon.Runtime.InGame.Battle.Services
 
             return new BattleSceneSnapshotBuilder(state.CurrentPage)
             {
+                DeckCount = state.Deck.Count,
                 HostChrome = BuildHostChromeSnapshot(state),
                 Map = BuildMapSnapshot(state),
                 Combat = BuildCombatSnapshot(state),
@@ -56,7 +58,8 @@ namespace Dungeon.Runtime.InGame.Battle.Services
                 state.SelectedOwnedPotionIndex,
                 state.OwnedRelicHintMessage,
                 state.OwnedPotionHintMessage,
-                CanUseSelectedPotion(state));
+                CanUseSelectedPotion(state),
+                state.MaxPotionCount);
         }
 
         private BattleMapSnapshot BuildMapSnapshot(BattleSceneState state)
@@ -72,7 +75,11 @@ namespace Dungeon.Runtime.InGame.Battle.Services
                 totalFloors,
                 state.CurrentNodeIndex,
                 state.MapRouteNodeIndices,
-                BuildMapNodeLayouts(state));
+                BuildMapNodeLayouts(state),
+                state.PlayerHp,
+                state.PlayerMaxHp,
+                state.Gold,
+                state.IsRewardMapOpen);
         }
 
         private static int GetCurrentFloor(BattleSceneState state)
@@ -182,7 +189,8 @@ namespace Dungeon.Runtime.InGame.Battle.Services
                 BattleSceneConstants.MaxHandSize,
                 state.CurrentEnemy,
                 state.EnemyHp,
-                state.EnemyBlock);
+                state.EnemyBlock,
+                state.SelectedCardIndex);
         }
 
         private BattleRewardSnapshot BuildRewardSnapshot(BattleSceneState state)
@@ -197,14 +205,20 @@ namespace Dungeon.Runtime.InGame.Battle.Services
                 state.PotionDropped,
                 state.PendingRelicReward != null,
                 state.PendingPotionReward,
-                state.PendingRelicReward);
+                state.PendingRelicReward,
+                state.CurrentNodeIndex >= 0 && state.CurrentNodeIndex < state.Nodes.Count &&
+                state.Nodes[state.CurrentNodeIndex].NodeType == InGameNodeType.Treasure);
         }
 
         private BattleRestShopSnapshot BuildRestShopSnapshot(BattleSceneState state)
         {
             return new BattleRestShopSnapshot(
                 state.RestShopMessage,
-                state.IsRestShopContinueEnabled);
+                state.IsRestShopContinueEnabled,
+                BattleSceneRules.GetRestRecovery(state),
+                state.RestedThisVisit,
+                state.UpgradedThisVisit,
+                state.Deck.Any(card => card != null && !card.IsUpgraded && card.UpgradeCardId > 0));
         }
 
         private BattleShopSnapshot BuildShopSnapshot(BattleSceneState state)
@@ -213,7 +227,8 @@ namespace Dungeon.Runtime.InGame.Battle.Services
                 state.Gold,
                 BuildShopItemViews(state),
                 state.IsCardRemovalSoldOut,
-                _shopService.GetCardRemovalPrice(state));
+                _shopService.GetCardRemovalPrice(state),
+                state.Deck.Count > 0);
         }
 
         private static BattleEventSnapshot BuildEventSnapshot(BattleSceneState state)
@@ -223,7 +238,13 @@ namespace Dungeon.Runtime.InGame.Battle.Services
 
         private static BattleResultSnapshot BuildResultSnapshot(BattleSceneState state)
         {
-            return new BattleResultSnapshot(state.ResultMessage);
+            var result = state.RunResult;
+            if (result == null)
+                return new BattleResultSnapshot(hp: state.PlayerHp, maxHp: state.PlayerMaxHp, gold: state.Gold);
+
+            return new BattleResultSnapshot(result.Victory, Math.Max(0, state.PlayerHp), state.PlayerMaxHp, state.Gold,
+                result.ReachedFloor, result.EnemyCount, result.EliteCount, result.BossCount,
+                state.Deck.ToArray(), BuildOwnedRelicViews(state));
         }
 
         private BattlePotionReplaceSnapshot BuildPotionReplaceSnapshot(BattleSceneState state)
@@ -260,7 +281,10 @@ namespace Dungeon.Runtime.InGame.Battle.Services
                     enemyState.IsDefeated,
                     BuildIntentView(state, enemyState, predictedDamagePerHit),
                     BuildStatusViews(enemyState.Statuses),
-                    BuildBuffViews(enemyState.Buffs)));
+                    BuildBuffViews(enemyState.Buffs),
+                    enemyState.MaxHp,
+                    enemyState.Enemy.EnemyTier == EnemyTier.Boss,
+                    enemyState.Enemy.Key));
             }
 
             return views;
@@ -562,24 +586,9 @@ namespace Dungeon.Runtime.InGame.Battle.Services
             IReadOnlyList<RuntimeCard> sourceCards = GetPileCards(state, openedPileType.Value);
             IReadOnlyList<RuntimeCard> orderedCards = _pileOrderService.Order(openedPileType.Value, sourceCards, state);
 
-            List<MultiIconViewModel> cardViews = new List<MultiIconViewModel>(orderedCards.Count);
-            for (int i = 0; i < orderedCards.Count; i++)
-            {
-                RuntimeCard card = orderedCards[i];
-                if (card == null)
-                {
-                    continue;
-                }
-
-                cardViews.Add(BattleIconViewModelFactory.CreateCard(card, isInteractable: false));
-            }
-
-            string title = GetPileTitle(openedPileType.Value);
-
             return new BattlePileInspectSnapshot(
                 openedPileType.Value,
-                title,
-                cardViews,
+                orderedCards,
                 isOpen: true);
         }
 
@@ -598,24 +607,6 @@ namespace Dungeon.Runtime.InGame.Battle.Services
                     return state.ExhaustPile;
                 default:
                     return System.Array.Empty<RuntimeCard>();
-            }
-        }
-
-        /// <summary>
-        /// パイル種別に対応するタイトルを取得する
-        /// </summary>
-        private static string GetPileTitle(BattlePileType pileType)
-        {
-            switch (pileType)
-            {
-                case BattlePileType.Draw:
-                    return "山札";
-                case BattlePileType.Discard:
-                    return "捨て札";
-                case BattlePileType.Exhaust:
-                    return "廃棄札";
-                default:
-                    return string.Empty;
             }
         }
     }

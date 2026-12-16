@@ -39,7 +39,6 @@ namespace Dungeon.Runtime.InGame.Battle.Services
         public void OpenRestShop(BattleSceneState state, RuntimeRunDefinition runDefinition, Action<BattleScenePage> setCurrentPage)
         {
             setCurrentPage(BattleScenePage.RestShop);
-            state.IsRestShopContinueEnabled = false;
             state.CardSelectMode = CardSelectMode.CardRemoval;
 
             if (state.ShopItems == null || state.ShopItems.Count == 0)
@@ -59,7 +58,13 @@ namespace Dungeon.Runtime.InGame.Battle.Services
         /// </summary>
         public void ApplyRest(BattleSceneState state)
         {
+            if (state.RestedThisVisit)
+            {
+                return;
+            }
+
             _rules.ApplyRest(state);
+            state.RestedThisVisit = true;
             state.RestShopMessage = string.Format(
                 BattleSceneConstants.RestDoneFormat,
                 state.PlayerHp,
@@ -72,6 +77,11 @@ namespace Dungeon.Runtime.InGame.Battle.Services
         /// </summary>
         public void ApplyUpgrade(BattleSceneState state, RuntimeRunDefinition runDefinition, Action<BattleScenePage> setCurrentPage)
         {
+            if (state.UpgradedThisVisit)
+            {
+                return;
+            }
+
             if (!HasUpgradeableCards(state, runDefinition))
             {
                 state.RestShopMessage = BattleSceneConstants.NoUpgradeableCards;
@@ -91,6 +101,11 @@ namespace Dungeon.Runtime.InGame.Battle.Services
             if (state.CardSelectMode != CardSelectMode.Upgrade)
             {
                 return state.Deck;
+            }
+
+            if (state.UpgradedThisVisit)
+            {
+                return Array.Empty<RuntimeCard>();
             }
 
             List<RuntimeCard> upgradeableCards = new List<RuntimeCard>();
@@ -268,7 +283,15 @@ namespace Dungeon.Runtime.InGame.Battle.Services
         {
             if (state.CardSelectMode == CardSelectMode.Upgrade)
             {
-                return ApplyCardUpgrade(state, runDefinition, card);
+                if (state.UpgradedThisVisit || !ApplyCardUpgrade(state, runDefinition, card))
+                {
+                    return false;
+                }
+
+                state.UpgradedThisVisit = true;
+                state.RestShopMessage = state.CardSelectMessage;
+                setCurrentPage(BattleScenePage.RestShop);
+                return true;
             }
 
             return PurchaseCardRemoval(state, card, setCurrentPage);

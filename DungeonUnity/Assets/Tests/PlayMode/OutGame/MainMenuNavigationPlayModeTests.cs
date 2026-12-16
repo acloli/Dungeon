@@ -8,10 +8,10 @@ using VContainer.Unity;
 using Object = UnityEngine.Object;
 using System.Linq;
 using Dungeon.Runtime.Common.UI.Dialog;
+using Dungeon.Runtime.Common.UI.Controls;
 using Dungeon.Runtime.Common.UI.MultiIcon;
 using Dungeon.Runtime.InGame.Battle.View;
 using Dungeon.Runtime.OutGame.CardDetail;
-using Dungeon.Runtime.OutGame.CardDetail.UI;
 using Dungeon.Runtime.OutGame.CharacterSelect;
 using Dungeon.Runtime.OutGame.Collection.Card;
 using Dungeon.Runtime.OutGame.Collection.Character;
@@ -63,6 +63,15 @@ namespace Dungeon.Tests.PlayMode
             public UniTask<MainMenuData> LoadAsync(CancellationToken ct) { ct.ThrowIfCancellationRequested(); return UniTask.FromResult(_data); }
         }
 
+        // テスト中は端末の音量やプレイヤーの設定を変更しない
+        private sealed class TestAudio : IAudioToggleService
+        {
+            public bool MusicEnabled { get; private set; } = true;
+            public bool SoundEnabled { get; private set; }
+            public void SetMusic(bool enabled) => MusicEnabled = enabled;
+            public void SetSound(bool enabled) => SoundEnabled = enabled;
+        }
+
         private static MainMenuData NavigationData()
         {
             var art = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Sprites/Card/Art/CardScratch.png");
@@ -86,7 +95,12 @@ namespace Dungeon.Tests.PlayMode
             _loadedScene = true;
             _data = NavigationData();
             _actions = new NavigationActions();
-            using (LifetimeScope.Enqueue(builder => { builder.RegisterInstance(new NavigationSource(_data)).As<IMainMenuDataSource>(); builder.RegisterInstance(_actions).As<IMainMenuActionHandler>(); }))
+            using (LifetimeScope.Enqueue(builder =>
+            {
+                builder.RegisterInstance(new NavigationSource(_data)).As<IMainMenuDataSource>();
+                builder.RegisterInstance(_actions).As<IMainMenuActionHandler>();
+                builder.RegisterInstance(new TestAudio()).As<IAudioToggleService>();
+            }))
                 yield return SceneManager.LoadSceneAsync("Assets/Scenes/MainScene.unity", LoadSceneMode.Additive);
             for (int i = 0; i < 900; i++)
             {

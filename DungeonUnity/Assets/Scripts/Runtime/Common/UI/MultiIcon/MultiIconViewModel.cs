@@ -21,12 +21,14 @@ namespace Dungeon.Runtime.Common.UI.MultiIcon
             int quantity = 0,
             bool showQuantity = false,
             string footerLabel = "",
-            bool showFooterLabel = false)
+            bool showFooterLabel = false,
+            string contentKey = null)
         {
             IconKind = iconKind;
             DisplayName = displayName ?? string.Empty;
             Description = description ?? string.Empty;
             ImageId = imageId ?? string.Empty;
+            ContentKey = contentKey ?? string.Empty;
             Rarity = rarity;
             Cost = cost;
             ShowCost = showCost;
@@ -43,6 +45,7 @@ namespace Dungeon.Runtime.Common.UI.MultiIcon
         public string DisplayName { get; }
         public string Description { get; }
         public string ImageId { get; }
+        public string ContentKey { get; }
         public CardRarity Rarity { get; }
         public int Cost { get; }
         public bool ShowCost { get; }

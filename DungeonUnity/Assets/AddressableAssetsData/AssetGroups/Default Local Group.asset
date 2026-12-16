@@ -20,6 +20,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 11d025c327f1a4268a1afb7e4a14c9dc
+    m_Address: RunMenuDialog
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 162da7b7c23124d2190720ea4ea2fcab
     m_Address: Localization/localization.csv
     m_ReadOnly: 0
@@ -35,13 +40,23 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: 28c0d8b19def943dc9251aefeac4152f
-    m_Address: RestShopDialog
+  - m_GUID: 1f16855e54218415b9be7b788302c48f
+    m_Address: BattleSupplyPage
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 270ff72b9ec914629bb3302e2ea03ab8
+    m_Address: BattlePage
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 2cb27ce63466643daa21dacb079a9737
     m_Address: EventDialog
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 44b8fe9dc75df459d9fac8308859c0ce
+    m_Address: TreasureDialog
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

@@ -23,6 +23,109 @@ namespace Dungeon.Tests.EditMode
         private const int DefaultMaxPotionCountForTest = 3;
         private const int CurrentMapLayoutVersionForTest = 2;
 
+        [TestCase(-1)]
+        [TestCase(99)]
+        public void TryPlayHandCard_RejectsMissingOrInvalidEnemyWithoutSpendingResources(int enemyIndex)
+        {
+            var service = CreateService(CreateRunDefinition(starterDeck: new[] { CreateCard(1001, "Strike", 1, 6) }), 0, 0, 0);
+            service.Initialize(5501);
+            service.SelectMapNode(0);
+            service.SelectHandCard(0);
+            var before = service.CreateSnapshot().Combat;
+
+            Assert.That(service.TryPlayHandCard(0, enemyIndex), Is.False);
+
+            var after = service.CreateSnapshot().Combat;
+            Assert.That(after.HandCount, Is.EqualTo(before.HandCount));
+            Assert.That(after.PlayerEnergy, Is.EqualTo(before.PlayerEnergy));
+            Assert.That(after.EnemyHp, Is.EqualTo(before.EnemyHp));
+            Assert.That(after.SelectedCardIndex, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void TryPlayHandCard_RejectsUnselectedHandPosition()
+        {
+            var card = CreateCard(1001, "Strike", 1, 6);
+            var service = CreateService(CreateRunDefinition(starterDeck: new[] { card, card }), 0, 0, 0);
+            service.Initialize(5501);
+            service.SelectMapNode(0);
+            service.SelectHandCard(0);
+            var before = service.CreateSnapshot().Combat;
+
+            Assert.That(service.TryPlayHandCard(1, 0), Is.False);
+
+            var after = service.CreateSnapshot().Combat;
+            Assert.That(after.PlayerEnergy, Is.EqualTo(before.PlayerEnergy));
+            Assert.That(after.HandCount, Is.EqualTo(before.HandCount));
+            Assert.That(after.EnemyHp, Is.EqualTo(before.EnemyHp));
+        }
+
+        [TestCase(0)]
+        [TestCase(1)]
+        public void TryPlayHandCard_UsesExplicitEnemyInsteadOfPreviousTarget(int enemyIndex)
+        {
+            var strike = CreateCard(1001, "Strike", 1, 6);
+            var definition = CreateRunDefinition(
+                starterDeck: new[] { strike },
+                nodes: new[] { CreateNode(5301, 1, InGameNodeType.Battle, "B1", new[] { 1 }) },
+                battleEncounters: new[]
+                {
+                    CreateEncounter(CreateFormation(
+                        CreateEnemyEntry(CreateEnemy(3001, "Mite", 10, 10, 5, CreateAction(1, 2, RepeatRule.RepeatAfterOpening)), 0),
+                        CreateEnemyEntry(CreateEnemy(3002, "Slime", 12, 12, 7, CreateAction(1, 3, RepeatRule.RepeatAfterOpening)), 1)), 10)
+                });
+            var service = CreateService(definition, 0, 0, 0);
+            service.Initialize(5501);
+            service.SelectMapNode(0);
+            service.SelectHandCard(0);
+
+            Assert.That(service.TryPlayHandCard(0, enemyIndex), Is.True);
+
+            var after = service.CreateSnapshot().Combat;
+            Assert.That(after.Enemies[0].Hp, Is.EqualTo(enemyIndex == 0 ? 4 : 10));
+            Assert.That(after.Enemies[1].Hp, Is.EqualTo(enemyIndex == 1 ? 6 : 12));
+            Assert.That(after.SelectedCardIndex, Is.EqualTo(-1));
+        }
+
+        [Test]
+        public void TryPlayHandCard_SelfCardDoesNotRequireEnemy()
+        {
+            var card = CreateCard(1001, "Guard", 1, 0, new[]
+            {
+                new RuntimeCardEffect(1, EffectType.GainBlock, 5, 1, StatusType.None, 0, TargetSide.Self)
+            });
+            var service = CreateService(CreateRunDefinition(starterDeck: new[] { card }), 0, 0, 0);
+            service.Initialize(5501);
+            service.SelectMapNode(0);
+            service.SelectHandCard(0);
+            var before = service.CreateSnapshot().Combat;
+
+            Assert.That(service.TryPlayHandCard(0, -1), Is.True);
+
+            var after = service.CreateSnapshot().Combat;
+            Assert.That(after.PlayerBlock, Is.EqualTo(before.PlayerBlock + 5));
+            Assert.That(after.PlayerEnergy, Is.EqualTo(before.PlayerEnergy - 1));
+            Assert.That(after.HandCount, Is.EqualTo(before.HandCount - 1));
+            Assert.That(after.SelectedCardIndex, Is.EqualTo(-1));
+        }
+
+        [Test]
+        public void CancelHandCardSelection_PreservesCardsAndEnergy()
+        {
+            var service = CreateService(CreateRunDefinition(), 0, 0, 0);
+            service.Initialize(5501);
+            service.SelectMapNode(0);
+            service.SelectHandCard(0);
+            var before = service.CreateSnapshot().Combat;
+
+            service.CancelHandCardSelection();
+
+            var after = service.CreateSnapshot().Combat;
+            Assert.That(after.SelectedCardIndex, Is.EqualTo(-1));
+            Assert.That(after.PlayerEnergy, Is.EqualTo(before.PlayerEnergy));
+            Assert.That(after.HandCount, Is.EqualTo(before.HandCount));
+        }
+
         [Test]
         public void Initialize_OpensMapWithRunDefaults()
         {
@@ -813,6 +916,27 @@ namespace Dungeon.Tests.EditMode
         }
 
         [Test]
+        public void LeaveTreasure_CompletesNodeWithoutOpeningOrClaiming()
+        {
+            var run = CreateRunDefinition(nodes: new[]
+            {
+                CreateNode(5301, 1, InGameNodeType.Treasure, "Treasure", new[] { 1 }),
+                CreateNode(5302, 2, InGameNodeType.Boss, "Boss", Array.Empty<int>())
+            });
+            var service = CreateService(run, 0);
+            service.Initialize(5501);
+            int gold = service.CreateSnapshot().RunHud.Gold;
+            service.SelectMapNode(0);
+            service.ResolveTreasure(false);
+            service.ResolveTreasure(true);
+            var snapshot = service.CreateSnapshot();
+            Assert.That(snapshot.CurrentPage, Is.EqualTo(BattleScenePage.Map));
+            Assert.That(snapshot.Map.AvailableNodeIndices, Is.EqualTo(new[] { 1 }));
+            Assert.That(snapshot.RunHud.Gold, Is.EqualTo(gold));
+            Assert.That(snapshot.Reward.HasPendingRewards, Is.False);
+        }
+
+        [Test]
         public void SelectMapNode_TreasureNode_OpensRewardWithoutCardRewards()
         {
             RuntimeRunDefinition runDefinition = CreateRunDefinition(
@@ -822,6 +946,9 @@ namespace Dungeon.Tests.EditMode
 
             service.Initialize(5501);
             service.SelectMapNode(0);
+            Assert.That(service.CreateSnapshot().CurrentPage, Is.EqualTo(BattleScenePage.Treasure));
+            service.ResolveTreasure(true);
+            Assert.That(service.CreateSnapshot().Reward.IsTreasure, Is.True);
             BattleSceneSnapshot snapshot = service.CreateSnapshot();
 
             Assert.That(snapshot.CurrentPage, Is.EqualTo(BattleScenePage.Reward));
@@ -881,6 +1008,9 @@ namespace Dungeon.Tests.EditMode
 
             service.Initialize(5501);
             service.SelectMapNode(0);
+            Assert.That(service.CreateSnapshot().CurrentPage, Is.EqualTo(BattleScenePage.Treasure));
+            service.ResolveTreasure(true);
+            Assert.That(service.CreateSnapshot().Reward.IsTreasure, Is.True);
             BattleSceneSnapshot snapshot = service.CreateSnapshot();
 
             Assert.That(snapshot.CurrentPage, Is.EqualTo(BattleScenePage.Reward));
@@ -904,6 +1034,9 @@ namespace Dungeon.Tests.EditMode
 
             service.Initialize(5501);
             service.SelectMapNode(0);
+            Assert.That(service.CreateSnapshot().CurrentPage, Is.EqualTo(BattleScenePage.Treasure));
+            service.ResolveTreasure(true);
+            Assert.That(service.CreateSnapshot().Reward.IsTreasure, Is.True);
             service.ContinueFromReward();
             BattleSceneSnapshot snapshot = service.CreateSnapshot();
 
@@ -1041,7 +1174,47 @@ namespace Dungeon.Tests.EditMode
             BattleSceneSnapshot snapshot = service.CreateSnapshot();
 
             Assert.That(snapshot.CurrentPage, Is.EqualTo(BattleScenePage.Result));
-            Assert.That(Result(snapshot).ResultMessage, Is.EqualTo("Run Failed"));
+            Assert.That(Result(snapshot).Victory, Is.False);
+            Assert.That(Result(snapshot).ReachedFloor, Is.EqualTo(1));
+            Assert.That(Result(snapshot).NormalWins, Is.Zero);
+            Assert.That(Result(snapshot).Hp, Is.Zero);
+            Assert.That(Result(snapshot).Cards.Select(card => card.Id), Is.EqualTo(new[] { 1001 }));
+        }
+
+        [Test]
+        public void BossVictory_ReportsWonEncountersAndFinalDeck()
+        {
+            RuntimeCard strike = CreateCard(1001, "Strike", 1, 100);
+            RuntimeCard reward = CreateCard(1002, "Reward", 1, 100);
+            RuntimeRewardEntry rewardEntry = CreateRewardEntry(reward, 10, 1, 99);
+            RuntimeRunDefinition runDefinition = CreateRunDefinition(
+                starterDeck: new[] { strike },
+                rewardCards: new[] { rewardEntry },
+                nodes: new[]
+                {
+                    CreateNode(5301, 1, InGameNodeType.Battle, "Normal", new[] { 1 }),
+                    CreateNode(5302, 2, InGameNodeType.EliteBattle, "Elite", new[] { 2 }),
+                    CreateNode(5303, 3, InGameNodeType.Boss, "Boss", Array.Empty<int>())
+                });
+            BattleSceneFlowService service = CreateService(runDefinition, 0);
+            service.Initialize(5501);
+            for (int i = 0; i < 3; i++)
+            {
+                service.SelectMapNode(i);
+                service.SelectHandCard(0);
+                Assert.That(service.TryPlayHandCard(0, 0), Is.True);
+                if (i == 0) service.SelectReward(rewardEntry);
+                if (i < 2) service.ContinueFromReward();
+            }
+
+            BattleSceneSnapshot snapshot = service.CreateSnapshot();
+            Assert.That(snapshot.CurrentPage, Is.EqualTo(BattleScenePage.Result));
+            Assert.That(snapshot.Result.Victory, Is.True);
+            Assert.That(snapshot.Result.ReachedFloor, Is.EqualTo(3));
+            Assert.That(snapshot.Result.NormalWins, Is.EqualTo(1));
+            Assert.That(snapshot.Result.EliteWins, Is.EqualTo(1));
+            Assert.That(snapshot.Result.BossWins, Is.EqualTo(1));
+            Assert.That(snapshot.Result.Cards.Select(card => card.Id), Is.EqualTo(new[] { 1001, 1002 }));
         }
 
         [Test]
@@ -1155,7 +1328,7 @@ namespace Dungeon.Tests.EditMode
         }
 
         [Test]
-        public void ConfirmCardSelect_UpgradeMode_StaysOpenAndHidesUpgradedCard()
+        public void ConfirmCardSelect_UpgradeMode_ReturnsToStationAndSavesUpgrade()
         {
             FakeRunSaveService runSaveService = new FakeRunSaveService();
             RuntimeCard strike = CreateCard(1001, "Strike", 1, 6, upgradeCardId: 1002);
@@ -1174,10 +1347,10 @@ namespace Dungeon.Tests.EditMode
             service.ConfirmCardSelect(strike);
             BattleSceneSnapshot snapshot = service.CreateSnapshot();
 
-            Assert.That(snapshot.CurrentPage, Is.EqualTo(BattleScenePage.CardSelect));
+            Assert.That(snapshot.CurrentPage, Is.EqualTo(BattleScenePage.RestShop));
             Assert.That(service.GetCardSelectMessage(), Does.Contain("Strike"));
-            Assert.That(service.GetCardSelectCards(), Has.Count.EqualTo(1));
-            Assert.That(service.GetCardSelectCards()[0].Id, Is.EqualTo(1003));
+            Assert.That(service.GetCardSelectCards(), Is.Empty);
+            Assert.That(RestShop(snapshot).Upgraded, Is.True);
             Assert.That(RestShop(snapshot).IsRestShopContinueEnabled, Is.True);
             Assert.That(Shop(snapshot).Gold, Is.EqualTo(95));
             Assert.That(service.GetDeckCards()[0].Id, Is.EqualTo(1002));
@@ -1186,7 +1359,7 @@ namespace Dungeon.Tests.EditMode
         }
 
         [Test]
-        public void ConfirmCardSelect_UpgradeMode_ChargesEachUpgrade()
+        public void ConfirmCardSelect_UpgradeMode_RejectsSecondUpgradeInSameVisit()
         {
             RuntimeCard strike = CreateCard(1001, "Strike", 1, 6, upgradeCardId: 1101);
             RuntimeCard guard = CreateCard(1002, "Guard", 1, 0, upgradeCardId: 1102);
@@ -1202,14 +1375,16 @@ namespace Dungeon.Tests.EditMode
             service.SelectMapNode(0);
             service.ApplyUpgrade();
             service.ConfirmCardSelect(strike);
+            service.ApplyUpgrade();
             service.ConfirmCardSelect(guard);
             BattleSceneSnapshot snapshot = service.CreateSnapshot();
 
-            Assert.That(snapshot.CurrentPage, Is.EqualTo(BattleScenePage.CardSelect));
+            Assert.That(snapshot.CurrentPage, Is.EqualTo(BattleScenePage.RestShop));
+            Assert.That(RestShop(snapshot).Upgraded, Is.True);
             Assert.That(service.GetCardSelectCards(), Is.Empty);
-            Assert.That(Shop(snapshot).Gold, Is.EqualTo(70));
+            Assert.That(Shop(snapshot).Gold, Is.EqualTo(95));
             Assert.That(service.GetDeckCards()[0].Id, Is.EqualTo(1101));
-            Assert.That(service.GetDeckCards()[1].Id, Is.EqualTo(1102));
+            Assert.That(service.GetDeckCards()[1].Id, Is.EqualTo(1002));
         }
 
         [Test]
@@ -1284,6 +1459,22 @@ namespace Dungeon.Tests.EditMode
             Assert.That(snapshot.CurrentPage, Is.EqualTo(BattleScenePage.RestShop));
             Assert.That(service.GetDeckCards()[0].Id, Is.EqualTo(1001));
             Assert.That(RestShop(snapshot).IsRestShopContinueEnabled, Is.False);
+        }
+
+        [TestCase(RunMenuAction.Suspend, 0)]
+        [TestCase(RunMenuAction.Abandon, 1)]
+        public void ExitRun_WaitsForCheckpointAndDeletesOnlyOnAbandon(RunMenuAction action, int deletes)
+        {
+            var save = new FakeRunSaveService { Gate = new UniTaskCompletionSource() };
+            var service = CreateServiceWithRunSave(CreateRunDefinition(), save, 0);
+            service.Initialize(5501);
+            var exit = service.ExitRunAsync(action, CancellationToken.None);
+            Assert.That(exit.Status, Is.EqualTo(UniTaskStatus.Pending));
+            Assert.That(save.DeleteCallCount, Is.Zero);
+            save.Gate.TrySetResult();
+            exit.GetAwaiter().GetResult();
+            Assert.That(save.DeleteCallCount, Is.EqualTo(deletes));
+            Assert.That(save.SaveCallCount, Is.EqualTo(1));
         }
 
         [Test]
@@ -1385,6 +1576,85 @@ namespace Dungeon.Tests.EditMode
             Assert.That(mapSnapshot.CurrentPage, Is.EqualTo(BattleScenePage.Map));
             Assert.That(Reward(mapSnapshot).GoldClaimed, Is.False);
             Assert.That(Shop(mapSnapshot).Gold, Is.EqualTo(startingGold + rewardGold));
+        }
+
+        [TestCase(InGameNodeType.Battle, BattleScenePage.Battle, 0)]
+        [TestCase(InGameNodeType.RestShop, BattleScenePage.RestShop, 1)]
+        public void RewardMap_PreservesUnclaimedRewardsUntilAReachableNodeIsSelected(
+            InGameNodeType nextNode, BattleScenePage nextPage, int savedNodeIndex)
+        {
+            var saves = new FakeRunSaveService();
+            RuntimeCard finisher = CreateCard(1001, "Finisher", 1, 99);
+            RuntimePotion droppedPotion = CreatePotion(3001, "Reward Potion", PotionUseContext.Both, PotionTargetMode.Self, null);
+            RuntimePotion ownedPotion = CreatePotion(3002, "Owned Potion", PotionUseContext.Both, PotionTargetMode.Self, null);
+            RuntimeRunDefinition run = CreateRunDefinition(
+                potionDropChance: 100,
+                starterDeck: new[] { finisher },
+                nodes: new[]
+                {
+                    CreateNode(5301, 1, InGameNodeType.Battle, "First", new[] { 1 }),
+                    CreateNode(5302, 2, nextNode, "Next", new[] { 2 }),
+                    CreateNode(5303, 3, InGameNodeType.Boss, "Boss", Array.Empty<int>())
+                },
+                potionCatalog: new Dictionary<int, RuntimePotion>
+                {
+                    { droppedPotion.Id, droppedPotion },
+                    { ownedPotion.Id, ownedPotion }
+                });
+            BattleSceneFlowService service = CreateServiceWithRunSave(run, saves, 0, 0, 0, 0, 0);
+            service.Initialize(5501);
+            RunSaveData startingCheckpoint = CloneSaveData(saves.LastSavedData);
+            startingCheckpoint.MaxPotionCount = 1;
+            startingCheckpoint.OwnedPotionIds.Add(ownedPotion.Id);
+            service.InitializeFromSave(startingCheckpoint);
+            service.SelectMapNode(0);
+            service.SelectHandCard(0);
+            service.TryPlaySelectedCard();
+            BattleSceneSnapshot victory = service.CreateSnapshot();
+            int savesBeforeLeaving = saves.SaveCallCount;
+            Assert.That(victory.CurrentPage, Is.EqualTo(BattleScenePage.Reward));
+            Assert.That(victory.Reward.CanPickCard, Is.True);
+            Assert.That(victory.Reward.CanClaimGold, Is.True);
+
+            service.OpenRewardMap();
+            service.SelectMapNode(2);
+            BattleSceneSnapshot map = service.CreateSnapshot();
+            Assert.That(map.CurrentPage, Is.EqualTo(BattleScenePage.Map));
+            Assert.That(map.Map.CanReturnToReward, Is.True);
+            Assert.That(map.Map.MapRouteNodeIndices, Is.EqualTo(new[] { 0 }));
+            Assert.That(map.Map.AvailableNodeIndices, Is.EqualTo(new[] { 1 }));
+            Assert.That(saves.SaveCallCount, Is.EqualTo(savesBeforeLeaving));
+
+            service.ReturnToReward();
+            BattleSceneSnapshot returned = service.CreateSnapshot();
+            Assert.That(returned.CurrentPage, Is.EqualTo(BattleScenePage.Reward));
+            Assert.That(returned.Reward.RewardChoices, Is.EqualTo(victory.Reward.RewardChoices));
+            Assert.That(returned.Reward.BattleGoldReward, Is.EqualTo(victory.Reward.BattleGoldReward));
+            Assert.That(returned.Reward.PendingPotionReward, Is.SameAs(droppedPotion));
+            service.ClaimGold();
+            service.ClaimGold();
+            service.ClaimPotion();
+            Assert.That(service.CreateSnapshot().PotionReplace.PendingPotionOffer, Is.Not.Null);
+            service.CancelPendingPotionReplace();
+            Assert.That(service.CreateSnapshot().Reward.PendingPotionReward, Is.SameAs(droppedPotion));
+            service.ClaimPotion();
+            service.ReplaceOwnedPotion(0);
+            Assert.That(service.CreateSnapshot().Reward.PotionClaimed, Is.True);
+            Assert.That(saves.SaveCallCount, Is.EqualTo(savesBeforeLeaving));
+            service.OpenRewardMap();
+            service.SelectMapNode(1);
+            service.ReturnToReward();
+
+            BattleSceneSnapshot next = service.CreateSnapshot();
+            Assert.That(next.CurrentPage, Is.EqualTo(nextPage));
+            Assert.That(next.Map.CanReturnToReward, Is.False);
+            Assert.That(next.Map.MapRouteNodeIndices, Is.EqualTo(new[] { 0, 1 }));
+            Assert.That(next.Reward.HasPendingRewards, Is.False);
+            Assert.That(next.Map.Gold, Is.EqualTo(victory.Map.Gold + victory.Reward.BattleGoldReward));
+            Assert.That(saves.SaveCallCount, Is.EqualTo(savesBeforeLeaving + 1));
+            Assert.That(saves.LastSavedData.CurrentNodeIndex, Is.EqualTo(savedNodeIndex));
+            Assert.That(saves.LastSavedData.Gold, Is.EqualTo(next.Map.Gold));
+            Assert.That(saves.LastSavedData.OwnedPotionIds, Is.EqualTo(new[] { droppedPotion.Id }));
         }
 
         [Test]
@@ -3352,6 +3622,7 @@ namespace Dungeon.Tests.EditMode
 
         private sealed class FakeRunSaveService : IRunSaveService
         {
+            public UniTaskCompletionSource Gate { get; set; }
             public int SaveCallCount { get; private set; }
             public int DeleteCallCount { get; private set; }
             public RunSaveData LastSavedData { get; private set; }
@@ -3360,7 +3631,7 @@ namespace Dungeon.Tests.EditMode
             {
                 SaveCallCount++;
                 LastSavedData = data;
-                return UniTask.CompletedTask;
+                return Gate?.Task ?? UniTask.CompletedTask;
             }
 
             public UniTask<RunSaveData> LoadCurrentRunAsync(System.Threading.CancellationToken token = default)

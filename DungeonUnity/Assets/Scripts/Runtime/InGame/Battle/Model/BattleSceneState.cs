@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Dungeon.Runtime.InGame.Domain;
+using Dungeon.Runtime.InGame.Save.Model;
 using Game.MasterData.Generated;
 
 namespace Dungeon.Runtime.InGame.Battle.Model
@@ -55,6 +56,7 @@ namespace Dungeon.Runtime.InGame.Battle.Model
         public RuntimeRelic PendingRelicReward { get; set; }
         public RuntimePotion PendingPotionReward { get; set; }
         public PendingPotionOffer PendingPotionOffer { get; set; }
+        public bool IsRewardMapOpen { get; set; }
 
         #endregion
 
@@ -87,7 +89,7 @@ namespace Dungeon.Runtime.InGame.Battle.Model
         public int SelectedEnemyIndex { get; set; } = BattleSceneConstants.DefaultEnemyTargetIndex;
         public bool BattleFinished { get; set; }
         public string BattleHintMessage { get; set; } = string.Empty;
-        public string ResultMessage { get; set; } = string.Empty;
+        public RunHistoryData RunResult { get; set; }
 
         #endregion
 
@@ -103,6 +105,8 @@ namespace Dungeon.Runtime.InGame.Battle.Model
         public bool IsCardRemovalSoldOut { get; set; }
         public int CardRemovalCount { get; set; }
         public int RestShopFreeUpgradeCount { get; set; }
+        public bool RestedThisVisit { get; set; }
+        public bool UpgradedThisVisit { get; set; }
         public bool IsRestShopContinueEnabled { get; set; }
         public string RestShopMessage { get; set; } = string.Empty;
         public string CardSelectMessage { get; set; } = string.Empty;
@@ -370,6 +374,8 @@ namespace Dungeon.Runtime.InGame.Battle.Model
         {
             RestShopFreeUpgradeCount = 0;
             ShopItems.Clear();
+            RestedThisVisit = false;
+            UpgradedThisVisit = false;
             IsRestShopContinueEnabled = false;
             RestShopMessage = string.Empty;
             CardSelectMessage = string.Empty;

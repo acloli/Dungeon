@@ -11,7 +11,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
     /// <summary>
     /// 戦闘画面Viewクラス
     /// </summary>
-    public sealed class BattlePageView : MonoBehaviour, IBattlePageView
+    public sealed partial class BattlePageView : MonoBehaviour, IBattlePageView
     {
         [SerializeField] private TFTextUGUI _playerStatText;
         [SerializeField] private TFTextUGUI _enemyStatText;
@@ -42,6 +42,10 @@ namespace Dungeon.Runtime.InGame.Battle.View
         private static readonly Color ActiveEnemyColor = new Color(0.2f, 0.35f, 0.55f, 1f);
         private static readonly Color DefeatedEnemyColor = new Color(0.18f, 0.18f, 0.22f, 0.7f);
 
+        public bool ShowsDiagnostics =>
+            (_playerStatText != null && _playerStatText.isActiveAndEnabled) ||
+            (_playerSummaryText != null && _playerSummaryText.isActiveAndEnabled);
+
         /// <summary>
         /// 固定ボタン登録
         /// </summary>
@@ -50,7 +54,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
             UnwireButtons();
             if (_endTurnButton != null)
             {
-                _endTurnButton.onClick.AddListener(() => onEndTurnClicked?.Invoke());
+                _endTurnButton.onClick.AddListener(() => RequestAnimatedEndTurn(onEndTurnClicked));
             }
         }
 
@@ -62,15 +66,15 @@ namespace Dungeon.Runtime.InGame.Battle.View
             UnwirePileButtons();
             if (_drawPileButton != null)
             {
-                _drawPileButton.onClick.AddListener(() => onDrawPileClicked?.Invoke());
+                _drawPileButton.onClick.AddListener(() => { if (!IsHandTransitioning) onDrawPileClicked?.Invoke(); });
             }
             if (_discardPileButton != null)
             {
-                _discardPileButton.onClick.AddListener(() => onDiscardPileClicked?.Invoke());
+                _discardPileButton.onClick.AddListener(() => { if (!IsHandTransitioning) onDiscardPileClicked?.Invoke(); });
             }
             if (_exhaustPileButton != null)
             {
-                _exhaustPileButton.onClick.AddListener(() => onExhaustPileClicked?.Invoke());
+                _exhaustPileButton.onClick.AddListener(() => { if (!IsHandTransitioning) onExhaustPileClicked?.Invoke(); });
             }
         }
 
@@ -113,6 +117,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
         /// </summary>
         public void BuildEnemyButtons(IReadOnlyList<BattleEnemyViewModel> enemies, int selectedEnemyIndex, Action<int> onClicked)
         {
+            if (BuildNativeEnemies(enemies, onClicked)) return;
             ClearEnemyButtons();
             if (_enemyTargetButton == null || enemies == null)
             {
@@ -201,6 +206,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
         /// </summary>
         public void BuildHandCards(IReadOnlyList<BattleHandCardViewModel> handCards, Action<int> onClicked)
         {
+            if (BuildNativeHand(handCards, onClicked)) return;
             ClearCards(_handCards);
 
             if (_handCardRoot == null || _handCardTemplate == null || handCards == null)
@@ -224,6 +230,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
                 cardView.Bind(handCard.Icon, () => onClicked?.Invoke(handIndex));
                 _handCards.Add(cardView);
             }
+            LayoutNativeHand(handCards);
         }
 
         /// <summary>
@@ -231,8 +238,13 @@ namespace Dungeon.Runtime.InGame.Battle.View
         /// </summary>
         public void ClearDynamicButtons()
         {
+            CancelHandTransitions();
+            CancelCardPresentation(false);
+            ClearGhost();
+            _handModels.Clear();
             ClearCards(_handCards);
             ClearEnemyButtons();
+            ClearNativeEnemies();
         }
 
         /// <summary>

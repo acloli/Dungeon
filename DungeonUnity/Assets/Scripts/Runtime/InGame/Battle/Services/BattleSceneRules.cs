@@ -211,7 +211,16 @@ namespace Dungeon.Runtime.InGame.Battle.Services
                 return;
             }
 
-            state.PlayerHp = Mathf.Min(state.PlayerMaxHp, state.PlayerHp + BattleSceneConstants.RestHealAmount);
+            state.PlayerHp += GetRestRecovery(state);
+        }
+
+        /// <summary>
+        /// 現在の最大HPと欠損HPから休憩の実回復量を求める
+        /// </summary>
+        internal static int GetRestRecovery(BattleSceneState state)
+        {
+            int baseRecovery = (int)((long)state.PlayerMaxHp * BattleSceneConstants.RestHealPercent / 100);
+            return Mathf.Clamp(baseRecovery, 0, Mathf.Max(0, state.PlayerMaxHp - state.PlayerHp));
         }
 
         /// <summary>

@@ -16,7 +16,7 @@ namespace Dungeon.Runtime.InGame.Battle.Model
         public const int UnselectedCardIndex = -1;
         public const int DefaultEnemyTargetIndex = 0;
         public const int DefaultRewardChoiceCount = 3;
-        public const int RestHealAmount = 12;
+        public const int RestHealPercent = 30;
         public const int ShopPurchaseCost = 50;
         public const int DefaultStatusDuration = 1;
 
@@ -50,7 +50,6 @@ namespace Dungeon.Runtime.InGame.Battle.Model
         public const string EmptyValueLabel = "-";
         public const string StatusValueFormat = "{0}:{1}";
         public const string RestShopStateFormat = "Rest Shop: HP {0}/{1}  Gold {2}";
-        public const string ResultVictoryFormat = "Run Clear!\nHP {0}/{1}\nGold {2}";
         public const string EnemyTurnFormat = "Enemy turn: {0} damage.";
         public const string DealDamageFormat = "Dealt {0} damage to enemy.";
         public const string GainBlockFormat = "Gained {0} block.";

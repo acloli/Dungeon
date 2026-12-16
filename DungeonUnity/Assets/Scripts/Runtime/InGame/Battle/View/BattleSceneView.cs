@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using Dungeon.Runtime.Common.UI.MultiIcon;
+using Dungeon.Runtime.InGame.Battle.Model;
+using TFramework.Localization;
 using TFramework.UI;
 using UnityEngine;
 using UnityEngine.UI;
@@ -16,6 +18,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
         [SerializeField] private GameObject _battlePanel;
         [SerializeField] private Image _battlePanelBackgroundImage;
         [SerializeField] private BattlePageView _battlePageView;
+        [SerializeField] private BattleSupplyHudView _runHudPrefab;
         [SerializeField] private Transform _ownedRelicRoot;
         [SerializeField] private MultiIconView _ownedRelicTemplate;
         [SerializeField] private GameObject _ownedRelicHintRoot;
@@ -32,6 +35,112 @@ namespace Dungeon.Runtime.InGame.Battle.View
         [SerializeField] private CanvasGroup _ownedPotionUseCanvasGroup;
         [SerializeField] private Button _hostBackgroundButton;
         [SerializeField] private Button _saveQuitButton;
+        [SerializeField] private GameObject _diagnosticHud;
+        [SerializeField] private bool _showDiagnosticHud;
+        [SerializeField] private Transform _hostChromeRoot;
+        [SerializeField] private BattlePresentationCatalog _presentationCatalog;
+
+        [SerializeField] private RectTransform _ownedRelicContent;
+        private bool _localizationInitialized;
+        private ILocalizationService _localization;
+        private BattleSupplyHudView _runHud;
+        private bool _showBattleHud;
+        private int _visiblePotionCount;
+
+        private Action _openMap;
+        private Action _openDeck;
+        private Action _openMenu;
+        private bool _chromeEnabled = true;
+
+        public void BindRunHud(Action map, Action deck, Action menu)
+        {
+            _openMap = map;
+            _openDeck = deck;
+            _openMenu = menu;
+            RefreshHeader();
+        }
+
+        private void RefreshHeader()
+        {
+            if (_runHud == null) return;
+            _runHud.Bind(_chromeEnabled && _openMap != null ? () => InvokeHeader(_openMap) : null,
+                _chromeEnabled && _openDeck != null ? () => InvokeHeader(_openDeck) : null,
+                _chromeEnabled && _openMenu != null ? () => InvokeHeader(_openMenu) : null, false, showRoute: _openMap != null);
+        }
+
+        private void InvokeHeader(Action action)
+        {
+            if (_showBattleHud && _battlePageView != null)
+            {
+                if (_battlePageView.IsHandTransitioning) return;
+                _battlePageView.CancelCardPresentation(false);
+            }
+            action?.Invoke();
+        }
+
+        public void BindHudOverlay(Action close, Action switchView, bool mapOpen, bool deckOpen)
+        {
+            if (_runHud == null) return;
+            if (close == null)
+            {
+                _runHud.Bind(null, null, null, deckOpen, mapOpen, _openMap != null);
+                return;
+            }
+            Action map = mapOpen ? close : _openMap == null ? null : () => { _openMap(); switchView(); };
+            Action deck = deckOpen ? close : () => { _openDeck?.Invoke(); switchView(); };
+            _runHud.Bind(map, deck, null, deckOpen, mapOpen, map != null);
+        }
+
+        public void RenderRunHud(BattleRunHudSnapshot snapshot, int recovery)
+        {
+            if (_runHud == null)
+            {
+                if (_runHudPrefab == null) return;
+
+                UIRoot root = FindFirstObjectByType<UIRoot>();
+                RectTransform parent = root != null ? root.GetLayerContainer(UILayer.System) : null;
+                if (parent == null) return;
+
+                _runHud = Instantiate(_runHudPrefab, parent, false);
+            }
+
+            _runHud.Apply(snapshot, _localization, recovery);
+        }
+
+        /// <summary>
+        /// 札の確認中はポップアップ層でヘッダーだけを暗幕より前に描画する
+        /// </summary>
+        public void SetRunHudBehindDialog(bool behindDialog, bool aboveDimmer = true)
+        {
+            if (_runHud == null) return;
+            var root = _runHud.GetComponentInParent<UIRoot>();
+            if (root != null)
+                root.SetParent((RectTransform)_runHud.transform, behindDialog ? UILayer.Popup : UILayer.System);
+            var canvas = _runHud.GetComponent<Canvas>();
+            canvas.overrideSorting = behindDialog && aboveDimmer;
+            if (canvas.overrideSorting) canvas.sortingOrder = (int)UILayer.System;
+        }
+
+        public void ReleaseRunHud()
+        {
+            if (_runHud == null) return;
+
+            _runHud.gameObject.SetActive(false);
+            Destroy(_runHud.gameObject);
+            _runHud = null;
+        }
+
+        private void OnDestroy() => ReleaseRunHud();
+
+        public void InitializeLocalization(ILocalizationService localization)
+        {
+            if (_localizationInitialized || localization == null) return;
+            _localizationInitialized = true;
+            _localization = localization;
+            _battlePageView?.SetLocalization(localization);
+            foreach (var text in GetComponentsInChildren<TFTextUGUI>(true))
+                if (!string.IsNullOrEmpty(text.LocalizationKey)) text.Construct(localization);
+        }
 
         private readonly List<MultiIconView> _ownedRelicViews = new List<MultiIconView>();
         private readonly List<MultiIconView> _ownedPotionViews = new List<MultiIconView>();
@@ -39,66 +148,75 @@ namespace Dungeon.Runtime.InGame.Battle.View
         /// <summary>
         /// 戦闘画面View取得
         /// </summary>
+        public bool IsBattleVisible => _showBattleHud;
         public IBattlePageView BattlePageView => _battlePageView;
 
         public void BuildOwnedRelics(IReadOnlyList<MultiIconViewModel> relics, Action<int> onClicked)
         {
-            ClearOwnedRelics();
+            if (_ownedRelicRoot == null || _ownedRelicTemplate == null) return;
 
-            if (_ownedRelicRoot == null || _ownedRelicTemplate == null || relics == null || relics.Count == 0)
+            int count = relics?.Count ?? 0;
+            _ownedRelicRoot.gameObject.SetActive(count > 0);
+            Transform parent = _ownedRelicContent != null ? _ownedRelicContent : _ownedRelicRoot;
+            var layout = parent.GetComponent<HorizontalLayoutGroup>();
+            if (_ownedRelicContent != null && layout != null)
             {
-                SetOwnedRelicHint(string.Empty, Model.BattleSceneConstants.UnselectedCardIndex);
-                return;
+                float width = ((RectTransform)_ownedRelicTemplate.transform).rect.width;
+                float contentWidth = count * width + Mathf.Max(0, count - 1) * layout.spacing;
+                _ownedRelicContent.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,
+                    Mathf.Max(((RectTransform)_ownedRelicRoot).rect.width, contentWidth));
             }
 
-            _ownedRelicRoot.gameObject.SetActive(true);
-            _ownedRelicTemplate.gameObject.SetActive(false);
-
-            for (int i = 0; i < relics.Count; i++)
-            {
-                int relicIndex = i;
-                MultiIconViewModel relic = relics[relicIndex];
-                if (relic == null)
-                {
-                    continue;
-                }
-
-                MultiIconView relicView = Instantiate(_ownedRelicTemplate, _ownedRelicRoot);
-                relicView.gameObject.SetActive(true);
-                relicView.Bind(relic, () => onClicked?.Invoke(relicIndex));
-                relicView.SetCompactLayout(true);
-                _ownedRelicViews.Add(relicView);
-            }
+            RefreshOwnedIcons(_ownedRelicViews, _ownedRelicTemplate, parent, relics, count, onClicked);
         }
 
-        public void BuildOwnedPotions(IReadOnlyList<MultiIconViewModel> potions, Action<int> onClicked)
+        public void BuildOwnedPotions(IReadOnlyList<MultiIconViewModel> potions, int capacity, Action<int> onClicked)
         {
-            ClearOwnedPotions();
+            if (_ownedPotionRoot == null || _ownedPotionTemplate == null) return;
 
-            if (_ownedPotionRoot == null || _ownedPotionTemplate == null || potions == null || potions.Count == 0)
+            _visiblePotionCount = Mathf.Max(capacity, potions?.Count ?? 0);
+            bool visibility = _showBattleHud && _visiblePotionCount > 0;
+            _ownedPotionRoot.gameObject.SetActive(visibility);
+            RefreshOwnedIcons(_ownedPotionViews, _ownedPotionTemplate, _ownedPotionRoot, potions, _visiblePotionCount, onClicked);
+            if (_visiblePotionCount == 0) return;
+
+            var row = _ownedPotionRoot.GetComponent<HorizontalLayoutGroup>();
+            var root = (RectTransform)_ownedPotionRoot;
+            var slot = (RectTransform)_ownedPotionTemplate.transform;
+            float spacing = _visiblePotionCount > Model.BattleSceneConstants.DefaultMaxPotionCount
+                ? root.rect.width * .12f / _visiblePotionCount
+                : Mathf.Max(0f, (root.rect.width - slot.rect.width * Model.BattleSceneConstants.DefaultMaxPotionCount) /
+                    (Model.BattleSceneConstants.DefaultMaxPotionCount - 1));
+            if (row != null) row.spacing = spacing;
+            float size = Mathf.Max(0, Mathf.Min(slot.rect.width, (root.rect.width - spacing * (_visiblePotionCount - 1)) / _visiblePotionCount));
+            for (int i = 0; i < _visiblePotionCount; i++)
+                ((RectTransform)_ownedPotionViews[i].transform).sizeDelta = new Vector2(size, size);
+        }
+
+        private void RefreshOwnedIcons(List<MultiIconView> views, MultiIconView template, Transform parent,
+            IReadOnlyList<MultiIconViewModel> models, int count, Action<int> onClicked)
+        {
+            template.gameObject.SetActive(false);
+            while (views.Count < count)
+                views.Add(Instantiate(template, parent));
+
+            for (int i = 0; i < views.Count; i++)
             {
-                SetOwnedPotionHint(string.Empty, Model.BattleSceneConstants.UnselectedCardIndex);
-                SetOwnedPotionUseVisible(false, null);
-                return;
-            }
-
-            _ownedPotionRoot.gameObject.SetActive(true);
-            _ownedPotionTemplate.gameObject.SetActive(false);
-
-            for (int i = 0; i < potions.Count; i++)
-            {
-                int potionIndex = i;
-                MultiIconViewModel potion = potions[potionIndex];
-                if (potion == null)
+                MultiIconView view = views[i];
+                if (i >= count)
                 {
+                    view.Clear();
+                    view.gameObject.SetActive(false);
                     continue;
                 }
 
-                MultiIconView potionView = Instantiate(_ownedPotionTemplate, _ownedPotionRoot);
-                potionView.gameObject.SetActive(true);
-                potionView.Bind(potion, () => onClicked?.Invoke(potionIndex));
-                potionView.SetCompactLayout(true);
-                _ownedPotionViews.Add(potionView);
+                int index = i;
+                MultiIconViewModel model = i < (models?.Count ?? 0) ? models[i] : null;
+                view.Bind(model, model == null ? null : () => onClicked?.Invoke(index));
+                view.SetCompactLayout(true);
+                view.SetArtSprite(_presentationCatalog?.FindItemArtwork(model));
+                view.SetArtVisible(model != null);
+                view.gameObject.SetActive(true);
             }
         }
 
@@ -157,6 +275,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
                 }
 
                 relicView.Clear();
+                relicView.gameObject.SetActive(false);
                 Destroy(relicView.gameObject);
             }
 
@@ -170,6 +289,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
 
         public void ClearOwnedPotions()
         {
+            _visiblePotionCount = 0;
             for (int i = 0; i < _ownedPotionViews.Count; i++)
             {
                 MultiIconView potionView = _ownedPotionViews[i];
@@ -179,6 +299,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
                 }
 
                 potionView.Clear();
+                potionView.gameObject.SetActive(false);
                 Destroy(potionView.gameObject);
             }
 
@@ -192,8 +313,17 @@ namespace Dungeon.Runtime.InGame.Battle.View
             SetOwnedPotionUseVisible(false, null);
         }
 
+        internal static readonly Color TravelColor = new Color32(13, 9, 35, 255);
+
+        public void SetTravelShade(float opacity)
+        {
+            if (_runHud != null) _runHud.SetTravelShade(opacity);
+        }
+
         public void SetHostChromeInteractable(bool interactable)
         {
+            _chromeEnabled = interactable;
+            RefreshHeader();
             ApplyCanvasGroupState(_ownedRelicCanvasGroup, interactable);
             ApplyCanvasGroupState(_ownedRelicHintCanvasGroup, interactable);
             ApplyCanvasGroupState(_ownedPotionCanvasGroup, interactable);
@@ -228,6 +358,19 @@ namespace Dungeon.Runtime.InGame.Battle.View
         /// </summary>
         public void SetBattleVisible(bool visible)
         {
+            SetBattlePresentation(visible, false);
+        }
+
+        public void ShowRewardBackdrop()
+        {
+            SetBattlePresentation(true, true);
+        }
+
+        private void SetBattlePresentation(bool visible, bool rewardBackdrop)
+        {
+            _showBattleHud = visible;
+            if (_ownedPotionRoot != null)
+                _ownedPotionRoot.gameObject.SetActive(visible && _visiblePotionCount > 0);
             if (_battlePanel != null)
             {
                 if (!_battlePanel.activeSelf)
@@ -237,7 +380,10 @@ namespace Dungeon.Runtime.InGame.Battle.View
 
                 if (_battlePanelBackgroundImage != null)
                 {
-                    _battlePanelBackgroundImage.enabled = visible;
+                    // ページを読み込む間もカメラのクリア色が見えないようにする
+                    _battlePanelBackgroundImage.enabled = true;
+                    _battlePanelBackgroundImage.color = TravelColor;
+                    _battlePanelBackgroundImage.raycastTarget = visible && !rewardBackdrop;
                 }
 
                 for (int i = 0; i < _battlePanel.transform.childCount; i++)
@@ -248,7 +394,14 @@ namespace Dungeon.Runtime.InGame.Battle.View
                         continue;
                     }
 
-                    if ((_ownedRelicRoot != null && child == _ownedRelicRoot) ||
+                    if (_diagnosticHud != null && child.gameObject == _diagnosticHud)
+                    {
+                        child.gameObject.SetActive(_showDiagnosticHud && visible && !rewardBackdrop);
+                        continue;
+                    }
+
+                    if ((_hostChromeRoot != null && child == _hostChromeRoot) ||
+                        (_ownedRelicRoot != null && child == _ownedRelicRoot) ||
                         (_ownedRelicHintRoot != null && child.gameObject == _ownedRelicHintRoot) ||
                         (_ownedPotionRoot != null && child == _ownedPotionRoot) ||
                         (_ownedPotionHintRoot != null && child.gameObject == _ownedPotionHintRoot) ||
@@ -256,6 +409,11 @@ namespace Dungeon.Runtime.InGame.Battle.View
                         (_hostBackgroundButton != null && child.gameObject == _hostBackgroundButton.gameObject))
                     {
                         continue;
+                    }
+
+                    if (visible && child.TryGetComponent(out BattlePage battlePage))
+                    {
+                        battlePage.SetRewardBackdrop(rewardBackdrop);
                     }
 
                     child.gameObject.SetActive(visible);

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using Dungeon.Runtime.InGame.Battle.Model;
 using Dungeon.Runtime.InGame.Domain;
 using Dungeon.Runtime.InGame.Save.Model;
@@ -83,6 +84,7 @@ namespace Dungeon.Runtime.InGame.Battle.Services
         /// </summary>
         public void Initialize(int runProfileId)
         {
+            _state.RunResult = null;
             _masterSeed = GenerateMasterSeed();
             _mapSeed = BuildMapSeed(_masterSeed);
             _randomProvider.Initialize(_masterSeed);
@@ -110,6 +112,7 @@ namespace Dungeon.Runtime.InGame.Battle.Services
                 return;
             }
 
+            _state.RunResult = null;
             _masterSeed = saveData.MasterSeed;
             _mapSeed = saveData.MapSeed;
             _randomProvider.Restore(_masterSeed, saveData.RandomCounter);
@@ -214,9 +217,19 @@ namespace Dungeon.Runtime.InGame.Battle.Services
                 return;
             }
 
+            InGameNodeType nodeType = _state.Nodes[index].NodeType;
+            if (_state.IsRewardMapOpen)
+            {
+                // 次の行き先が確定するまで現在の部屋の報酬を保持する
+                CompleteReward();
+                if (nodeType != InGameNodeType.RestShop)
+                {
+                    RequestSave();
+                }
+            }
+
             _state.CurrentNodeIndex = index;
             AppendMapRouteNode(index);
-            InGameNodeType nodeType = _state.Nodes[index].NodeType;
             if (nodeType == InGameNodeType.RestShop)
             {
                 // 新規ノード受理時だけ訪問状態を初期化し、発火後の状態でラインナップを生成する
@@ -239,7 +252,7 @@ namespace Dungeon.Runtime.InGame.Battle.Services
 
             if (nodeType == InGameNodeType.Treasure)
             {
-                OpenTreasureReward();
+                SetCurrentPage(BattleScenePage.Treasure);
                 return;
             }
 
@@ -276,6 +289,7 @@ namespace Dungeon.Runtime.InGame.Battle.Services
         {
             if (_state.PendingPotionUseIndex != BattleSceneConstants.UnselectedCardIndex)
             {
+                CancelHandCardSelection();
                 ResolvePendingPotionUse(index);
                 return;
             }
@@ -311,32 +325,52 @@ namespace Dungeon.Runtime.InGame.Battle.Services
                 return false;
             }
 
-            for (int i = 0; i < card.Effects.Count; i++)
+            return card.RequiresEnemyTarget;
+        }
+
+        /// <summary>
+        /// 閲覧中の手札選択を解除する
+        /// </summary>
+        public void CancelHandCardSelection()
+        {
+            _state.SelectedCardIndex = BattleSceneConstants.UnselectedCardIndex;
+        }
+
+        /// <summary>
+        /// 入力時の手札位置と生存対象を確認して出牌を確定する
+        /// </summary>
+        public bool TryPlayHandCard(int handIndex, int enemyIndex)
+        {
+            if (_state.CurrentPage != BattleScenePage.Battle || _state.BattleFinished ||
+                _state.PendingPotionUseIndex != BattleSceneConstants.UnselectedCardIndex ||
+                handIndex != _state.SelectedCardIndex || handIndex < 0 || handIndex >= _state.Hand.Count)
+                return false;
+
+            if (DoesSelectedCardRequireEnemyTarget())
             {
-                RuntimeCardEffect effect = card.Effects[i];
-                if (effect.TargetSide == TargetSide.Enemy)
-                {
-                    return true;
-                }
+                if (enemyIndex < 0 || enemyIndex >= _state.Enemies.Count ||
+                    _state.Enemies[enemyIndex] == null || _state.Enemies[enemyIndex].IsDefeated)
+                    return false;
+                _state.SyncSelectedEnemyDisplay(_state.Enemies[enemyIndex], enemyIndex);
             }
 
-            return false;
+            return TryPlaySelectedCard();
         }
 
         /// <summary>
         /// 選択カード使用処理
         /// </summary>
-        public void TryPlaySelectedCard()
+        public bool TryPlaySelectedCard()
         {
             if (_state.BattleFinished)
             {
-                return;
+                return false;
             }
 
             if (_state.SelectedCardIndex < 0 || _state.SelectedCardIndex >= _state.Hand.Count)
             {
                 _state.BattleHintMessage = BattleSceneConstants.SelectCardFirst;
-                return;
+                return false;
             }
 
             RuntimeCard card = _state.Hand[_state.SelectedCardIndex];
@@ -344,7 +378,7 @@ namespace Dungeon.Runtime.InGame.Battle.Services
             {
                 _state.BattleHintMessage = BattleSceneConstants.NotEnoughEnergy;
                 _state.SelectedCardIndex = BattleSceneConstants.UnselectedCardIndex;
-                return;
+                return false;
             }
 
             int playerHpBefore = _state.PlayerHp;
@@ -363,6 +397,7 @@ namespace Dungeon.Runtime.InGame.Battle.Services
             {
                 OnBattleVictory();
             }
+            return true;
         }
 
         /// <summary>
@@ -404,13 +439,40 @@ namespace Dungeon.Runtime.InGame.Battle.Services
             _rewardFlowService.SelectReward(_state, rewardEntry);
         }
 
+        public void OpenRewardMap()
+        {
+            if (_state.CurrentPage != BattleScenePage.Reward)
+            {
+                return;
+            }
+
+            _state.IsRewardMapOpen = true;
+            SetCurrentPage(BattleScenePage.Map);
+        }
+
+        public void ReturnToReward()
+        {
+            if (!_state.IsRewardMapOpen)
+            {
+                return;
+            }
+
+            _state.IsRewardMapOpen = false;
+            SetCurrentPage(BattleScenePage.Reward);
+        }
+
         /// <summary>
         /// 報酬画面継続処理
         /// </summary>
         public void ContinueFromReward()
         {
-            _rewardFlowService.ContinueFromReward(_state, OpenMap);
+            CompleteReward();
             RequestSave();
+        }
+
+        private void CompleteReward()
+        {
+            _rewardFlowService.ContinueFromReward(_state, OpenMap);
         }
 
         /// <summary>
@@ -581,7 +643,10 @@ namespace Dungeon.Runtime.InGame.Battle.Services
 
             _state.PendingPotionOffer = null;
             _state.ClearOwnedPotionInspection();
-            RequestSave();
+            if (offer.Source != PotionOfferSource.Reward)
+            {
+                RequestSave();
+            }
         }
 
         /// <summary>
@@ -606,7 +671,13 @@ namespace Dungeon.Runtime.InGame.Battle.Services
         /// </summary>
         public void ApplyRest()
         {
+            if (_state.CurrentPage != BattleScenePage.RestShop || _state.RestedThisVisit)
+            {
+                return;
+            }
+
             _restShopFlowService.ApplyRest(_state);
+            RequestSave();
         }
 
         /// <summary>
@@ -668,7 +739,8 @@ namespace Dungeon.Runtime.InGame.Battle.Services
         /// </summary>
         public void ConfirmCardSelect(RuntimeCard card)
         {
-            if (_restShopFlowService.ConfirmCardSelect(_state, _runDefinition, card, SetCurrentPage))
+            if (_state.CurrentPage == BattleScenePage.CardSelect
+                && _restShopFlowService.ConfirmCardSelect(_state, _runDefinition, card, SetCurrentPage))
             {
                 RequestSave();
             }
@@ -710,6 +782,7 @@ namespace Dungeon.Runtime.InGame.Battle.Services
         /// </summary>
         private void OpenMap()
         {
+            _state.IsRewardMapOpen = false;
             SetCurrentPage(BattleScenePage.Map);
             _state.BattleFinished = false;
             _state.SelectedCardIndex = BattleSceneConstants.UnselectedCardIndex;
@@ -790,8 +863,17 @@ namespace Dungeon.Runtime.InGame.Battle.Services
         /// <summary>
         /// 宝箱報酬画面遷移
         /// </summary>
-        private void OpenTreasureReward()
+        public void ResolveTreasure(bool open)
         {
+            if (_state.CurrentPage != BattleScenePage.Treasure) return;
+            if (!open)
+            {
+                OpenMap();
+                RequestSave();
+                return;
+            }
+
+            // 開封を選んだ場合だけ抽選して乱数を消費する
             PrepareTreasureRewards();
             SetCurrentPage(BattleScenePage.Reward);
         }
@@ -864,26 +946,11 @@ namespace Dungeon.Runtime.InGame.Battle.Services
         {
             _state.BattleFinished = true;
             ClearPlannedEnemyActions();
+            RunHistoryData result = BuildRunHistory(victory);
+            _state.RunResult = result;
             SetCurrentPage(BattleScenePage.Result);
-            _state.ResultMessage = victory
-                ? string.Format(BattleSceneConstants.ResultVictoryFormat, _state.PlayerHp, _state.PlayerMaxHp, _state.Gold)
-                : BattleSceneConstants.RunFailedMessage;
-                
             if (_progress != null)
             {
-                var completed = _state.MapRouteNodeIndices.Distinct()
-                    .Where(index => index >= 0 && index < _state.Nodes.Count && (victory || index != _state.CurrentNodeIndex))
-                    .Select(index => _state.Nodes[index]).ToArray();
-                var result = new RunHistoryData
-                {
-                    Victory = victory,
-                    ReachedFloor = _state.Nodes.Count == 0 ? 0 : _state.Nodes[Math.Max(0, Math.Min(_state.CurrentNodeIndex, _state.Nodes.Count - 1))].Floor,
-                    EnemyCount = completed.Count(node => node.NodeType == InGameNodeType.Battle),
-                    EliteCount = completed.Count(node => node.NodeType == InGameNodeType.EliteBattle),
-                    BossCount = completed.Count(node => node.NodeType == InGameNodeType.Boss),
-                    CardIds = _state.Deck.Select(card => card.Id).ToList(),
-                    RelicIds = _state.OwnedRelics.Select(relic => relic.Id).ToList()
-                };
                 // 結果保存はシーンを離れた後も継続し、アプリ終了でキャンセルする
                 _progress.RecordResultAsync(result, UnityEngine.Application.exitCancellationToken).Forget(ex =>
                 {
@@ -891,6 +958,23 @@ namespace Dungeon.Runtime.InGame.Battle.Services
                 });
             }
             _runSaveService?.DeleteSavedRun();
+        }
+
+        private RunHistoryData BuildRunHistory(bool victory)
+        {
+            var completed = _state.MapRouteNodeIndices.Distinct()
+                .Where(index => index >= 0 && index < _state.Nodes.Count && (victory || index != _state.CurrentNodeIndex))
+                .Select(index => _state.Nodes[index]).ToArray();
+            return new RunHistoryData
+            {
+                Victory = victory,
+                ReachedFloor = _state.Nodes.Count == 0 ? 0 : _state.Nodes[Math.Max(0, Math.Min(_state.CurrentNodeIndex, _state.Nodes.Count - 1))].Floor,
+                EnemyCount = completed.Count(node => node.NodeType == InGameNodeType.Battle),
+                EliteCount = completed.Count(node => node.NodeType == InGameNodeType.EliteBattle),
+                BossCount = completed.Count(node => node.NodeType == InGameNodeType.Boss),
+                CardIds = _state.Deck.Select(card => card.Id).ToList(),
+                RelicIds = _state.OwnedRelics.Select(relic => relic.Id).ToList()
+            };
         }
 
         private void ClearPlannedEnemyActions()
@@ -1181,10 +1265,37 @@ namespace Dungeon.Runtime.InGame.Battle.Services
                 _mapSeed,
                 CurrentMapLayoutVersion,
                 _randomProvider.Counter);
-            _runSaveService.SaveCurrentRunAsync(data).Forget(ex =>
+            var previous = _pendingSave;
+            _pendingSave = new UniTaskCompletionSource();
+            WriteCheckpointAsync(data, previous, _pendingSave, CancellationToken.None).Forget(ex =>
+                TLogger.Error($"RunSave request failed: {ex.Message}", "Battle"));
+        }
+
+        private UniTaskCompletionSource _pendingSave;
+
+        // シーンを離れる際に最後の保存が完了するまで待てるよう、要求順に書き込む
+        private async UniTask WriteCheckpointAsync(RunSaveData data, UniTaskCompletionSource previous,
+            UniTaskCompletionSource completion, CancellationToken ct)
+        {
+            try
             {
-                TLogger.Error($"RunSave request failed: {ex.Message}", "Battle");
-            });
+                if (previous != null) await previous.Task.AttachExternalCancellation(ct);
+                await _runSaveService.SaveCurrentRunAsync(data, ct);
+            }
+            finally
+            {
+                completion.TrySetResult();
+            }
+        }
+
+        public async UniTask ExitRunAsync(RunMenuAction action, CancellationToken ct)
+        {
+            if (action == RunMenuAction.Resume) return;
+            ct.ThrowIfCancellationRequested();
+            if (_pendingSave != null) await _pendingSave.Task.AttachExternalCancellation(ct);
+            ct.ThrowIfCancellationRequested();
+            if (action == RunMenuAction.Abandon)
+                _runSaveService?.DeleteSavedRun();
         }
 
         /// <summary>

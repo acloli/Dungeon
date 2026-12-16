@@ -2,6 +2,8 @@ using Dungeon.Runtime.InGame.Battle.Model;
 using Dungeon.Runtime.InGame.Domain;
 using Dungeon.Runtime.InGame.Save.Model;
 using System.Collections.Generic;
+using System.Threading;
+using Cysharp.Threading.Tasks;
 
 namespace Dungeon.Runtime.InGame.Battle.Services
 {
@@ -14,6 +16,8 @@ namespace Dungeon.Runtime.InGame.Battle.Services
         /// Run初期化
         /// </summary>
         void Initialize(int runProfileId);
+
+        UniTask ExitRunAsync(RunMenuAction action, CancellationToken ct);
 
         /// <summary>
         /// セーブデータからの初期化
@@ -59,11 +63,22 @@ namespace Dungeon.Runtime.InGame.Battle.Services
         /// マップノード選択
         /// </summary>
         void SelectMapNode(int index);
+        void ResolveTreasure(bool open);
 
         /// <summary>
         /// 手札選択
         /// </summary>
         void SelectHandCard(int index);
+
+        /// <summary>
+        /// 手札の選択を取り消す
+        /// </summary>
+        void CancelHandCardSelection();
+
+        /// <summary>
+        /// 選択中の手札と指定先を照合して使用を確定する
+        /// </summary>
+        bool TryPlayHandCard(int handIndex, int enemyIndex);
 
         /// <summary>
         /// 敵対象選択
@@ -78,7 +93,7 @@ namespace Dungeon.Runtime.InGame.Battle.Services
         /// <summary>
         /// 選択カード使用
         /// </summary>
-        void TryPlaySelectedCard();
+        bool TryPlaySelectedCard();
 
         /// <summary>
         /// ターン終了
@@ -98,6 +113,8 @@ namespace Dungeon.Runtime.InGame.Battle.Services
         void ReplaceOwnedPotion(int index);
         void CancelPendingPotionReplace();
         void ClearOwnedInspections();
+        void OpenRewardMap();
+        void ReturnToReward();
         /// <summary>
         /// 報酬画面継続
         /// </summary>

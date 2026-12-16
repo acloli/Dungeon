@@ -27,7 +27,7 @@ namespace Dungeon.Runtime.Common.UI.MultiIcon
             if (icon == null)
             {
                 ClearVisuals();
-                SetInteractable(false);
+                WireClick(null, false);
                 return;
             }
 
@@ -37,7 +37,7 @@ namespace Dungeon.Runtime.Common.UI.MultiIcon
             SetText(_quantityText, icon.ShowQuantity ? icon.Quantity.ToString() : string.Empty);
             SetBadgeVisible(_costText, icon.ShowCost);
             SetActive(_quantityText, icon.ShowQuantity);
-            SetActive(_selectionHighlight, icon.IsSelected);
+            SetSelected(icon.IsSelected);
             SetDisabledState(!icon.IsAffordable || !icon.IsInteractable);
             ApplyRarityColor(icon.Rarity);
             WireClick(onClick, icon.IsInteractable);
@@ -52,7 +52,7 @@ namespace Dungeon.Runtime.Common.UI.MultiIcon
         }
 
         /// <summary>
-        /// アイコン下部の補助ラベルを設定する
+        /// アイコン下部の補助ラベルを設定
         /// </summary>
         protected void SetFooterLabel(string value, bool isVisible)
         {
@@ -71,6 +71,11 @@ namespace Dungeon.Runtime.Common.UI.MultiIcon
             SetActive(_quantityText, !isCompact && _quantityText != null && !string.IsNullOrEmpty(_quantityText.text));
         }
 
+        public void SetSelected(bool selected)
+        {
+            SetActive(_selectionHighlight, selected);
+        }
+
         public void SetArtSprite(Sprite sprite)
         {
             if (_artImage == null)
@@ -79,6 +84,11 @@ namespace Dungeon.Runtime.Common.UI.MultiIcon
             }
 
             _artImage.sprite = sprite;
+        }
+
+        public void SetArtVisible(bool visible)
+        {
+            if (_artImage != null) _artImage.enabled = visible;
         }
 
         /// <summary>
@@ -130,14 +140,6 @@ namespace Dungeon.Runtime.Common.UI.MultiIcon
             if (onClick != null && isInteractable)
             {
                 _button.onClick.AddListener(() => onClick.Invoke());
-            }
-        }
-
-        private void SetInteractable(bool isInteractable)
-        {
-            if (_button != null)
-            {
-                _button.interactable = isInteractable;
             }
         }
 

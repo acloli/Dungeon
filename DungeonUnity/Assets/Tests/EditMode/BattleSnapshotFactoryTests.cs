@@ -43,6 +43,16 @@ namespace Dungeon.Tests.EditMode
         }
 
         [Test]
+        public void RunHud_CountsPermanentCardsIncludingDuplicates()
+        {
+            var state = new BattleSceneState();
+            state.Deck.Add(BattleTestData.Card(1001).Build());
+            state.Deck.Add(BattleTestData.Card(1001).Build());
+            state.Hand.Add(BattleTestData.Card(1002).Build());
+            Assert.That(CreateFactory().CreateSnapshot(state).RunHud.DeckCount, Is.EqualTo(2));
+        }
+
+        [Test]
         public void CreateSnapshot_MapSnapshot_ContainsFloorProgressAndCenteredLayouts()
         {
             BattleSceneState state = new BattleSceneState

@@ -16,9 +16,9 @@ namespace Dungeon.Runtime.InGame.Battle
         public const string RewardDialog = "RewardDialog";
 
         /// <summary>
-        /// 補給ダイアログPrefabキー
+        /// 補給ページPrefabキー
         /// </summary>
-        public const string RestShopDialog = "RestShopDialog";
+        public const string BattleSupplyPage = "BattleSupplyPage";
 
         /// <summary>
         /// 結果ダイアログPrefabキー
@@ -63,5 +63,8 @@ namespace Dungeon.Runtime.InGame.Battle
         /// 薬水交換ダイアログPrefabキー
         /// </summary>
         public const string PotionReplaceDialog = "PotionReplaceDialog";
+
+        public const string TreasureDialog = "TreasureDialog";
+        public const string RunMenuDialog = "RunMenuDialog";
     }
 }

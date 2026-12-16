@@ -1,0 +1,73 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6548347e8dfa74346a16972e615fe5cd, type: 3}
+  m_Name: BattlePresentationCatalog
+  m_EditorClassIdentifier: Dungeon.Runtime.InGame.Battle::Dungeon.Runtime.InGame.Battle.View.BattlePresentationCatalog
+  ItemArtwork:
+  - ItemKey: potion_prism_blast
+    Sprite: {fileID: 21300000, guid: 10bbb10dab7a74da485718e5cf75495d, type: 3}
+  - ItemKey: potion_block_potion
+    Sprite: {fileID: 21300000, guid: e9cfabb9d8dd340f8ad0fe9adffad029, type: 3}
+  - ItemKey: relic_protective_box
+    Sprite: {fileID: 21300000, guid: dd569c157a227442cae7bee5580571fa, type: 3}
+  - ItemKey: potion_swift_potion
+    Sprite: {fileID: 21300000, guid: d9ab0695461684344bb10a9959afb29c, type: 3}
+  Artwork:
+  - ImageId: card_art_cinder_slash
+    Sprite: {fileID: 21300000, guid: ade9b96ae543b4db691411f6a2b5fd87, type: 3}
+  - ImageId: card_art_ash_guard
+    Sprite: {fileID: 21300000, guid: b8440f0d0e5664cd89a8590228038075, type: 3}
+  - ImageId: card_art_crystal_bash
+    Sprite: {fileID: 21300000, guid: 61bcb3a52e17941058a17d9cd7076808, type: 3}
+  - ImageId: relic_art_cracked_crystal_core
+    Sprite: {fileID: 21300000, guid: b86fac94a4588424e829e65b208d8e59, type: 3}
+  - ImageId: relic_art_hunters_talisman
+    Sprite: {fileID: 21300000, guid: 03cdddb5a2a3f4e5bbf9ac8c45e4fbc5, type: 3}
+  - ImageId: relic_art_echo_vessel
+    Sprite: {fileID: 21300000, guid: 4fdbda57aaeb145949deb69f7d427457, type: 3}
+  - ImageId: card_art_ember_knuckle
+    Sprite: {fileID: 21300000, guid: 61bcb3a52e17941058a17d9cd7076808, type: 3}
+  - ImageId: card_art_shell_up
+    Sprite: {fileID: 21300000, guid: b8440f0d0e5664cd89a8590228038075, type: 3}
+  - ImageId: card_art_dual_fang
+    Sprite: {fileID: 21300000, guid: ade9b96ae543b4db691411f6a2b5fd87, type: 3}
+  - ImageId: card_art_iron_tide
+    Sprite: {fileID: 21300000, guid: 61bcb3a52e17941058a17d9cd7076808, type: 3}
+  - ImageId: card_art_storm_clap
+    Sprite: {fileID: 21300000, guid: 61bcb3a52e17941058a17d9cd7076808, type: 3}
+  - ImageId: card_art_char_sweep
+    Sprite: {fileID: 21300000, guid: 61bcb3a52e17941058a17d9cd7076808, type: 3}
+  - ImageId: card_art_grim_line
+    Sprite: {fileID: 21300000, guid: 61bcb3a52e17941058a17d9cd7076808, type: 3}
+  - ImageId: card_art_spark_focus
+    Sprite: {fileID: 21300000, guid: b8440f0d0e5664cd89a8590228038075, type: 3}
+  - ImageId: potion_art_cinder_tonic
+    Sprite: {fileID: 21300000, guid: 80fe1f627206b45bca22ce9c724df895, type: 3}
+  - ImageId: potion_art_smoke_phial
+    Sprite: {fileID: 21300000, guid: 80fe1f627206b45bca22ce9c724df895, type: 3}
+  - ImageId: relic_art_cracked_idol
+    Sprite: {fileID: 21300000, guid: dd569c157a227442cae7bee5580571fa, type: 3}
+  - ImageId: relic_art_refining_prism
+    Sprite: {fileID: 21300000, guid: b00e4cf52208b49a68dfba653b22f9d2, type: 3}
+  - ImageId: relic_art_bone_white_dice_box
+    Sprite: {fileID: 21300000, guid: 4f03fbbc7b53b42af91a1fdef380c9c1, type: 3}
+  MissingArtwork: {fileID: 21300000, guid: f9b0609f8172d44b7a3a6af3091c3ea1, type: 3}
+  AttackCardArtwork: {fileID: 21300000, guid: 61bcb3a52e17941058a17d9cd7076808, type: 3}
+  GuardCardArtwork: {fileID: 21300000, guid: b8440f0d0e5664cd89a8590228038075, type: 3}
+  MultiHitCardArtwork: {fileID: 21300000, guid: ade9b96ae543b4db691411f6a2b5fd87, type: 3}
+  EnemyPlaceholder: {fileID: 21300000, guid: 28bbed61e2a26499da770963bb74dd01, type: 3}
+  PlayerPortrait: {fileID: 21300000, guid: bb0c2b9830744469ead1ba27c2eab560, type: 3}
+  AttackIntent: {fileID: 21300000, guid: a4c4c4b37d76d47d0ad51d6b4302207b, type: 3}
+  DirectionIntent: {fileID: 21300000, guid: 7763f84e998e143e3b715a22d668e4c9, type: 3}
+  SpecialIntent: {fileID: 21300000, guid: f9b0609f8172d44b7a3a6af3091c3ea1, type: 3}
+  GuideDot: {fileID: 21300000, guid: 480d0389537a4481090d22e3531bc821, type: 3}
+  GuideArrow: {fileID: 21300000, guid: a3dd84b9a06ed41469f1da88ab10aa03, type: 3}

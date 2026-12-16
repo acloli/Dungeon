@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using Dungeon.Runtime.InGame.Battle.Model;
+using Dungeon.Runtime.InGame.Battle.Services;
 using Dungeon.Runtime.InGame.Domain;
 using TFramework.UI;
 using UnityEngine;
@@ -15,16 +16,20 @@ namespace Dungeon.Runtime.InGame.Battle.View
     /// </summary>
     public sealed class MapPage : UIPageBase, IMapPageView
     {
+        [SerializeField] private Button _returnButton;
+        [SerializeField] private Button _saveQuitButton;
         [SerializeField] private Transform _nodeRoot;
         [SerializeField] private BattleOptionButtonView _battleNodeButtonTemplate;
         [SerializeField] private BattleOptionButtonView _eliteNodeButtonTemplate;
         [SerializeField] private BattleOptionButtonView _eventNodeButtonTemplate;
         [SerializeField] private BattleOptionButtonView _restNodeButtonTemplate;
         [SerializeField] private BattleOptionButtonView _bossNodeButtonTemplate;
+        [SerializeField] private BattleOptionButtonView _treasureNodeButtonTemplate;
         [SerializeField] private TFTextUGUI _stateText;
+        [SerializeField] private ScrollRect _scrollRect;
         [SerializeField] private Transform _connectionRoot;
         [SerializeField] private Image _connectionLineTemplate;
-        [SerializeField] private Vector2 _nodeSpacing = new Vector2(160f, 120f);
+        [SerializeField] private Vector2 _nodeSpacing = new Vector2(288f, 288f);
         [SerializeField] private Vector2 _nodeOffset = Vector2.zero;
         [SerializeField] private float _connectionLineThickness = 6f;
         [SerializeField] private Color _availableConnectionColor = new Color(0.95f, 0.74f, 0.28f, 0.8f);
@@ -39,14 +44,36 @@ namespace Dungeon.Runtime.InGame.Battle.View
         private readonly List<BattleOptionButtonView> _buttons = new List<BattleOptionButtonView>();
         private readonly List<int> _buttonNodeIndices = new List<int>();
         private readonly List<Image> _connectionLines = new List<Image>();
+        private const float EndPadding = 136f;
+        private const float CurrentNodeViewportHeight = 0.316f;
+        private float _routeTop;
         private BattleMapPageParam _param;
+        private MapNodeMarker _destination;
+
+        internal MapNodeMarker TakeDestination()
+        {
+            if (_scrollRect != null) _scrollRect.StopMovement();
+            var destination = _destination;
+            _destination = null;
+            return destination;
+        }
 
         /// <summary>
         /// ページ表示内容適用
         /// </summary>
         public void Apply(BattleMapPageParam param)
         {
+            _destination = null;
+            bool keepScroll = _param != null && param != null
+                && _param.Snapshot.CurrentNodeIndex == param.Snapshot.CurrentNodeIndex
+                && _param.Snapshot.TotalFloors == param.Snapshot.TotalFloors
+                && _param.IsReadOnly == param.IsReadOnly;
+            Vector2 scrollPosition = _scrollRect != null && _scrollRect.content != null
+                ? _scrollRect.content.anchoredPosition : Vector2.zero;
             _param = param;
+            BindAction(_returnButton, param?.OnReturn);
+            // 共通ヘッダーがない単独表示ではページ内の入口を使う
+            BindAction(_saveQuitButton, param != null && !param.IsReadOnly ? param.OnSaveQuit : null);
             if (_param == null)
             {
                 ClearDynamicButtons();
@@ -54,15 +81,43 @@ namespace Dungeon.Runtime.InGame.Battle.View
                 return;
             }
 
-            BuildMapGraph(
-                _param.Snapshot.Nodes,
-                _param.Snapshot.NodeLayouts,
-                _param.Snapshot.AvailableNodeIndices,
-                _param.Snapshot.CurrentFloor,
-                _param.Snapshot.CurrentNodeIndex,
-                _param.Snapshot.MapRouteNodeIndices,
-                _param.OnMapNodeClicked);
-            SetMapStateText(_param.Snapshot.MapMessage);
+            BattleMapSnapshot snapshot = _param.Snapshot;
+            bool readOnly = _param.IsReadOnly;
+            if (_param.OnReturn != null && _returnButton != null)
+            {
+                TFTextUGUI label = _returnButton.GetComponentInChildren<TFTextUGUI>(true);
+                if (label != null)
+                {
+                    label.text = readOnly ? "続ける" : "報酬に戻る";
+                    label.SetLocalizationKey(readOnly ? "battle.menu.resume" : "battle.reward.return");
+                }
+            }
+            BuildMapGraph(snapshot.Nodes, snapshot.NodeLayouts,
+                readOnly ? Array.Empty<int>() : snapshot.AvailableNodeIndices,
+                snapshot.CurrentFloor, snapshot.CurrentNodeIndex, snapshot.MapRouteNodeIndices,
+                readOnly ? null : _param.OnMapNodeClicked);
+            SetMapStateText(readOnly ? string.Empty : BattleIconViewModelFactory.Localize(
+                _param.Localization, "battle.map.choose_destination", "次の行き先を選択"));
+
+            if (keepScroll && _scrollRect != null && _scrollRect.content != null)
+            {
+                _scrollRect.content.anchoredPosition = scrollPosition;
+            }
+            else
+            {
+                SetScrollPosition(snapshot.CurrentFloor);
+            }
+        }
+
+        private static void BindAction(Button button, Action action)
+        {
+            if (button == null)
+            {
+                return;
+            }
+            button.onClick.RemoveAllListeners();
+            button.gameObject.SetActive(action != null);
+            if (action != null) button.onClick.AddListener(() => action());
         }
 
         /// <summary>
@@ -93,6 +148,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
             DeactivateTemplate(_eventNodeButtonTemplate);
             DeactivateTemplate(_restNodeButtonTemplate);
             DeactivateTemplate(_bossNodeButtonTemplate);
+            DeactivateTemplate(_treasureNodeButtonTemplate);
             DeactivateConnectionTemplate(_connectionLineTemplate);
 
             for (int i = 0; i < nodes.Count; i++)
@@ -154,12 +210,19 @@ namespace Dungeon.Runtime.InGame.Battle.View
             DeactivateTemplate(_eventNodeButtonTemplate);
             DeactivateTemplate(_restNodeButtonTemplate);
             DeactivateTemplate(_bossNodeButtonTemplate);
+            DeactivateTemplate(_treasureNodeButtonTemplate);
             DeactivateConnectionTemplate(_connectionLineTemplate);
 
             Dictionary<int, MapNodeLayout> layoutByNodeIndex = BuildLayoutLookup(layouts);
             Dictionary<int, Vector2> positionByNodeIndex = BuildPositionLookup(nodes, layoutByNodeIndex);
+            _routeTop = 0f;
+            foreach (Vector2 position in positionByNodeIndex.Values)
+            {
+                _routeTop = Mathf.Max(_routeTop, position.y);
+            }
+            ResizeScrollContent();
             BuildConnectionLines(nodes, positionByNodeIndex, availableNodeIndices, currentNodeIndex, mapRouteNodeIndices);
-            BuildGraphButtons(nodes, positionByNodeIndex, availableNodeIndices, currentFloor, currentNodeIndex, mapRouteNodeIndices, onNodeClicked);
+            BuildGraphButtons(nodes, positionByNodeIndex, availableNodeIndices, currentNodeIndex, mapRouteNodeIndices, onNodeClicked);
         }
 
         /// <summary>
@@ -167,6 +230,29 @@ namespace Dungeon.Runtime.InGame.Battle.View
         /// </summary>
         public void SetScrollPosition(int floor)
         {
+            if (_scrollRect == null || _scrollRect.content == null || _scrollRect.viewport == null)
+            {
+                return;
+            }
+
+            ResizeScrollContent();
+            float nodeY = (Mathf.Max(1, floor) - 1) * _nodeSpacing.y + _nodeOffset.y;
+            float viewportHeight = _scrollRect.viewport.rect.height;
+            float maxOffset = Mathf.Max(0f, _scrollRect.content.rect.height - viewportHeight);
+            float offset = Mathf.Clamp(EndPadding + nodeY - viewportHeight * CurrentNodeViewportHeight, 0f, maxOffset);
+            _scrollRect.StopMovement();
+            _scrollRect.content.anchoredPosition = new Vector2(0f, -offset);
+        }
+
+        private void ResizeScrollContent()
+        {
+            if (_scrollRect == null || _scrollRect.content == null || _scrollRect.viewport == null)
+            {
+                return;
+            }
+
+            float height = Mathf.Max(_routeTop + EndPadding * 2, _scrollRect.viewport.rect.height);
+            _scrollRect.content.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, height);
         }
 
         /// <summary>
@@ -181,12 +267,27 @@ namespace Dungeon.Runtime.InGame.Battle.View
 
         protected override UniTask OnPreOpenAsync(object param, CancellationToken ct)
         {
+            ct.ThrowIfCancellationRequested();
+            // 閲覧時は専用の遷移が位置と透明度を制御する
+            if (TryGetComponent<RunWindowMotion>(out var motion))
+                motion.enabled = (param as BattleMapPageParam)?.IsReadOnly != true;
+            Canvas.ForceUpdateCanvases();
             Apply(param as BattleMapPageParam);
             return UniTask.CompletedTask;
         }
 
+        public IUIAnimation CreatePreviewTransition()
+        {
+            var rect = (RectTransform)transform;
+            float scale = Mathf.Min(rect.rect.width / 1080f, rect.rect.height / 1920f);
+            return RunTransition.Preview(CanvasGroup, rect, scale);
+        }
+
         protected override void OnClosed()
         {
+            _param = null;
+            BindAction(_returnButton, null);
+            BindAction(_saveQuitButton, null);
             ClearDynamicButtons();
         }
 
@@ -207,6 +308,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
                 InGameNodeType.Event => _eventNodeButtonTemplate ?? _battleNodeButtonTemplate,
                 InGameNodeType.RestShop => _restNodeButtonTemplate ?? _battleNodeButtonTemplate,
                 InGameNodeType.Boss => _bossNodeButtonTemplate ?? _battleNodeButtonTemplate,
+                InGameNodeType.Treasure => _treasureNodeButtonTemplate ?? _battleNodeButtonTemplate,
                 _ => _battleNodeButtonTemplate
             };
         }
@@ -218,7 +320,6 @@ namespace Dungeon.Runtime.InGame.Battle.View
             IReadOnlyList<RuntimeMapNode> nodes,
             IReadOnlyDictionary<int, Vector2> positionByNodeIndex,
             IReadOnlyList<int> availableNodeIndices,
-            int currentFloor,
             int currentNodeIndex,
             IReadOnlyList<int> mapRouteNodeIndices,
             Action<int> onNodeClicked)
@@ -235,12 +336,15 @@ namespace Dungeon.Runtime.InGame.Battle.View
 
                 BattleOptionButtonView button = Instantiate(template, _nodeRoot);
                 button.gameObject.SetActive(true);
-                button.Configure(
-                    string.Format(BattleSceneConstants.MapNodeLabelFormat, node.Floor, node.DisplayName),
-                    delegate
+                MapNodeViewState state = ResolveNodeState(nodeIndex, availableNodeIndices, currentNodeIndex, mapRouteNodeIndices);
+                Action onClick = state == MapNodeViewState.Available && onNodeClicked != null
+                    ? () =>
                     {
-                        onNodeClicked?.Invoke(nodeIndex);
-                    });
+                        _destination = button.GetComponent<MapNodeMarker>();
+                        onNodeClicked(nodeIndex);
+                    }
+                    : null;
+                button.Configure(node.DisplayName, onClick);
 
                 RectTransform rectTransform = button.transform as RectTransform;
                 if (rectTransform != null && positionByNodeIndex.TryGetValue(nodeIndex, out Vector2 position))
@@ -248,14 +352,11 @@ namespace Dungeon.Runtime.InGame.Battle.View
                     rectTransform.anchoredPosition = position;
                 }
 
-                MapNodeViewState state = ResolveNodeState(
-                    node,
-                    nodeIndex,
-                    availableNodeIndices,
-                    currentFloor,
-                    currentNodeIndex,
-                    mapRouteNodeIndices);
                 ApplyNodeViewState(button, state);
+                if (button.TryGetComponent(out MapNodeMarker marker))
+                {
+                    marker.ShowGraphState(state, positionByNodeIndex[nodeIndex].x > 0f);
+                }
 
                 _buttons.Add(button);
                 _buttonNodeIndices.Add(nodeIndex);
@@ -349,8 +450,8 @@ namespace Dungeon.Runtime.InGame.Battle.View
             RectTransform rectTransform = line.transform as RectTransform;
             if (rectTransform != null)
             {
-                rectTransform.anchorMin = new Vector2(0.5f, 0.5f);
-                rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+                rectTransform.anchorMin = new Vector2(0.5f, 0f);
+                rectTransform.anchorMax = new Vector2(0.5f, 0f);
                 rectTransform.pivot = new Vector2(0.5f, 0.5f);
                 rectTransform.anchoredPosition = startPosition + (delta * 0.5f);
                 rectTransform.sizeDelta = new Vector2(delta.magnitude, _connectionLineThickness);
@@ -386,10 +487,8 @@ namespace Dungeon.Runtime.InGame.Battle.View
         /// ノード表示状態を判定する
         /// </summary>
         private MapNodeViewState ResolveNodeState(
-            RuntimeMapNode node,
             int nodeIndex,
             IReadOnlyList<int> availableNodeIndices,
-            int currentFloor,
             int currentNodeIndex,
             IReadOnlyList<int> mapRouteNodeIndices)
         {
@@ -487,6 +586,10 @@ namespace Dungeon.Runtime.InGame.Battle.View
                         _nodeOffset.x + (layout.X * _nodeSpacing.x),
                         _nodeOffset.y + (layout.Y * _nodeSpacing.y));
                 }
+                else
+                {
+                    lookup[i] = new Vector2(_nodeOffset.x, _nodeOffset.y + (Mathf.Max(1, nodes[i].Floor) - 1) * _nodeSpacing.y);
+                }
             }
 
             return lookup;
@@ -545,6 +648,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
                 }
 
                 button.Clear();
+                button.gameObject.SetActive(false);
                 Destroy(button.gameObject);
             }
 
@@ -564,6 +668,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
                     continue;
                 }
 
+                line.gameObject.SetActive(false);
                 Destroy(line.gameObject);
             }
 
@@ -612,12 +717,5 @@ namespace Dungeon.Runtime.InGame.Battle.View
             return false;
         }
 
-        private enum MapNodeViewState
-        {
-            Current,
-            Available,
-            Visited,
-            Fog
-        }
     }
 }

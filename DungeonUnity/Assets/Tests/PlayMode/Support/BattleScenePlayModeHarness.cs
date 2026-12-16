@@ -24,7 +24,7 @@ namespace Dungeon.Tests.PlayMode.Support
         private const int ScopeReadyFrameLimit = 300;
         private const int SceneUiReadyFrameLimit = 300;
         private const string MapPageObjectName = "MapPage";
-        private const string RestShopDialogObjectName = "RestShopDialog";
+        private const string SupplyPageObjectName = "BattleSupplyPage";
 
         private readonly DeterministicRandomProvider _randomProvider;
         private readonly DeterministicMapGenerator _mapGenerator;
@@ -43,6 +43,8 @@ namespace Dungeon.Tests.PlayMode.Support
 
         public IBattleSceneFlowService FlowService { get; private set; }
         public IBattleSceneQueryService QueryService { get; private set; }
+        public BattleScenePresenter Presenter { get; private set; }
+        public IBattleSceneUiCoordinator UiCoordinator { get; private set; }
         public RunSaveData SavedRun => _runSaveService.SavedRun;
         public int RandomCounter => _randomProvider.Counter;
         public bool IsLoaded => _battleScene.IsValid() && _battleScene.isLoaded;
@@ -97,6 +99,8 @@ namespace Dungeon.Tests.PlayMode.Support
 
             FlowService = lifetimeScope.Container.Resolve<IBattleSceneFlowService>();
             QueryService = lifetimeScope.Container.Resolve<IBattleSceneQueryService>();
+            Presenter = lifetimeScope.Container.Resolve<BattleScenePresenter>();
+            UiCoordinator = lifetimeScope.Container.Resolve<IBattleSceneUiCoordinator>();
             yield return WaitForInitialUiReady();
         }
 
@@ -107,6 +111,8 @@ namespace Dungeon.Tests.PlayMode.Support
         {
             FlowService = null;
             QueryService = null;
+            Presenter = null;
+            UiCoordinator = null;
 
             if (IsLoaded)
             {
@@ -165,7 +171,7 @@ namespace Dungeon.Tests.PlayMode.Support
             return (BattleScenePage)_runSaveService.SavedRun.CurrentPage switch
             {
                 BattleScenePage.Map => MapPageObjectName,
-                BattleScenePage.RestShop => RestShopDialogObjectName,
+                BattleScenePage.RestShop => SupplyPageObjectName,
                 _ => null
             };
         }

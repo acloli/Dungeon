@@ -1,177 +1,85 @@
-using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
+using Dungeon.Runtime.Common.UI.MultiIcon;
 using Dungeon.Runtime.InGame.Battle.Model;
+using Dungeon.Runtime.InGame.Battle.Services;
 using TFramework.UI;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace Dungeon.Runtime.InGame.Battle.View
 {
-    public sealed class ShopDialog : UIDialogBase<ShopDialogResult>
+    public sealed class ShopDialog : UIDialogBase<bool>
     {
-        [SerializeField] private Button _leaveButton;
-        [SerializeField] private TFTextUGUI _goldText;
-        [SerializeField] private Button _cardRemovalButton;
-        [SerializeField] private TFTextUGUI _cardRemovalPriceText;
-        [SerializeField] private Transform _shopItemsContainer;
-        [SerializeField] private BattleShopItemView _shopItemTemplate;
-
-        private readonly List<BattleShopItemView> _itemViews = new List<BattleShopItemView>();
-        private BattleShopDialogParam _param;
+        [SerializeField] private BattleSupplyArtwork _artwork;
+        [SerializeField] private CardIconView _cardTemplate;
+        [SerializeField] private Button _backToShop;
+        [SerializeField] private Button _buy;
+        [SerializeField] private TFTextUGUI _backLabel;
+        [SerializeField] private TFTextUGUI _buyLabel;
+        [SerializeField] private TFTextUGUI _detailName;
+        [SerializeField] private TFTextUGUI _detailDescription;
+        [SerializeField] private TFTextUGUI _detailPrice;
+        [SerializeField] private TFTextUGUI _detailMessage;
+        [SerializeField] private RectTransform _detailCardRoot;
+        [SerializeField] private MultiIconView _detailIcon;
+        private CardIconView _detailCard;
 
         protected override UniTask OnPreOpenAsync(object param, CancellationToken ct)
         {
-            _param = param as BattleShopDialogParam;
-            return UniTask.CompletedTask;
-        }
+            ct.ThrowIfCancellationRequested();
+            var data = (BattleShopDialogParam)param;
+            BattleShopItemViewModel item = data.Item;
+            _backLabel.text = BattleIconViewModelFactory.Localize(data.Localization, "restshop.back_to_shop", "ショップに戻る");
+            _buyLabel.text = BattleIconViewModelFactory.Localize(data.Localization, "restshop.buy", "購入する");
+            _detailPrice.text = item.Price.ToString();
+            _buy.interactable = !item.IsSoldOut && data.Gold >= item.Price;
+            _detailMessage.gameObject.SetActive(!_buy.interactable);
+            _detailMessage.text = BattleIconViewModelFactory.Localize(
+                data.Localization, "restshop.insufficient_gold", "ゴールドが足りません");
 
-        protected override void OnOpened()
-        {
-            WireButtons();
-            UpdateView();
+            bool isCard = item.Card != null;
+            _detailIcon.gameObject.SetActive(!isCard);
+            _detailName.gameObject.SetActive(!isCard);
+            _detailDescription.gameObject.SetActive(!isCard);
+            if (isCard)
+            {
+                _detailCard = Instantiate(_cardTemplate, _detailCardRoot);
+                BattleSupplyArtwork.SizeCard(_detailCard, 626f);
+                _artwork.BindCard(_detailCard, item.Card, data.Localization);
+                _detailCard.gameObject.SetActive(true);
+                BattleShopItemView.LockChildInput(_detailCard);
+            }
+            else
+            {
+                _artwork.BindItem(_detailIcon, item);
+                _detailName.text = item.DisplayName;
+                _detailDescription.text = item.Icon?.Description ?? string.Empty;
+            }
+
+            _backToShop.onClick.AddListener(Cancel);
+            _buy.onClick.AddListener(Confirm);
+            return UniTask.CompletedTask;
         }
 
         protected override void OnClosed()
         {
-            UnwireButtons();
-            ClearDynamicItems();
+            _backToShop.onClick.RemoveListener(Cancel);
+            _buy.onClick.RemoveListener(Confirm);
+            if (_detailCard == null) return;
+
+            _detailCard.Clear();
+            _detailCard.gameObject.SetActive(false);
+            if (Application.isPlaying) Destroy(_detailCard.gameObject);
+            else DestroyImmediate(_detailCard.gameObject);
+            _detailCard = null;
         }
 
-        private void UpdateView()
+        private void Cancel() => CloseWithResult(false);
+
+        private void Confirm()
         {
-            if (_param?.Snapshot == null)
-            {
-                SetGoldText(string.Empty);
-                SetCardRemovalState(BattleSceneConstants.EmptyValueLabel, false);
-                ClearDynamicItems();
-                return;
-            }
-
-            BattleShopSnapshot snapshot = _param.Snapshot;
-            SetGoldText(snapshot.Gold.ToString());
-            BuildCardRemovalView(snapshot);
-            BuildShopItems(snapshot.ShopItems);
-        }
-
-        private void WireButtons()
-        {
-            UnwireButtons();
-
-            if (_leaveButton != null)
-            {
-                _leaveButton.onClick.AddListener(OnLeaveClicked);
-            }
-
-            if (_cardRemovalButton != null)
-            {
-                _cardRemovalButton.onClick.AddListener(OnCardRemovalClicked);
-            }
-        }
-
-        private void UnwireButtons()
-        {
-            if (_leaveButton != null)
-            {
-                _leaveButton.onClick.RemoveAllListeners();
-            }
-
-            if (_cardRemovalButton != null)
-            {
-                _cardRemovalButton.onClick.RemoveAllListeners();
-            }
-        }
-
-        private void BuildCardRemovalView(BattleShopSnapshot snapshot)
-        {
-            if (snapshot.IsCardRemovalSoldOut)
-            {
-                SetCardRemovalState(BattleSceneConstants.SoldOutLabel, false);
-                return;
-            }
-
-            bool canPurchase = snapshot.Gold >= snapshot.CardRemovalPrice;
-            SetCardRemovalState(snapshot.CardRemovalPrice.ToString(), canPurchase);
-        }
-
-        private void BuildShopItems(IReadOnlyList<BattleShopItemViewModel> items)
-        {
-            ClearDynamicItems();
-
-            if (_shopItemsContainer == null || _shopItemTemplate == null || items == null)
-            {
-                return;
-            }
-
-            _shopItemTemplate.gameObject.SetActive(false);
-
-            for (int i = 0; i < items.Count; i++)
-            {
-                BattleShopItemViewModel item = items[i];
-                if (item == null)
-                {
-                    continue;
-                }
-
-                BattleShopItemView itemView = Instantiate(_shopItemTemplate, _shopItemsContainer);
-                itemView.gameObject.SetActive(true);
-                itemView.Bind(
-                    item,
-                    slotIndex => CloseWithResult(new ShopDialogResult
-                    {
-                        Action = ShopDialogActionType.PurchaseItem,
-                        SlotIndex = slotIndex
-                    }));
-                _itemViews.Add(itemView);
-            }
-        }
-
-        private void ClearDynamicItems()
-        {
-            for (int i = 0; i < _itemViews.Count; i++)
-            {
-                BattleShopItemView itemView = _itemViews[i];
-                if (itemView == null)
-                {
-                    continue;
-                }
-
-                itemView.Clear();
-                Destroy(itemView.gameObject);
-            }
-
-            _itemViews.Clear();
-        }
-
-        private void SetGoldText(string label)
-        {
-            if (_goldText != null)
-            {
-                _goldText.text = label;
-            }
-        }
-
-        private void SetCardRemovalState(string label, bool interactable)
-        {
-            if (_cardRemovalPriceText != null)
-            {
-                _cardRemovalPriceText.text = label;
-            }
-
-            if (_cardRemovalButton != null)
-            {
-                _cardRemovalButton.interactable = interactable;
-            }
-        }
-
-        private void OnLeaveClicked()
-        {
-            CloseWithResult(new ShopDialogResult { Action = ShopDialogActionType.Leave });
-        }
-
-        private void OnCardRemovalClicked()
-        {
-            CloseWithResult(new ShopDialogResult { Action = ShopDialogActionType.PurchaseCardRemoval });
+            if (_buy.interactable) CloseWithResult(true);
         }
     }
 }

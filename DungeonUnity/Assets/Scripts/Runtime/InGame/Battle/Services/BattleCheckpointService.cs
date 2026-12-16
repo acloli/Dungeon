@@ -18,7 +18,9 @@ namespace Dungeon.Runtime.InGame.Battle.Services
             state.PlayerMaxHp = saveData.PlayerMaxHp;
             state.PlayerHp = saveData.PlayerHp;
             state.PlayerEnergy = saveData.PlayerEnergy;
-            state.MaxPotionCount = saveData.MaxPotionCount > 0 ? saveData.MaxPotionCount : BattleSceneConstants.DefaultMaxPotionCount;
+            int savedCapacity = saveData.MaxPotionCount;
+            state.MaxPotionCount = savedCapacity > 0 || (savedCapacity == 0 && saveData.HasExplicitPotionCapacity)
+                ? savedCapacity : BattleSceneConstants.DefaultMaxPotionCount;
             state.Gold = saveData.Gold;
             state.CurrentNodeIndex = saveData.CurrentNodeIndex;
             state.CurrentPage = (BattleScenePage)saveData.CurrentPage;
@@ -51,6 +53,9 @@ namespace Dungeon.Runtime.InGame.Battle.Services
                 }
             }
 
+            state.RestedThisVisit = saveData.RestedThisVisit;
+            state.UpgradedThisVisit = saveData.UpgradedThisVisit;
+            state.IsRestShopContinueEnabled = saveData.IsRestShopContinueEnabled || state.RestedThisVisit || state.UpgradedThisVisit;
             state.RestShopFreeUpgradeCount = 0;
             if (saveData.RestShopFreeUpgradeCount > 0)
             {
@@ -107,7 +112,8 @@ namespace Dungeon.Runtime.InGame.Battle.Services
                 PlayerMaxHp = state.PlayerMaxHp,
                 PlayerHp = state.PlayerHp,
                 PlayerEnergy = state.PlayerEnergy,
-                MaxPotionCount = state.MaxPotionCount > 0 ? state.MaxPotionCount : BattleSceneConstants.DefaultMaxPotionCount,
+                MaxPotionCount = state.MaxPotionCount >= 0 ? state.MaxPotionCount : BattleSceneConstants.DefaultMaxPotionCount,
+                HasExplicitPotionCapacity = true,
                 Gold = state.Gold,
                 CurrentNodeIndex = state.CurrentNodeIndex,
                 CurrentPage = (int)ResolveCheckpointPage(state.CurrentPage),
@@ -120,6 +126,9 @@ namespace Dungeon.Runtime.InGame.Battle.Services
                 IsCardRemovalSoldOut = state.IsCardRemovalSoldOut,
                 CardRemovalCount = state.CardRemovalCount,
                 RestShopFreeUpgradeCount = state.RestShopFreeUpgradeCount > 0 ? state.RestShopFreeUpgradeCount : 0,
+                RestedThisVisit = state.RestedThisVisit,
+                UpgradedThisVisit = state.UpgradedThisVisit,
+                IsRestShopContinueEnabled = state.IsRestShopContinueEnabled,
                 MasterSeed = masterSeed,
                 MapSeed = mapSeed,
                 MapLayoutVersion = mapLayoutVersion,

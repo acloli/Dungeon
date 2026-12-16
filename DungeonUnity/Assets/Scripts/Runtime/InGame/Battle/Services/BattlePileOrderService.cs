@@ -1,49 +1,34 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Dungeon.Runtime.InGame.Battle.Model;
 using Dungeon.Runtime.InGame.Domain;
 
 namespace Dungeon.Runtime.InGame.Battle.Services
 {
     /// <summary>
-    /// パイル表示順序既定実装クラス
+    /// 戦闘中の札から閲覧用の並びを作る
     /// </summary>
     public sealed class BattlePileOrderService : IBattlePileOrderService
     {
-        /// <summary>
-        /// パイル種別に応じた表示順を返す
-        /// </summary>
+        private readonly IReadOnlyList<IBattleRelicPileOrderRule> _relicRules;
+
+        public BattlePileOrderService(IReadOnlyList<IBattleRelicPileOrderRule> relicRules = null)
+        {
+            _relicRules = relicRules ?? Array.Empty<IBattleRelicPileOrderRule>();
+        }
+
         public IReadOnlyList<RuntimeCard> Order(BattlePileType pileType, IReadOnlyList<RuntimeCard> cards, BattleSceneState state)
         {
-            if (cards == null || cards.Count == 0)
-            {
-                return Array.Empty<RuntimeCard>();
-            }
+            if (cards == null || cards.Count == 0) return Array.Empty<RuntimeCard>();
 
-            List<(RuntimeCard card, int sourceIndex)> indexed = new List<(RuntimeCard, int)>(cards.Count);
-            for (int i = 0; i < cards.Count; i++)
-            {
-                indexed.Add((cards[i], i));
-            }
-
-            indexed.Sort((a, b) =>
-            {
-                int idCompare = a.card.Id.CompareTo(b.card.Id);
-                if (idCompare != 0)
-                {
-                    return idCompare;
-                }
-
-                return a.sourceIndex.CompareTo(b.sourceIndex);
-            });
-
-            List<RuntimeCard> ordered = new List<RuntimeCard>(indexed.Count);
-            for (int i = 0; i < indexed.Count; i++)
-            {
-                ordered.Add(indexed[i].card);
-            }
-
-            return ordered;
+            // 登録順で最初に適用できる効果を使い、同じキーの札は元の相対順を保つ
+            var rule = _relicRules.FirstOrDefault(candidate => state != null && candidate.AppliesTo(pileType, state.OwnedRelics));
+            return cards.Select((card, index) => (card, index))
+                .Where(entry => entry.card != null)
+                .OrderBy(entry => rule?.GetSortKey(entry.card, entry.index) ?? entry.card.Id)
+                .Select(entry => entry.card)
+                .ToArray();
         }
     }
 }

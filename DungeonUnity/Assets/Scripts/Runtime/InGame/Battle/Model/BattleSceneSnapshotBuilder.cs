@@ -10,6 +10,7 @@ namespace Dungeon.Runtime.InGame.Battle.Model
             CurrentPage = currentPage;
         }
 
+        public int DeckCount { get; set; }
         public BattleScenePage CurrentPage { get; set; }
         public BattleHostChromeSnapshot HostChrome { get; set; }
         public BattleMapSnapshot Map { get; set; }
@@ -35,7 +36,8 @@ namespace Dungeon.Runtime.InGame.Battle.Model
                 Event,
                 Result,
                 PotionReplace,
-                PileInspect);
+                PileInspect,
+                DeckCount);
         }
     }
 }
