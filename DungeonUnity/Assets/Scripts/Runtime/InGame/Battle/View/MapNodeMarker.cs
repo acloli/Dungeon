@@ -20,12 +20,20 @@ namespace Dungeon.Runtime.InGame.Battle.View
         [SerializeField] private RectTransform _currentLabel;
         [SerializeField] private GameObject _visitedMark;
 
+        private static readonly Color32 AvailableBorder = new Color32(222, 180, 71, 255);
+
+        internal void HighlightDestination(float amount)
+        {
+            transform.localScale = Vector3.one * (1 + .12f * amount);
+            _border.color = Color.Lerp(AvailableBorder, Color.white, amount);
+        }
+
         internal void ShowGraphState(MapNodeViewState state, bool labelOnRight)
         {
             (_fill.color, _border.color) = state switch
             {
                 MapNodeViewState.Current => (new Color32(210, 243, 231, 255), new Color32(49, 185, 180, 255)),
-                MapNodeViewState.Available => (new Color32(255, 249, 220, 255), new Color32(222, 180, 71, 255)),
+                MapNodeViewState.Available => (new Color32(255, 249, 220, 255), AvailableBorder),
                 MapNodeViewState.Visited => (new Color32(245, 242, 231, 255), new Color32(126, 170, 161, 255)),
                 _ => (new Color32(255, 253, 245, 255), new Color32(153, 139, 166, 255))
             };

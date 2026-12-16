@@ -288,14 +288,31 @@ namespace Dungeon.Tests.PlayMode
             yield return _harness.LoadAsync();
             var hud = UnityEngine.Object.FindFirstObjectByType<BattleSupplyHudView>();
             var before = _harness.QueryService.CreateSnapshot().RunHud;
-            _harness.Presenter.OnMapNodeClicked(0);
+            var map = UnityEngine.Object.FindFirstObjectByType<MapPage>();
+            var content = (RectTransform)map.GetComponentsInChildren<Image>().First(image => image.name == "MapBackground").transform.parent;
+            var home = content.anchoredPosition;
+            var shade = hud.transform.Find("TravelShade").GetComponent<Image>();
+            var node = map.GetComponentsInChildren<MapNodeMarker>().Single(n => n.GetComponent<Button>().interactable);
+            node.GetComponent<Button>().onClick.Invoke();
+            Assert.That(map.CanvasGroup.interactable, Is.False);
+            bool capturedShade = false;
             EventDialog dialog = null;
             for (int frame = 0; frame < 300 && dialog == null; frame++)
             {
                 yield return null;
                 dialog = UnityEngine.Object.FindFirstObjectByType<EventDialog>();
+                if (map == null || !map.gameObject.activeInHierarchy) continue;
+                Assert.That(map.CanvasGroup.alpha, Is.EqualTo(1));
+                Assert.That(content.anchoredPosition, Is.EqualTo(home));
+                if (!capturedShade && shade.enabled && shade.color.a >= .45f)
+                {
+                    Assert.That(node.transform.localScale.x, Is.GreaterThan(1));
+                    capturedShade = true;
+                    yield return Capture("native-travel-shade.png");
+                }
             }
             Assert.That(dialog, Is.Not.Null);
+            Assert.That(shade.enabled, Is.False);
             var panel = dialog.GetComponent<BattleViewportFitter>().Content;
             for (int i = 0; i < 300 && !dialog.CanvasGroup.interactable; i++)
             {

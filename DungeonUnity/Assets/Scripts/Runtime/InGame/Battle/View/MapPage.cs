@@ -48,12 +48,22 @@ namespace Dungeon.Runtime.InGame.Battle.View
         private const float CurrentNodeViewportHeight = 0.316f;
         private float _routeTop;
         private BattleMapPageParam _param;
+        private MapNodeMarker _destination;
+
+        internal MapNodeMarker TakeDestination()
+        {
+            if (_scrollRect != null) _scrollRect.StopMovement();
+            var destination = _destination;
+            _destination = null;
+            return destination;
+        }
 
         /// <summary>
         /// ページ表示内容適用
         /// </summary>
         public void Apply(BattleMapPageParam param)
         {
+            _destination = null;
             bool keepScroll = _param != null && param != null
                 && _param.Snapshot.CurrentNodeIndex == param.Snapshot.CurrentNodeIndex
                 && _param.Snapshot.TotalFloors == param.Snapshot.TotalFloors
@@ -328,7 +338,12 @@ namespace Dungeon.Runtime.InGame.Battle.View
                 button.gameObject.SetActive(true);
                 MapNodeViewState state = ResolveNodeState(nodeIndex, availableNodeIndices, currentNodeIndex, mapRouteNodeIndices);
                 Action onClick = state == MapNodeViewState.Available && onNodeClicked != null
-                    ? () => onNodeClicked(nodeIndex) : null;
+                    ? () =>
+                    {
+                        _destination = button.GetComponent<MapNodeMarker>();
+                        onNodeClicked(nodeIndex);
+                    }
+                    : null;
                 button.Configure(node.DisplayName, onClick);
 
                 RectTransform rectTransform = button.transform as RectTransform;

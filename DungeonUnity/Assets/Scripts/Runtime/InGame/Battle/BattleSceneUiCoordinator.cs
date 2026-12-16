@@ -245,21 +245,44 @@ namespace Dungeon.Runtime.InGame.Battle
         private async UniTask LeavePageAsync(CancellationToken ct)
         {
             var page = _uiService.CurrentPage;
-            if (UnityEngine.Application.isPlaying && (page is MapPage || page is BattleSupplyPage))
+            if (!UnityEngine.Application.isPlaying || (page is not MapPage && page is not BattleSupplyPage))
             {
-                _hostView?.SetHostChromeInteractable(false);
-                var group = page.CanvasGroup;
-                group.interactable = false;
-                try
-                {
-                    await RunTransition.AnimateAsync(.16f, t => group.alpha = 1 - t * t * t, ct);
-                }
-                finally
-                {
-                    if (!ct.IsCancellationRequested) _hostView?.SetHostChromeInteractable(true);
-                }
+                await _uiService.ClearStackAsync(ct);
+                return;
             }
-            await _uiService.ClearStackAsync(ct);
+
+            var destination = (page as MapPage)?.TakeDestination();
+            var group = page.CanvasGroup;
+            bool wasInteractive = group.interactable;
+            group.interactable = false;
+            _hostView?.SetHostChromeInteractable(false);
+            try
+            {
+                await CoverTravelAsync(destination, ct);
+                // 暗幕と同じ色の背景に引き継ぎ、次の画面が準備できるまで維持する
+                _hostView?.SetBattleVisible(false);
+                await _uiService.ClearStackAsync(ct);
+            }
+            finally
+            {
+                if (destination != null) destination.HighlightDestination(0);
+                if (group != null && group.gameObject.activeInHierarchy) group.interactable = wasInteractive;
+                _hostView?.SetTravelShade(0);
+                _hostView?.SetHostChromeInteractable(true);
+            }
+        }
+
+        private UniTask CoverTravelAsync(MapNodeMarker destination, CancellationToken ct)
+        {
+            float delay = destination != null ? .08f : 0;
+            float duration = delay + .15f;
+            return RunTransition.AnimateAsync(duration, progress =>
+            {
+                float elapsed = progress * duration;
+                if (destination != null)
+                    destination.HighlightDestination(UnityEngine.Mathf.SmoothStep(0, 1, elapsed / .1f));
+                _hostView?.SetTravelShade(UnityEngine.Mathf.SmoothStep(0, 1, (elapsed - delay) / .15f));
+            }, ct);
         }
 
         private async UniTask<BattleSupplyPage> ShowSupplyPageAsync(Action<BattleSupplyPage> apply, CancellationToken ct)
