@@ -261,6 +261,11 @@ namespace Dungeon.Tests.PlayMode
             var relicRows = scroll.content.Find("Relics/Items").GetComponentsInChildren<MultiIconView>();
             Assert.That(relicRows, Has.Length.EqualTo(1));
             Assert.That(relicRows[0].GetComponentInChildren<TMPro.TMP_Text>().text, Is.EqualTo(relic.DisplayName));
+            var inventoryGroup = inventory.GetComponent<CanvasGroup>();
+            Assert.That(inventoryGroup.interactable, Is.False);
+            yield return new WaitForSecondsRealtime(.25f);
+            Assert.That(inventoryGroup.interactable, Is.True);
+            Assert.That(inventoryGroup.alpha, Is.EqualTo(1));
             yield return Capture("native-run-inventory.png");
 
             inventory.Find("ReturnToResultButton").GetComponent<Button>().onClick.Invoke();
@@ -291,6 +296,20 @@ namespace Dungeon.Tests.PlayMode
                 dialog = UnityEngine.Object.FindFirstObjectByType<EventDialog>();
             }
             Assert.That(dialog, Is.Not.Null);
+            var panel = dialog.GetComponent<BattleViewportFitter>().Content;
+            for (int i = 0; i < 300 && !dialog.CanvasGroup.interactable; i++)
+            {
+                if (panel.anchoredPosition.y < -1 && dialog.CanvasGroup.alpha > .1f)
+                {
+                    yield return Capture("native-event-enter.png");
+                    break;
+                }
+                yield return null;
+            }
+            for (int i = 0; i < 300 && !dialog.CanvasGroup.interactable; i++) yield return null;
+            Assert.That(dialog.CanvasGroup.interactable, Is.True);
+            Assert.That(panel.anchoredPosition.y, Is.EqualTo(0).Within(.01f));
+            yield return Capture("native-event.png");
             var rows = dialog.GetComponentsInChildren<Button>();
             Button gold = rows.Single(button => button.GetComponentInChildren<TMPro.TMP_Text>().text.Contains("100"));
             Assert.That(gold.GetComponentInChildren<TMPro.TMP_Text>().text, Does.Contain("<color="));

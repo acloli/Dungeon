@@ -222,7 +222,14 @@ namespace Dungeon.Tests.PlayMode
             Assert.That(_harness.SavedRun.UpgradedThisVisit, Is.True);
 
             FindButton(station, "ShopButton").onClick.Invoke();
+            Assert.That(page.CanvasGroup.interactable, Is.False);
+            var entering = page.GetComponentInChildren<BattleShopView>().GetComponent<CanvasGroup>();
+            Assert.That(entering.interactable, Is.False);
+            Assert.That(entering.alpha, Is.LessThan(1));
             yield return WaitForSupplyContent<BattleShopView>(page);
+            Assert.That(entering.alpha, Is.EqualTo(1));
+            Assert.That(entering.interactable, Is.True);
+            Assert.That(station.gameObject.activeSelf, Is.False);
             var shop = page.GetComponentInChildren<BattleShopView>();
             BattleShopItemViewModel item = _harness.QueryService.CreateSnapshot().Shop.ShopItems
                 .First(product => product.RewardType == RewardType.Card);

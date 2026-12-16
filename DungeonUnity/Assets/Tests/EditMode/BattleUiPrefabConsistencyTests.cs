@@ -26,6 +26,26 @@ namespace Dungeon.Tests.EditMode
     [TestFixture]
     public sealed class BattleUiPrefabConsistencyTests
     {
+        [TestCase("MapPage", false)]
+        [TestCase("EventDialog", false)]
+        [TestCase("BattleSupplyPage", false)]
+        [TestCase("CardSelectDialog", false)]
+        [TestCase("ShopDialog", true)]
+        [TestCase("RewardDialog", true)]
+        [TestCase("CardPickDialog", false)]
+        [TestCase("PotionReplaceDialog", true)]
+        [TestCase("ResultDialog", false)]
+        public void RunWindow_HasMotionTargetAndInputGroup(string name, bool popup)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath(name));
+            var motion = prefab.GetComponent<RunWindowMotion>();
+            Assert.That(motion, Is.Not.Null);
+            Assert.That(prefab.GetComponent<CanvasGroup>(), Is.Not.Null);
+            var settings = new SerializedObject(motion);
+            Assert.That(settings.FindProperty("_panel").objectReferenceValue, Is.Not.Null);
+            Assert.That(settings.FindProperty("_popup").boolValue, Is.EqualTo(popup));
+        }
+
         private static string PrefabPath(string name)
         {
             if (name == "CommonDialog") return $"{CommonUiFolder}/Dialog/{name}.prefab";
