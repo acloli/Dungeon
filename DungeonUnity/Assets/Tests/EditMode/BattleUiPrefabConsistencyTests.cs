@@ -26,6 +26,20 @@ namespace Dungeon.Tests.EditMode
     [TestFixture]
     public sealed class BattleUiPrefabConsistencyTests
     {
+        [Test]
+        public void TravelShade_CoversViewportBehindHeaderAndStartsHidden()
+        {
+            var hud = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath("BattleSupplyHudView"));
+            var binding = new SerializedObject(hud.GetComponent<BattleSupplyHudView>());
+            var shade = (UnityEngine.UI.Image)binding.FindProperty("_travelShade").objectReferenceValue;
+            Assert.That(shade.enabled, Is.False);
+            Assert.That(shade.raycastTarget, Is.True);
+            Assert.That(shade.transform, Is.EqualTo(hud.transform.GetChild(0)));
+            Assert.That(shade.rectTransform.anchorMin, Is.EqualTo(Vector2.zero));
+            Assert.That(shade.rectTransform.anchorMax, Is.EqualTo(Vector2.one));
+            Assert.That(shade.rectTransform.sizeDelta, Is.EqualTo(Vector2.zero));
+        }
+
         [TestCase("MapPage", false)]
         [TestCase("EventDialog", false)]
         [TestCase("BattleSupplyPage", false)]

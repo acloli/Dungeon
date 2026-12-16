@@ -13,6 +13,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
     /// </summary>
     public sealed class BattleSupplyHudView : MonoBehaviour
     {
+        [SerializeField] private Image _travelShade;
         [SerializeField] private TFTextUGUI _floor;
         [SerializeField] private TFTextUGUI _totalFloors;
         [SerializeField] private TFTextUGUI _hp;
@@ -34,6 +35,14 @@ namespace Dungeon.Runtime.InGame.Battle.View
         private float _turn;
         private bool _mapSelected;
         private float _displayedFill;
+
+        internal void SetTravelShade(float opacity)
+        {
+            _travelShade.enabled = opacity > 0;
+            var color = BattleSceneView.TravelColor;
+            color.a = opacity;
+            _travelShade.color = color;
+        }
 
         private void Awake()
         {

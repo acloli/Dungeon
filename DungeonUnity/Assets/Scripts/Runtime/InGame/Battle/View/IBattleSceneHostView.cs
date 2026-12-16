@@ -18,6 +18,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
         void SetOwnedPotionHint(string message, int selectedIndex);
         void SetOwnedPotionUseVisible(bool visible, Action onClicked);
         void ClearOwnedPotions();
+        void SetTravelShade(float opacity);
         void SetHostChromeInteractable(bool interactable);
         void RenderRunHud(BattleRunHudSnapshot snapshot, int recovery);
         void SetRunHudBehindDialog(bool behindDialog, bool aboveDimmer = true);

@@ -312,6 +312,13 @@ namespace Dungeon.Runtime.InGame.Battle.View
             SetOwnedPotionUseVisible(false, null);
         }
 
+        internal static readonly Color TravelColor = new Color32(13, 9, 35, 255);
+
+        public void SetTravelShade(float opacity)
+        {
+            if (_runHud != null) _runHud.SetTravelShade(opacity);
+        }
+
         public void SetHostChromeInteractable(bool interactable)
         {
             _chromeEnabled = interactable;
@@ -374,7 +381,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
                 {
                     // ページを読み込む間もカメラのクリア色が見えないようにする
                     _battlePanelBackgroundImage.enabled = true;
-                    _battlePanelBackgroundImage.color = new Color32(13, 9, 35, 255);
+                    _battlePanelBackgroundImage.color = TravelColor;
                     _battlePanelBackgroundImage.raycastTarget = visible && !rewardBackdrop;
                 }
 

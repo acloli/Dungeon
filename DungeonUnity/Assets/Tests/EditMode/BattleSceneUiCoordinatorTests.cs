@@ -317,6 +317,8 @@ namespace Dungeon.Tests.EditMode
             public void SetRunHudBehindDialog(bool behindDialog, bool aboveDimmer = true) { }
             public void ReleaseRunHud() { }
 
+            public void SetTravelShade(float opacity) { }
+
             public void SetHostChromeInteractable(bool interactable)
             {
                 LastHostChromeInteractable = interactable;
