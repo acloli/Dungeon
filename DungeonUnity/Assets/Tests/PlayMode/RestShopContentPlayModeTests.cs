@@ -205,8 +205,13 @@ namespace Dungeon.Tests.PlayMode
             Assert.That(upgradeFee, Is.Positive);
 
             ClickFirstDeckCard(selection);
+            yield return new WaitForSecondsRealtime(.36f);
             Assert.That(_harness.QueryService.CreateSnapshot().Shop.Gold, Is.EqualTo(500));
             FindButton(selection, "PreviewCancelButton").onClick.Invoke();
+            Assert.That(FindButton(selection, "ConfirmButton").interactable, Is.False);
+            yield return new WaitForSecondsRealtime(.26f);
+            Assert.That(FindButton(selection, "CancelButton").gameObject.activeInHierarchy, Is.True);
+            Assert.That(_harness.QueryService.CreateSnapshot().Shop.Gold, Is.EqualTo(500));
             ClickFirstDeckCard(selection);
             FindButton(selection, "ConfirmButton").onClick.Invoke();
             yield return WaitForDialog<BattleSupplyPage>();

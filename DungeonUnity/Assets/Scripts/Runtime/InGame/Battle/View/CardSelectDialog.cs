@@ -50,7 +50,11 @@ namespace Dungeon.Runtime.InGame.Battle.View
         private CanvasGroup _afterFade;
         private Vector3 _flightStart;
         private Vector3 _flightScale;
+        private const float FlightDuration = .315f;
         private float _flightTime;
+        private bool _returning;
+        private Vector3 _flightEnd;
+        private Vector3 _endScale;
         private bool _submitted;
         private bool IsUpgrade => _param?.Mode == CardSelectMode.Upgrade;
         private bool IsPreviewOpen => _selectedCard != null;
@@ -64,6 +68,8 @@ namespace Dungeon.Runtime.InGame.Battle.View
             _upgradedCards = _param?.UpgradedCards;
             _gold = _param?.Gold ?? 0;
             _submitted = false;
+            _returning = false;
+            _flightTime = 0;
             _selectedCard = null;
             _selectedCardIndex = -1;
             _scrollPosition = 1f;
@@ -91,14 +97,14 @@ namespace Dungeon.Runtime.InGame.Battle.View
         {
             UnwireButtons();
             _cancelButton.onClick.AddListener(OnCancelClicked);
-            _previewCancelButton.onClick.AddListener(ClosePreview);
+            _previewCancelButton.onClick.AddListener(ReturnToDeck);
             _confirmButton.onClick.AddListener(OnConfirmClicked);
         }
 
         private void UnwireButtons()
         {
             _cancelButton.onClick.RemoveListener(OnCancelClicked);
-            _previewCancelButton.onClick.RemoveListener(ClosePreview);
+            _previewCancelButton.onClick.RemoveListener(ReturnToDeck);
             _confirmButton.onClick.RemoveListener(OnConfirmClicked);
         }
 
@@ -153,7 +159,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
 
         private void OnConfirmClicked()
         {
-            if (_submitted || !CanConfirm(_selectedCard)) return;
+            if (_submitted || _returning || !CanConfirm(_selectedCard)) return;
 
             RuntimeCard chosen = _selectedCard;
             if (!IsUpgrade || _param.OnCardConfirmed == null)
@@ -200,12 +206,47 @@ namespace Dungeon.Runtime.InGame.Battle.View
                 ? price
                 : _param?.RemovalPrice ?? 0;
 
+        private void ReturnToDeck()
+        {
+            if (_submitted || _returning || !IsPreviewOpen) return;
+            if (_flightTime <= 0 || _previewCardViews.Count == 0)
+            {
+                ClosePreview();
+                return;
+            }
+            _confirmButton.interactable = _previewCancelButton.interactable = false;
+            _returning = true;
+            _flyingCard = (RectTransform)_previewCardViews[0].transform;
+        }
+
+        protected override async UniTask OnPreCloseAsync(CancellationToken ct)
+        {
+            if (!IsPreviewOpen || _previewCardViews.Count == 0) return;
+            CanvasGroup.interactable = false;
+            if (_flyingCard != null) SetFlightTime(FlightDuration);
+            if (IsUpgrade && _afterFade != null)
+            {
+                var upgraded = _previewCardViews[1];
+                upgraded.SetSelected(true);
+                try { await RunTransition.PulseAsync(_afterFade.transform, ct); }
+                finally { if (upgraded != null) upgraded.SetSelected(false); }
+            }
+            else if (!IsUpgrade)
+            {
+                var card = _previewCardViews[0].transform;
+                var scale = card.localScale;
+                await RunTransition.AnimateAsync(.16f, t => card.localScale = scale * (1 - t * t), ct);
+            }
+        }
+
         private void ClosePreview()
         {
             if (!IsPreviewOpen) return;
 
             _selectedCard = null;
             _selectedCardIndex = -1;
+            _returning = false;
+            _flightTime = 0;
             _flyingCard = null;
             _afterFade = null;
             ClearCards(_previewCardViews);
@@ -260,10 +301,12 @@ namespace Dungeon.Runtime.InGame.Battle.View
 
             BuildKeywords(card, upgraded);
 
-            if (Application.isPlaying && IsUpgrade)
+            if (Application.isPlaying && RunTransition.Speed > 0)
             {
                 _flyingCard = before;
                 _flightTime = 0f;
+                _flightEnd = before.localPosition;
+                _endScale = before.localScale;
                 _flightStart = _beforeSlot.InverseTransformPoint(start);
                 _flightScale = Vector3.one * scale;
                 before.localPosition = _flightStart;
@@ -321,17 +364,25 @@ namespace Dungeon.Runtime.InGame.Battle.View
         {
             if (_flyingCard == null) return;
 
-            _flightTime += Time.unscaledDeltaTime;
-            float progress = Mathf.Clamp01(_flightTime / .315f);
+            float target = _returning ? 0 : FlightDuration;
+            float step = Time.unscaledDeltaTime * RunTransition.Speed * (_returning ? 1.5f : 1);
+            SetFlightTime(RunTransition.Speed <= 0 ? target : Mathf.MoveTowards(_flightTime, target, step));
+        }
+
+        private void SetFlightTime(float time)
+        {
+            _flightTime = time;
+            float progress = time / FlightDuration;
             float eased = Ease(progress, .18f, .88f, .24f);
-            _flyingCard.localPosition = Vector3.LerpUnclamped(_flightStart, Vector3.left * 258f, eased);
-            _flyingCard.localScale = Vector3.LerpUnclamped(_flightScale, Vector3.one * (426f / 400f), eased);
+            _flyingCard.localPosition = Vector3.LerpUnclamped(_flightStart, _flightEnd, eased);
+            _flyingCard.localScale = Vector3.LerpUnclamped(_flightScale, _endScale, eased);
             if (_afterFade != null)
             {
                 _afterFade.alpha = Ease(Mathf.Clamp01((_flightTime - .07f) / .235f), .22f, .7f, .2f);
                 _afterFade.transform.localPosition = Vector3.down * 22f * (1f - _afterFade.alpha);
             }
-            if (progress >= 1f) _flyingCard = null;
+            if (_returning && time <= 0) ClosePreview();
+            else if (progress >= 1f) _flyingCard = null;
         }
 
         private static float Ease(float time, float firstX, float firstY, float secondX)
