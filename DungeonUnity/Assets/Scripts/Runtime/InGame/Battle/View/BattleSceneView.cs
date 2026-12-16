@@ -372,7 +372,10 @@ namespace Dungeon.Runtime.InGame.Battle.View
 
                 if (_battlePanelBackgroundImage != null)
                 {
-                    _battlePanelBackgroundImage.enabled = visible;
+                    // ページを読み込む間もカメラのクリア色が見えないようにする
+                    _battlePanelBackgroundImage.enabled = true;
+                    _battlePanelBackgroundImage.color = new Color32(13, 9, 35, 255);
+                    _battlePanelBackgroundImage.raycastTarget = visible && !rewardBackdrop;
                 }
 
                 for (int i = 0; i < _battlePanel.transform.childCount; i++)

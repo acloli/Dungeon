@@ -20,6 +20,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
         private Vector3 _scale;
         private bool _moving;
         private float _previous;
+        private bool _closing;
 
         private void Awake()
         {
@@ -28,7 +29,11 @@ namespace Dungeon.Runtime.InGame.Battle.View
             if (_shade != null) _color = _shade.color;
         }
 
-        private void OnEnable() => _previous = 0;
+        private void OnEnable()
+        {
+            _previous = 0;
+            _closing = false;
+        }
 
         private void LateUpdate()
         {
@@ -46,7 +51,8 @@ namespace Dungeon.Runtime.InGame.Battle.View
                 _moving = true;
             }
 
-            bool opening = alpha >= _previous;
+            if (alpha != _previous) _closing = alpha < _previous;
+            bool opening = !_closing;
             _previous = alpha;
             float seconds = UISettings.Instance.DefaultTransitionDuration;
             float duration = _popup ? (opening ? .16f : .12f) : (opening ? .2f : .16f);
