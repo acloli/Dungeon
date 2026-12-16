@@ -100,14 +100,14 @@ namespace Dungeon.Runtime.InGame.Battle.View
             {
                 RuntimePotion potion = snapshot.PendingPotionReward;
                 MultiIconViewModel model = BattleIconViewModelFactory.CreatePotion(potion);
-                AddRow(potion.DisplayName, RewardDialogActionType.ClaimPotion,
+                AddRow(Localize(potion.LocalizationKey, potion.DisplayName), RewardDialogActionType.ClaimPotion,
                     _presentationCatalog?.FindItemArtwork(model), DefaultIconRim, model);
             }
             if (snapshot.CanClaimRelic)
             {
                 RuntimeRelic relic = snapshot.PendingRelicReward;
                 MultiIconViewModel model = BattleIconViewModelFactory.CreateRelic(relic);
-                AddRow(relic.DisplayName, RewardDialogActionType.ClaimRelic,
+                AddRow(Localize(relic.LocalizationKey, relic.DisplayName), RewardDialogActionType.ClaimRelic,
                     _presentationCatalog?.FindItemArtwork(model), DefaultIconRim, model);
             }
         }
@@ -132,7 +132,9 @@ namespace Dungeon.Runtime.InGame.Battle.View
             bool hasRewards = _rows.Count > 0;
             if (_heading != null)
             {
-                _heading.text = Localize(TitleLocalizationKey, DefaultTitleLabel);
+                _heading.text = _snapshot?.IsTreasure == true
+                    ? Localize("treasure.reward", "宝箱の中身")
+                    : Localize(TitleLocalizationKey, DefaultTitleLabel);
             }
             if (_continueLabel != null)
             {
@@ -167,6 +169,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
 
         private string Localize(string key, string fallback)
         {
+            if (string.IsNullOrEmpty(key)) return fallback;
             string value = _param?.Localization?.Get(key);
             return string.IsNullOrEmpty(value) || value == key ? fallback : value;
         }

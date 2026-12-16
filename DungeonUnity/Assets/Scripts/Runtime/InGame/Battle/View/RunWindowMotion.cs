@@ -26,7 +26,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
         private void Awake()
         {
             _group = GetComponent<CanvasGroup>();
-            _fadeInPlace = TryGetComponent<EventDialog>(out _) || TryGetComponent<RewardDialog>(out _);
+            _fadeInPlace = TryGetComponent<EventDialog>(out _) || TryGetComponent<TreasureDialog>(out _) || TryGetComponent<RewardDialog>(out _);
             _shade = GetComponent<Image>();
             if (_shade != null) _color = _shade.color;
         }

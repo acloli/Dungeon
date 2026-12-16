@@ -55,6 +55,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 44b8fe9dc75df459d9fac8308859c0ce
+    m_Address: TreasureDialog
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 44e631a5f2b5a4b0d9b07a49867a14e2
     m_Address: CardCollectionDialog
     m_ReadOnly: 0

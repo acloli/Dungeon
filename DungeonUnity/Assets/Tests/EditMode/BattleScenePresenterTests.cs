@@ -1408,6 +1408,8 @@ namespace Dungeon.Tests.EditMode
                 return UniTask.FromResult(CardSelectResult);
             }
 
+            public UniTask<bool> ShowTreasureAsync(CancellationToken ct) => UniTask.FromResult(false);
+
             public UniTask<EventDialogResult> ShowEventAsync(BattleEventSnapshot snapshot, CancellationToken ct)
             {
                 ShowEventCallCount++;

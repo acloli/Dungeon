@@ -64,6 +64,7 @@ namespace Dungeon.Runtime.InGame.Battle
         /// </summary>
         public const string PotionReplaceDialog = "PotionReplaceDialog";
 
+        public const string TreasureDialog = "TreasureDialog";
         public const string RunMenuDialog = "RunMenuDialog";
     }
 }

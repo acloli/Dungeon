@@ -172,7 +172,8 @@ namespace Dungeon.Runtime.InGame.Battle
         public async UniTask<RewardDialogResult> ShowRewardAsync(BattleRewardSnapshot snapshot, CancellationToken ct, Func<RewardDialogActionType, BattleRewardSnapshot> onRewardClaimed = null)
         {
             await LeavePageAsync(ct);
-            _hostView?.ShowRewardBackdrop();
+            if (snapshot.IsTreasure) _hostView?.SetBattleVisible(false);
+            else _hostView?.ShowRewardBackdrop();
 
             return await ShowHostChromeModalAsync(
                 () => _uiService.ShowDialogAsync<RewardDialog, RewardDialogResult>(
@@ -321,6 +322,18 @@ namespace Dungeon.Runtime.InGame.Battle
             await _uiService.ShowPageAsync<BattleSupplyPage>(apply, ct);
             return _uiService.CurrentPage as BattleSupplyPage
                 ?? throw new InvalidOperationException("補給ページを表示できませんでした");
+        }
+
+        /// <summary>
+        /// 宝箱ダイアログ表示
+        /// </summary>
+        public async UniTask<bool> ShowTreasureAsync(CancellationToken ct)
+        {
+            await LeavePageAsync(ct);
+            _hostView?.SetBattleVisible(false);
+            return await ShowHostChromeModalAsync(
+                () => _uiService.ShowDialogAsync<TreasureDialog, bool>(
+                    BattleDialogOpenParams.SingleUse(_localization), ct), ct);
         }
 
         /// <summary>

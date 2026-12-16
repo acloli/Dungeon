@@ -474,6 +474,11 @@ namespace Dungeon.Runtime.InGame.Battle
                     }
                     await RenderAsync(ct);
                     break;
+                case BattleScenePage.Treasure:
+                    bool open = await _uiCoordinator.ShowTreasureAsync(ct);
+                    _flowService.ResolveTreasure(open);
+                    await RenderAsync(ct);
+                    break;
                 case BattleScenePage.Event:
                     EventDialogResult eventResult = await _uiCoordinator.ShowEventAsync(snapshot.Event, ct);
                     _flowService.SelectEventChoice(eventResult.ChoiceId);
