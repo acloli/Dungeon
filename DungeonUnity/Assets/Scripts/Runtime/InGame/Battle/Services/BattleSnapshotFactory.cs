@@ -205,7 +205,9 @@ namespace Dungeon.Runtime.InGame.Battle.Services
                 state.PotionDropped,
                 state.PendingRelicReward != null,
                 state.PendingPotionReward,
-                state.PendingRelicReward);
+                state.PendingRelicReward,
+                state.CurrentNodeIndex >= 0 && state.CurrentNodeIndex < state.Nodes.Count &&
+                state.Nodes[state.CurrentNodeIndex].NodeType == InGameNodeType.Treasure);
         }
 
         private BattleRestShopSnapshot BuildRestShopSnapshot(BattleSceneState state)

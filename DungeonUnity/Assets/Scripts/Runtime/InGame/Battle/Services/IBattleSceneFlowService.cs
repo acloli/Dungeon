@@ -63,6 +63,7 @@ namespace Dungeon.Runtime.InGame.Battle.Services
         /// マップノード選択
         /// </summary>
         void SelectMapNode(int index);
+        void ResolveTreasure(bool open);
 
         /// <summary>
         /// 手札選択

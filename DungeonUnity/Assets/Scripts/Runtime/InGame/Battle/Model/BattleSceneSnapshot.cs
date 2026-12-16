@@ -236,7 +236,8 @@ namespace Dungeon.Runtime.InGame.Battle.Model
             bool potionDropped = false,
             bool relicDropped = false,
             RuntimePotion pendingPotionReward = null,
-            RuntimeRelic pendingRelicReward = null)
+            RuntimeRelic pendingRelicReward = null,
+            bool isTreasure = false)
         {
             RewardChoices = rewardChoices ?? Array.Empty<RuntimeRewardEntry>();
             GoldClaimed = goldClaimed;
@@ -248,6 +249,7 @@ namespace Dungeon.Runtime.InGame.Battle.Model
             RelicDropped = relicDropped;
             PendingPotionReward = pendingPotionReward;
             PendingRelicReward = pendingRelicReward;
+            IsTreasure = isTreasure;
         }
 
         public IReadOnlyList<RuntimeRewardEntry> RewardChoices { get; }
@@ -261,6 +263,7 @@ namespace Dungeon.Runtime.InGame.Battle.Model
         public RuntimePotion PendingPotionReward { get; }
         public RuntimeRelic PendingRelicReward { get; }
 
+        public bool IsTreasure { get; }
         public bool CanClaimGold => !GoldClaimed && BattleGoldReward > 0;
         public bool CanPickCard => !CardRewardPicked && RewardChoices.Count > 0;
         public bool CanClaimPotion => !PotionClaimed && PendingPotionReward != null;

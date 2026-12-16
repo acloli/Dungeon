@@ -884,6 +884,8 @@ namespace Dungeon.Tests.EditMode
                 return CardSelectMode;
             }
 
+            public void ResolveTreasure(bool open) { }
+
             public void SelectMapNode(int index)
             {
             }

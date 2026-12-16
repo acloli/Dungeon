@@ -252,7 +252,7 @@ namespace Dungeon.Runtime.InGame.Battle.Services
 
             if (nodeType == InGameNodeType.Treasure)
             {
-                OpenTreasureReward();
+                SetCurrentPage(BattleScenePage.Treasure);
                 return;
             }
 
@@ -863,8 +863,17 @@ namespace Dungeon.Runtime.InGame.Battle.Services
         /// <summary>
         /// 宝箱報酬画面遷移
         /// </summary>
-        private void OpenTreasureReward()
+        public void ResolveTreasure(bool open)
         {
+            if (_state.CurrentPage != BattleScenePage.Treasure) return;
+            if (!open)
+            {
+                OpenMap();
+                RequestSave();
+                return;
+            }
+
+            // 開封を選んだ場合だけ抽選して乱数を消費する
             PrepareTreasureRewards();
             SetCurrentPage(BattleScenePage.Reward);
         }

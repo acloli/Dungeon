@@ -916,6 +916,27 @@ namespace Dungeon.Tests.EditMode
         }
 
         [Test]
+        public void LeaveTreasure_CompletesNodeWithoutOpeningOrClaiming()
+        {
+            var run = CreateRunDefinition(nodes: new[]
+            {
+                CreateNode(5301, 1, InGameNodeType.Treasure, "Treasure", new[] { 1 }),
+                CreateNode(5302, 2, InGameNodeType.Boss, "Boss", Array.Empty<int>())
+            });
+            var service = CreateService(run, 0);
+            service.Initialize(5501);
+            int gold = service.CreateSnapshot().RunHud.Gold;
+            service.SelectMapNode(0);
+            service.ResolveTreasure(false);
+            service.ResolveTreasure(true);
+            var snapshot = service.CreateSnapshot();
+            Assert.That(snapshot.CurrentPage, Is.EqualTo(BattleScenePage.Map));
+            Assert.That(snapshot.Map.AvailableNodeIndices, Is.EqualTo(new[] { 1 }));
+            Assert.That(snapshot.RunHud.Gold, Is.EqualTo(gold));
+            Assert.That(snapshot.Reward.HasPendingRewards, Is.False);
+        }
+
+        [Test]
         public void SelectMapNode_TreasureNode_OpensRewardWithoutCardRewards()
         {
             RuntimeRunDefinition runDefinition = CreateRunDefinition(
@@ -925,6 +946,9 @@ namespace Dungeon.Tests.EditMode
 
             service.Initialize(5501);
             service.SelectMapNode(0);
+            Assert.That(service.CreateSnapshot().CurrentPage, Is.EqualTo(BattleScenePage.Treasure));
+            service.ResolveTreasure(true);
+            Assert.That(service.CreateSnapshot().Reward.IsTreasure, Is.True);
             BattleSceneSnapshot snapshot = service.CreateSnapshot();
 
             Assert.That(snapshot.CurrentPage, Is.EqualTo(BattleScenePage.Reward));
@@ -984,6 +1008,9 @@ namespace Dungeon.Tests.EditMode
 
             service.Initialize(5501);
             service.SelectMapNode(0);
+            Assert.That(service.CreateSnapshot().CurrentPage, Is.EqualTo(BattleScenePage.Treasure));
+            service.ResolveTreasure(true);
+            Assert.That(service.CreateSnapshot().Reward.IsTreasure, Is.True);
             BattleSceneSnapshot snapshot = service.CreateSnapshot();
 
             Assert.That(snapshot.CurrentPage, Is.EqualTo(BattleScenePage.Reward));
@@ -1007,6 +1034,9 @@ namespace Dungeon.Tests.EditMode
 
             service.Initialize(5501);
             service.SelectMapNode(0);
+            Assert.That(service.CreateSnapshot().CurrentPage, Is.EqualTo(BattleScenePage.Treasure));
+            service.ResolveTreasure(true);
+            Assert.That(service.CreateSnapshot().Reward.IsTreasure, Is.True);
             service.ContinueFromReward();
             BattleSceneSnapshot snapshot = service.CreateSnapshot();
 
