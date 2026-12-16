@@ -10,6 +10,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
     /// </summary>
     public interface IBattleSceneHostView
     {
+        bool IsBattleVisible { get; }
         IBattlePageView BattlePageView { get; }
         void BuildOwnedRelics(System.Collections.Generic.IReadOnlyList<MultiIconViewModel> relics, Action<int> onClicked);
         void SetOwnedRelicHint(string message, int selectedIndex);

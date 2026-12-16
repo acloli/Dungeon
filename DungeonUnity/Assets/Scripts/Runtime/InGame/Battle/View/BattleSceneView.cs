@@ -148,6 +148,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
         /// <summary>
         /// 戦闘画面View取得
         /// </summary>
+        public bool IsBattleVisible => _showBattleHud;
         public IBattlePageView BattlePageView => _battlePageView;
 
         public void BuildOwnedRelics(IReadOnlyList<MultiIconViewModel> relics, Action<int> onClicked)

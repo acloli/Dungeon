@@ -28,6 +28,32 @@ namespace Dungeon.Tests.PlayMode
         private BattleScenePlayModeHarness _harness;
 
         [UnityTest]
+        public IEnumerator StationContinue_CoversStationBeforeReturningToMap()
+        {
+            _harness = new BattleScenePlayModeHarness(CreateRestShopNodes(), Enumerable.Range(0, 64).ToArray());
+            yield return _harness.LoadAsync();
+            yield return WaitForInitialSave();
+            var setup = CloneSaveData(_harness.SavedRun);
+            setup.PlayerHp = setup.PlayerMaxHp - 10;
+            _harness.FlowService.InitializeFromSave(setup);
+            _harness.Presenter.OnMapNodeClicked(0);
+            yield return WaitForDialog<BattleSupplyPage>();
+            var page = UnityEngine.Object.FindFirstObjectByType<BattleSupplyPage>();
+            var station = page.GetComponentInChildren<BattleSupplyStationView>();
+            var hud = UnityEngine.Object.FindFirstObjectByType<BattleSupplyHudView>();
+            Assert.That(station.Rest.interactable, Is.True);
+            station.Rest.onClick.Invoke();
+            Assert.That(station.Continue.interactable, Is.True);
+            station.Continue.onClick.Invoke();
+            Assert.That(page.CanvasGroup.interactable, Is.False);
+            Assert.That(page.CanvasGroup.alpha, Is.EqualTo(1));
+            yield return WaitForDialog<MapPage>();
+            Assert.That(UnityEngine.Object.FindFirstObjectByType<BattleSupplyPage>(), Is.Null);
+            Assert.That(UnityEngine.Object.FindFirstObjectByType<BattleSupplyHudView>(), Is.SameAs(hud));
+            Assert.That(hud.transform.Find("TravelShade").GetComponent<Image>().enabled, Is.False);
+        }
+
+        [UnityTest]
         public IEnumerator RunMenu_ResumesMapStationAndShopWithoutReplacingThePage()
         {
             _harness = new BattleScenePlayModeHarness(CreateRestShopNodes(), Enumerable.Range(0, 64).ToArray());

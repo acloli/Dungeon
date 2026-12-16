@@ -331,8 +331,17 @@ namespace Dungeon.Tests.PlayMode
             Button gold = rows.Single(button => button.GetComponentInChildren<TMPro.TMP_Text>().text.Contains("100"));
             Assert.That(gold.GetComponentInChildren<TMPro.TMP_Text>().text, Does.Contain("<color="));
             gold.onClick.Invoke();
-            for (int frame = 0; frame < 300 && _harness.QueryService.CreateSnapshot().CurrentPage != BattleScenePage.Map; frame++)
+            for (int frame = 0; frame < 300; frame++)
+            {
+                if (dialog != null && dialog.gameObject.activeInHierarchy)
+                    Assert.That(panel.anchoredPosition.y, Is.EqualTo(0).Within(.01f));
+                map = UnityEngine.Object.FindFirstObjectByType<MapPage>();
+                if (map != null && map.CanvasGroup.interactable) break;
                 yield return null;
+            }
+            Assert.That(map, Is.Not.Null);
+            Assert.That(map.CanvasGroup.interactable, Is.True);
+            Assert.That(shade.enabled, Is.False);
             var after = _harness.QueryService.CreateSnapshot();
             Assert.That(after.CurrentPage, Is.EqualTo(BattleScenePage.Map));
             Assert.That(after.RunHud.Gold, Is.EqualTo(before.Gold + 100));

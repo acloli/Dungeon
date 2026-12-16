@@ -21,10 +21,12 @@ namespace Dungeon.Runtime.InGame.Battle.View
         private bool _moving;
         private float _previous;
         private bool _closing;
+        private bool _fadeInPlace;
 
         private void Awake()
         {
             _group = GetComponent<CanvasGroup>();
+            _fadeInPlace = TryGetComponent<EventDialog>(out _) || TryGetComponent<RewardDialog>(out _);
             _shade = GetComponent<Image>();
             if (_shade != null) _color = _shade.color;
         }
@@ -58,7 +60,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
             float duration = _popup ? (opening ? .16f : .12f) : (opening ? .2f : .16f);
             float t = Mathf.Clamp01((opening ? alpha : 1 - alpha) * seconds * RunTransition.Speed / duration);
             float remaining = opening ? 1 - t : t;
-            float offset = remaining * remaining * remaining;
+            float offset = _closing && _fadeInPlace ? 0 : remaining * remaining * remaining;
             if (_popup) _panel.localScale = _scale * (1 - .06f * offset);
             else _panel.anchoredPosition = _home + Vector2.down * (48 * _scale.y * offset);
 

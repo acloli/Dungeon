@@ -54,8 +54,6 @@ namespace Dungeon.Runtime.InGame.Battle
                 return;
             }
 
-            _hostView.SetBattleVisible(false);
-
             // 冒険中のメニューは共通ヘッダーから開き、ページ内の入口は重複させない
             BattleMapPageParam param = new BattleMapPageParam(snapshot, onMapNodeClicked, onReturnToReward,
                 canTravelWithReturn: true, localization: _localization);
@@ -65,7 +63,24 @@ namespace Dungeon.Runtime.InGame.Battle
                 return;
             }
 
-            await _uiService.ShowPageAsync<MapPage>(param, ct);
+            var host = _hostView;
+            if (_uiService.CurrentPage is BattleSupplyPage)
+                await LeavePageAsync(ct);
+
+            host.SetHostChromeInteractable(false);
+            try
+            {
+                // イベントは既に暗転済みなので、戦闘背景が残る場合だけ暗幕を重ねる
+                if (host.IsBattleVisible) await CoverTravelAsync(null, ct);
+                host.SetBattleVisible(false);
+                host.SetTravelShade(0);
+                await _uiService.ShowPageAsync<MapPage>(param, ct);
+            }
+            finally
+            {
+                host.SetTravelShade(0);
+                host.SetHostChromeInteractable(true);
+            }
         }
 
         /// <summary>
