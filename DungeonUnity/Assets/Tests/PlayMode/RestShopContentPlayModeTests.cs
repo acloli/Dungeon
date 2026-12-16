@@ -238,11 +238,13 @@ namespace Dungeon.Tests.PlayMode
             yield return WaitForDialog<ShopDialog>();
             var purchase = UnityEngine.Object.FindFirstObjectByType<ShopDialog>();
             Assert.That(shop.gameObject.activeInHierarchy, Is.True);
+            Assert.That(entering.alpha, Is.Zero);
             Assert.That(page.CanvasGroup.interactable, Is.False);
             Assert.That(FindButton(purchase, "Buy").gameObject.activeInHierarchy, Is.True);
             Assert.That(_harness.QueryService.CreateSnapshot().Shop.Gold, Is.EqualTo(gold));
             FindButton(purchase, "Buy").onClick.Invoke();
             yield return WaitForSupplyContent<BattleShopView>(page);
+            Assert.That(entering.alpha, Is.EqualTo(1));
             Assert.That(_harness.SavedRun.Gold, Is.EqualTo(gold - item.Price));
             Assert.That(_harness.QueryService.CreateSnapshot().Shop.ShopItems.Single(product => product.SlotIndex == item.SlotIndex).IsSoldOut, Is.True);
             Assert.That(shop.gameObject.activeInHierarchy, Is.True);
@@ -251,6 +253,7 @@ namespace Dungeon.Tests.PlayMode
             yield return WaitForDialog<CardSelectDialog>();
             selection = UnityEngine.Object.FindFirstObjectByType<CardSelectDialog>();
             Assert.That(shop.gameObject.activeInHierarchy, Is.True);
+            Assert.That(entering.alpha, Is.Zero);
             Assert.That(page.CanvasGroup.interactable, Is.False);
             int count = _harness.FlowService.GetDeckCards().Count;
             ClickFirstDeckCard(selection);

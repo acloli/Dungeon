@@ -206,7 +206,7 @@ namespace Dungeon.Runtime.InGame.Battle
 
                 var param = new BattleShopDialogParam(item, snapshot.Gold, _localization);
                 bool confirmed = await ShowHostChromeModalAsync(
-                    () => _uiService.ShowDialogAsync<ShopDialog, bool>(BattleDialogOpenParams.SingleUse(param), ct));
+                    () => _uiService.ShowDialogAsync<ShopDialog, bool>(BattleDialogOpenParams.SingleUse(param), ct), ct);
                 if (!confirmed) continue;
                 if (onPurchase == null) return result;
 
@@ -239,7 +239,7 @@ namespace Dungeon.Runtime.InGame.Battle
             param.UseLocalization(_localization);
             return await ShowHostChromeModalAsync(
                 () => _uiService.ShowDialogAsync<CardSelectDialog, CardSelectDialogResult>(
-                    BattleDialogOpenParams.Cached(param), ct));
+                    BattleDialogOpenParams.Cached(param), ct), ct);
         }
 
         private async UniTask LeavePageAsync(CancellationToken ct)
@@ -384,7 +384,8 @@ namespace Dungeon.Runtime.InGame.Battle
             _hostView = null;
         }
 
-        private async UniTask<TResult> ShowHostChromeModalAsync<TResult>(Func<UniTask<TResult>> showDialogAsync)
+        private async UniTask<TResult> ShowHostChromeModalAsync<TResult>(
+            Func<UniTask<TResult>> showDialogAsync, CancellationToken? hideSupplyContent = null)
         {
             var supplyPage = _uiService.CurrentPage as BattleSupplyPage;
             supplyPage?.SetInputEnabled(false);
@@ -395,6 +396,8 @@ namespace Dungeon.Runtime.InGame.Battle
 
             try
             {
+                if (supplyPage != null && hideSupplyContent.HasValue)
+                    return await supplyPage.WithContentHiddenAsync(showDialogAsync, hideSupplyContent.Value);
                 return await showDialogAsync();
             }
             finally

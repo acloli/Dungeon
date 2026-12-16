@@ -109,6 +109,27 @@ namespace Dungeon.Runtime.InGame.Battle.View
             }
         }
 
+        // 背景と共通ヘッダーを残し、詳細画面と一覧の文字が重ならないようにする
+        public async UniTask<TResult> WithContentHiddenAsync<TResult>(
+            Func<UniTask<TResult>> show, CancellationToken ct)
+        {
+            var content = _shop.gameObject.activeSelf
+                ? _shop.GetComponent<CanvasGroup>()
+                : _station.GetComponent<CanvasGroup>();
+            float original = content.alpha;
+            try
+            {
+                await RunTransition.AnimateAsync(.09f, t => content.alpha = original * (1 - t), ct);
+                var result = await show();
+                await RunTransition.AnimateAsync(.1f, t => content.alpha = original * t, ct);
+                return result;
+            }
+            finally
+            {
+                if (content != null) content.alpha = original;
+            }
+        }
+
         public void SetInputEnabled(bool enabled)
         {
             if (!enabled && _shop.gameObject.activeSelf) _shop.StopScrolling();
