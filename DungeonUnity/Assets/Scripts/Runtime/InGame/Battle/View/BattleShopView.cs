@@ -1,4 +1,5 @@
 using System;
+using Cysharp.Threading.Tasks;
 using System.Collections.Generic;
 using Dungeon.Runtime.Common.UI.MultiIcon;
 using Dungeon.Runtime.InGame.Battle.Model;
@@ -69,7 +70,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
                 _onAction?.Invoke(new ShopDialogResult { Action = ShopDialogActionType.PurchaseCardRemoval }, null);
         }
 
-        public void Apply(BattleShopSnapshot snapshot, ILocalizationService localization, bool keepScroll)
+        public void Apply(BattleShopSnapshot snapshot, ILocalizationService localization, bool keepScroll, int purchasedSlot = -1)
         {
             float scrollPosition = keepScroll ? _shopScroll.verticalNormalizedPosition : 1f;
             _localization = localization;
@@ -80,6 +81,8 @@ namespace Dungeon.Runtime.InGame.Battle.View
             _relicsHeading.text = Text("restshop.relics", "遺物");
             _potionsHeading.text = Text("restshop.potions", "ポーション");
             bool removalSold = snapshot?.IsCardRemovalSoldOut == true;
+            if (keepScroll && removalSold && _removalCoin.activeSelf && Application.isPlaying)
+                RunTransition.PulseAsync(_cardRemovalPriceText.transform, destroyCancellationToken).Forget();
             _removalCoin.SetActive(!removalSold);
             _cardRemovalPriceText.text = removalSold
                 ? Text("restshop.sold_out", "売り切れ")
@@ -109,6 +112,8 @@ namespace Dungeon.Runtime.InGame.Battle.View
                     view.Bind(item, OnItemClicked, _cardTemplate, _artwork, _localization, Text("restshop.sold_out", "売り切れ"));
                     view.gameObject.SetActive(true);
                     _itemViews.Add(view);
+                    if (Application.isPlaying && item.SlotIndex == purchasedSlot && item.IsSoldOut)
+                        RunTransition.PulseAsync(view.transform, view.destroyCancellationToken).Forget();
                 }
             }
 

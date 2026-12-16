@@ -3,6 +3,7 @@ using Dungeon.Runtime.InGame.Battle.Services;
 using TFramework.Localization;
 using TFramework.UI;
 using UnityEngine;
+using Cysharp.Threading.Tasks;
 using UnityEngine.UI;
 
 namespace Dungeon.Runtime.InGame.Battle.View
@@ -57,14 +58,22 @@ namespace Dungeon.Runtime.InGame.Battle.View
             _healPreview.gameObject.SetActive(!rested);
             _restArrow.SetActive(!rested);
             _upgradeArrow.SetActive(!upgraded);
-            _restCheck.SetActive(rested);
-            _upgradeCheck.SetActive(upgraded);
+            ShowCheck(_restCheck, rested);
+            ShowCheck(_upgradeCheck, upgraded);
             ApplyTile(_rest, _restArtwork, _restLabel, rested, RestColor);
             ApplyTile(_upgrade, _upgradeArtwork, _upgradeLabel, upgraded, UpgradeColor);
             _rest.interactable = !rested && recovery > 0;
             _upgrade.interactable = !upgraded && snapshot?.HasUpgradeableCards == true;
             _shop.interactable = snapshot != null;
             _continue.interactable = snapshot?.IsRestShopContinueEnabled == true;
+        }
+
+        private void ShowCheck(GameObject check, bool completed)
+        {
+            bool changed = completed && !check.activeSelf;
+            check.SetActive(completed);
+            if (changed && Application.isPlaying && isActiveAndEnabled)
+                RunTransition.PulseAsync(check.transform, destroyCancellationToken).Forget();
         }
 
         private static void ApplyTile(Button button, Image artwork, TFTextUGUI label, bool complete, Color normal)

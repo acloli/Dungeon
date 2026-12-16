@@ -217,7 +217,7 @@ namespace Dungeon.Runtime.InGame.Battle
                     return result;
                 }
 
-                page.ShowShop(snapshot, _localization);
+                page.ShowShop(snapshot, _localization, item.SlotIndex);
             }
         }
 
@@ -266,8 +266,16 @@ namespace Dungeon.Runtime.InGame.Battle
         {
             if (_uiService.CurrentPage is BattleSupplyPage current)
             {
-                apply(current);
-                return current;
+                _hostView?.SetHostChromeInteractable(false);
+                try
+                {
+                    await current.SwitchContentAsync(apply, ct);
+                    return current;
+                }
+                finally
+                {
+                    if (!ct.IsCancellationRequested) _hostView?.SetHostChromeInteractable(true);
+                }
             }
 
             _hostView?.SetBattleVisible(false);

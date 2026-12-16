@@ -29,6 +29,28 @@ namespace Dungeon.Runtime.InGame.Battle.View
             return UniTask.CompletedTask;
         }
 
+        public async UniTask SwitchContentAsync(Action<BattleSupplyPage> apply, CancellationToken ct)
+        {
+            bool wasShop = _shop.gameObject.activeSelf;
+            apply(this);
+            if (wasShop == _shop.gameObject.activeSelf || !Application.isPlaying) return;
+
+            var station = _station.GetComponent<CanvasGroup>();
+            var shop = _shop.GetComponent<CanvasGroup>();
+            var from = wasShop ? shop : station;
+            var to = wasShop ? station : shop;
+            CanvasGroup.interactable = false;
+            from.gameObject.SetActive(true);
+            try
+            {
+                await RunTransition.SwitchAsync(from, to, wasShop ? -1 : 1, ct);
+            }
+            finally
+            {
+                if (this != null) CanvasGroup.interactable = true;
+            }
+        }
+
         public void ShowStation(BattleRestShopSnapshot snapshot, ILocalizationService localization)
         {
             _station.gameObject.SetActive(true);
@@ -37,13 +59,13 @@ namespace Dungeon.Runtime.InGame.Battle.View
             _station.Apply(snapshot, localization);
         }
 
-        public void ShowShop(BattleShopSnapshot snapshot, ILocalizationService localization)
+        public void ShowShop(BattleShopSnapshot snapshot, ILocalizationService localization, int purchasedSlot = -1)
         {
             bool keepScroll = _shop.gameObject.activeSelf;
             _station.gameObject.SetActive(false);
             _shop.gameObject.SetActive(true);
             _backdrop.ShowShop(true);
-            _shop.Apply(snapshot, localization, keepScroll);
+            _shop.Apply(snapshot, localization, keepScroll, purchasedSlot);
         }
 
         public async UniTask<RestShopDialogAction> WaitForStationAsync(

@@ -854,6 +854,7 @@ GameObject:
   m_Component:
   - component: {fileID: 8888070233217673465}
   - component: {fileID: 6669413470113344465}
+  - component: {fileID: 2431536126623529933}
   m_Layer: 0
   m_Name: Shop
   m_TagString: Untagged
@@ -917,6 +918,18 @@ MonoBehaviour:
   _relicsHeading: {fileID: 6140922435850532394}
   _potionsHeading: {fileID: 8289768338761793571}
   _removalCoin: {fileID: 1745070605504008236}
+--- !u!225 &2431536126623529933
+CanvasGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3686862146904097620}
+  m_Enabled: 1
+  m_Alpha: 1
+  m_Interactable: 1
+  m_BlocksRaycasts: 1
+  m_IgnoreParentGroups: 0
 --- !u!1 &3842283971802349224
 GameObject:
   m_ObjectHideFlags: 0
@@ -2672,6 +2685,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 4172529108970195408, guid: 6adcf33774d9041f5ae2eff3e76dff48, type: 3}
       insertIndex: -1
       addedObject: {fileID: 5041867204112759337}
+    - targetCorrespondingSourceObject: {fileID: 4172529108970195408, guid: 6adcf33774d9041f5ae2eff3e76dff48, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 4069995531000956031}
   m_SourcePrefab: {fileID: 100100000, guid: 6adcf33774d9041f5ae2eff3e76dff48, type: 3}
 --- !u!1 &3932888965267703317 stripped
 GameObject:
@@ -2727,6 +2743,20 @@ MonoBehaviour:
   m_EditorClassIdentifier: Dungeon.Runtime.InGame.Battle::Dungeon.Runtime.InGame.Battle.View.BattleViewportFitter
   _safeArea: {fileID: 7314469622029639093}
   _content: {fileID: 1164953362489590444}
+--- !u!114 &4069995531000956031
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3932888965267703317}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 858666291c67c43a19b8d5461bfe61ed, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Dungeon.Runtime.InGame.Battle::Dungeon.Runtime.InGame.Battle.View.RunWindowMotion
+  _panel: {fileID: 1164953362489590444}
+  _popup: 0
 --- !u!224 &5869298020507643602 stripped
 RectTransform:
   m_CorrespondingSourceObject: {fileID: 6773501528867234071, guid: 6adcf33774d9041f5ae2eff3e76dff48, type: 3}
@@ -3195,19 +3225,39 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 5290493867408236652, guid: b40ca5c75cabd470c885bd82b92d0795, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 2303009188812139434}
   m_SourcePrefab: {fileID: 100100000, guid: b40ca5c75cabd470c885bd82b92d0795, type: 3}
 --- !u!114 &2466655070279335829 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 6858242337312229336, guid: b40ca5c75cabd470c885bd82b92d0795, type: 3}
   m_PrefabInstance: {fileID: 9013407810697836621}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
+  m_GameObject: {fileID: 3782340351002417185}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 181b26101ccf84947bd935e85e2477c3, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Dungeon.Runtime.InGame.Battle::Dungeon.Runtime.InGame.Battle.View.BattleSupplyStationView
+--- !u!1 &3782340351002417185 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 5290493867408236652, guid: b40ca5c75cabd470c885bd82b92d0795, type: 3}
+  m_PrefabInstance: {fileID: 9013407810697836621}
+  m_PrefabAsset: {fileID: 0}
+--- !u!225 &2303009188812139434
+CanvasGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3782340351002417185}
+  m_Enabled: 1
+  m_Alpha: 1
+  m_Interactable: 1
+  m_BlocksRaycasts: 1
+  m_IgnoreParentGroups: 0
 --- !u!224 &4844355799433234578 stripped
 RectTransform:
   m_CorrespondingSourceObject: {fileID: 4480119869197676767, guid: b40ca5c75cabd470c885bd82b92d0795, type: 3}
