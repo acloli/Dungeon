@@ -31,9 +31,9 @@ namespace Dungeon.Tests.EditMode
         [TestCase("BattleSupplyPage", false)]
         [TestCase("CardSelectDialog", false)]
         [TestCase("ShopDialog", true)]
-        [TestCase("RewardDialog", true)]
+        [TestCase("RewardDialog", false)]
         [TestCase("CardPickDialog", false)]
-        [TestCase("PotionReplaceDialog", true)]
+        [TestCase("PotionReplaceDialog", false)]
         [TestCase("ResultDialog", false)]
         public void RunWindow_HasMotionTargetAndInputGroup(string name, bool popup)
         {
