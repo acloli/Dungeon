@@ -204,3 +204,8 @@ run.menu.abandon,あきらめる,Abandon,放弃,放棄,포기하기
 run.menu.back,戻る,Back,返回,返回,돌아가기
 run.menu.ask_suspend,冒険を中断しますか？,Suspend this run?,要中断冒险吗？,要中斷冒險嗎？,모험을 중단할까요?
 run.menu.ask_abandon,冒険をあきらめますか？\n再開できません。,Abandon this run?\nYou can’t resume it.,要放弃冒险吗？\n放弃后无法继续。,要放棄冒險嗎？\n放棄後無法繼續。,모험을 포기할까요?\n다시 시작할 수 없습니다.
+treasure.title,迷宮の宝箱,Dungeon Chest,迷宫宝箱,迷宮寶箱,미궁의 보물 상자
+treasure.body,石段の上に、肉球の印がついた箱がある。\n中には何が入っているのだろう？,A box marked with a paw print sits on the steps.\nWhat could be inside?,石阶上有一个印着猫爪的箱子。\n里面会有什么呢？,石階上有一個印著貓爪的箱子。\n裡面會有什麼呢？,돌계단에 발바닥 무늬가 있는 상자가 있다.\n안에 뭐가 들어 있을까?
+treasure.open,開ける,Open,打开,打開,열기
+treasure.leave,開けずに立ち去る,Leave unopened,不开箱离开,不開箱離開,열지 않고 떠나기
+treasure.reward,宝箱の中身,Chest Contents,宝箱奖励,寶箱獎勵,상자 속 보상
