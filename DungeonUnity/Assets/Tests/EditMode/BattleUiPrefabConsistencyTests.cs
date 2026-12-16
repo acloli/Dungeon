@@ -42,6 +42,7 @@ namespace Dungeon.Tests.EditMode
 
         [TestCase("MapPage", false)]
         [TestCase("EventDialog", false)]
+        [TestCase("TreasureDialog", false)]
         [TestCase("BattleSupplyPage", false)]
         [TestCase("CardSelectDialog", false)]
         [TestCase("ShopDialog", true)]

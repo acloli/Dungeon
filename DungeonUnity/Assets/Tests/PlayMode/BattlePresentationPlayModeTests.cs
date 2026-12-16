@@ -276,6 +276,74 @@ namespace Dungeon.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator TreasureNodes_LeaveThenOpenAndReturnToMap()
+        {
+            _harness = new BattleScenePlayModeHarness(new[]
+            {
+                new RuntimeMapNode(9511, "leave", 1, InGameNodeType.Treasure, "宝箱", string.Empty, new[] { 1 }),
+                new RuntimeMapNode(9512, "open", 2, InGameNodeType.Treasure, "宝箱", string.Empty, new[] { 2 }),
+                new RuntimeMapNode(9513, "next", 3, InGameNodeType.Battle, "戦闘", string.Empty, Array.Empty<int>())
+            });
+            using (LifetimeScope.Enqueue(builder => builder.RegisterBuildCallback(scope => scope.Inject(this))))
+                yield return _harness.LoadAsync();
+            _originalLanguage = _localization.CurrentLanguage;
+            yield return _localization.LoadLanguageAsync(LanguageCode.Japanese, CancellationToken.None).ToCoroutine();
+            var hud = UnityEngine.Object.FindFirstObjectByType<BattleSupplyHudView>();
+            var gold = _harness.QueryService.CreateSnapshot().RunHud.Gold;
+            foreach (string action in new[] { "LeaveButton", "OpenButton" })
+            {
+                var map = UnityEngine.Object.FindFirstObjectByType<MapPage>();
+                map.GetComponentsInChildren<MapNodeMarker>().Single(n => n.GetComponent<Button>().interactable)
+                    .GetComponent<Button>().onClick.Invoke();
+                TreasureDialog dialog = null;
+                for (int i = 0; i < 400; i++)
+                {
+                    dialog = UnityEngine.Object.FindFirstObjectByType<TreasureDialog>();
+                    if (dialog != null && dialog.CanvasGroup.interactable) break;
+                    yield return null;
+                }
+                Assert.That(dialog, Is.Not.Null);
+                Assert.That(dialog.CanvasGroup.interactable, Is.True);
+                Assert.That(_harness.QueryService.CreateSnapshot().CurrentPage, Is.EqualTo(BattleScenePage.Treasure));
+                var buttons = dialog.GetComponentsInChildren<Button>();
+                Assert.That(buttons, Has.Length.EqualTo(2));
+                Assert.That(buttons.Single(b => b.name == "LeaveButton").GetComponentInChildren<TMPro.TMP_Text>().text,
+                    Is.EqualTo("開けずに立ち去る"));
+                yield return new WaitForSecondsRealtime(.2f);
+                yield return Capture("native-treasure.png");
+                buttons.Single(b => b.name == action).onClick.Invoke();
+                if (action == "OpenButton")
+                {
+                    RewardDialog reward = null;
+                    for (int i = 0; i < 400; i++)
+                    {
+                        reward = UnityEngine.Object.FindFirstObjectByType<RewardDialog>();
+                        if (reward != null && reward.CanvasGroup.interactable) break;
+                        yield return null;
+                    }
+                    Assert.That(reward, Is.Not.Null);
+                    Assert.That(_harness.QueryService.CreateSnapshot().Reward.IsTreasure, Is.True);
+                    Assert.That(reward.GetComponentsInChildren<TMPro.TMP_Text>().Any(t => t.text == "宝箱の中身"), Is.True);
+                    yield return new WaitForSecondsRealtime(.3f);
+                    yield return Capture("native-treasure-reward.png");
+                    reward.GetComponentsInChildren<Button>().Single(b => b.name == "ContinueButton").onClick.Invoke();
+                }
+
+                for (int i = 0; i < 400; i++)
+                {
+                    map = UnityEngine.Object.FindFirstObjectByType<MapPage>();
+                    if (map != null && map.CanvasGroup.interactable) break;
+                    yield return null;
+                }
+                Assert.That(map, Is.Not.Null);
+                var snapshot = _harness.QueryService.CreateSnapshot();
+                Assert.That(snapshot.CurrentPage, Is.EqualTo(BattleScenePage.Map));
+                Assert.That(snapshot.RunHud.Gold, Is.EqualTo(gold));
+                Assert.That(UnityEngine.Object.FindFirstObjectByType<BattleSupplyHudView>(), Is.SameAs(hud));
+            }
+        }
+
+        [UnityTest]
         public IEnumerator EventNode_ClaimGoldReturnsToMapWithSameHud()
         {
             _harness = new BattleScenePlayModeHarness(new[]
