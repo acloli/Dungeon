@@ -1,4 +1,5 @@
 using System;
+using Cysharp.Threading.Tasks;
 using System.Collections.Generic;
 using Dungeon.Runtime.InGame.Battle.Model;
 using Game.MasterData.Generated;
@@ -30,6 +31,25 @@ namespace Dungeon.Runtime.InGame.Battle.View
 
         public RectTransform PresentationRoot => _presentationRoot;
         public IReadOnlyList<BattleEnemyActor> EnemyActors => _enemyActors;
+
+        // 手札の配布と並行し、入力制御は手札側に任せる
+        internal void PlayEntrance()
+        {
+            if (_presentationRoot == null || _playerPortrait == null || _enemyActorTemplate == null) return;
+            var board = _presentationRoot.GetComponentInParent<BattlePage>();
+            if (board == null) return;
+            var player = _playerPortrait.rectTransform;
+            var enemies = (RectTransform)_enemyActorTemplate.transform.parent;
+            var playerHome = player.anchoredPosition;
+            var enemyHome = enemies.anchoredPosition;
+            RunTransition.AnimateAsync(.24f, t =>
+            {
+                float remaining = Mathf.Pow(1 - t, 3);
+                board.CanvasGroup.alpha = 1 - remaining;
+                player.anchoredPosition = playerHome + Vector2.down * (32 * remaining);
+                enemies.anchoredPosition = enemyHome + Vector2.down * (42 * remaining);
+            }, board.destroyCancellationToken).Forget();
+        }
 
         public void WireHeaderButtons(Action onMap, Action onMenu)
         {

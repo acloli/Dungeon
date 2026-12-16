@@ -144,8 +144,11 @@ namespace Dungeon.Runtime.InGame.Battle
                 return;
             }
 
-            await _uiService.ClearStackAsync(ct);
+            bool entering = _uiService.CurrentPage is MapPage;
+            await LeavePageAsync(ct);
             _hostView.SetBattleVisible(true);
+            if (entering && _hostView.BattlePageView is BattlePageView battle)
+                battle.PlayEntrance();
         }
 
         /// <summary>
@@ -153,7 +156,7 @@ namespace Dungeon.Runtime.InGame.Battle
         /// </summary>
         public async UniTask<RewardDialogResult> ShowRewardAsync(BattleRewardSnapshot snapshot, CancellationToken ct, Func<RewardDialogActionType, BattleRewardSnapshot> onRewardClaimed = null)
         {
-            await _uiService.ClearStackAsync(ct);
+            await LeavePageAsync(ct);
             _hostView?.ShowRewardBackdrop();
 
             return await ShowHostChromeModalAsync(
@@ -176,7 +179,7 @@ namespace Dungeon.Runtime.InGame.Battle
         /// </summary>
         public async UniTask ShowResultAsync(BattleResultSnapshot snapshot, CancellationToken ct)
         {
-            await _uiService.ClearStackAsync(ct);
+            await LeavePageAsync(ct);
             if (_hostView != null)
             {
                 _hostView.SetBattleVisible(false);
@@ -239,6 +242,26 @@ namespace Dungeon.Runtime.InGame.Battle
                     BattleDialogOpenParams.Cached(param), ct));
         }
 
+        private async UniTask LeavePageAsync(CancellationToken ct)
+        {
+            var page = _uiService.CurrentPage;
+            if (UnityEngine.Application.isPlaying && (page is MapPage || page is BattleSupplyPage))
+            {
+                _hostView?.SetHostChromeInteractable(false);
+                var group = page.CanvasGroup;
+                group.interactable = false;
+                try
+                {
+                    await RunTransition.AnimateAsync(.16f, t => group.alpha = 1 - t * t * t, ct);
+                }
+                finally
+                {
+                    if (!ct.IsCancellationRequested) _hostView?.SetHostChromeInteractable(true);
+                }
+            }
+            await _uiService.ClearStackAsync(ct);
+        }
+
         private async UniTask<BattleSupplyPage> ShowSupplyPageAsync(Action<BattleSupplyPage> apply, CancellationToken ct)
         {
             if (_uiService.CurrentPage is BattleSupplyPage current)
@@ -248,7 +271,7 @@ namespace Dungeon.Runtime.InGame.Battle
             }
 
             _hostView?.SetBattleVisible(false);
-            await _uiService.ClearStackAsync(ct);
+            await LeavePageAsync(ct);
             await _uiService.ShowPageAsync<BattleSupplyPage>(apply, ct);
             return _uiService.CurrentPage as BattleSupplyPage
                 ?? throw new InvalidOperationException("補給ページを表示できませんでした");
@@ -259,7 +282,7 @@ namespace Dungeon.Runtime.InGame.Battle
         /// </summary>
         public async UniTask<EventDialogResult> ShowEventAsync(BattleEventSnapshot snapshot, CancellationToken ct)
         {
-            await _uiService.ClearStackAsync(ct);
+            await LeavePageAsync(ct);
             if (_hostView != null)
             {
                 _hostView.SetBattleVisible(false);

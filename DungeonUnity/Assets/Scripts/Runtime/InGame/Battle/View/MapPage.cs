@@ -258,6 +258,9 @@ namespace Dungeon.Runtime.InGame.Battle.View
         protected override UniTask OnPreOpenAsync(object param, CancellationToken ct)
         {
             ct.ThrowIfCancellationRequested();
+            // 閲覧時は専用の遷移が位置と透明度を制御する
+            if (TryGetComponent<RunWindowMotion>(out var motion))
+                motion.enabled = (param as BattleMapPageParam)?.IsReadOnly != true;
             Canvas.ForceUpdateCanvases();
             Apply(param as BattleMapPageParam);
             return UniTask.CompletedTask;

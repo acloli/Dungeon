@@ -1985,6 +1985,8 @@ MonoBehaviour:
   _labelText: {fileID: 8856808064309099269}
   _icon: {fileID: 0}
   _iconFrame: {fileID: 0}
+  _iconWell: {fileID: 0}
+  _itemIcon: {fileID: 0}
   _rim: {fileID: 0}
   _surface: {fileID: 0}
   _arrow: {fileID: 0}
@@ -2450,6 +2452,8 @@ MonoBehaviour:
   _labelText: {fileID: 3337708234132906592}
   _icon: {fileID: 0}
   _iconFrame: {fileID: 0}
+  _iconWell: {fileID: 0}
+  _itemIcon: {fileID: 0}
   _rim: {fileID: 0}
   _surface: {fileID: 0}
   _arrow: {fileID: 0}
@@ -3281,6 +3285,8 @@ MonoBehaviour:
   _labelText: {fileID: 408895001693990411}
   _icon: {fileID: 0}
   _iconFrame: {fileID: 0}
+  _iconWell: {fileID: 0}
+  _itemIcon: {fileID: 0}
   _rim: {fileID: 0}
   _surface: {fileID: 0}
   _arrow: {fileID: 0}
@@ -3671,6 +3677,8 @@ MonoBehaviour:
   _labelText: {fileID: 8725054513375446255}
   _icon: {fileID: 0}
   _iconFrame: {fileID: 0}
+  _iconWell: {fileID: 0}
+  _itemIcon: {fileID: 0}
   _rim: {fileID: 0}
   _surface: {fileID: 0}
   _arrow: {fileID: 0}
@@ -4778,6 +4786,8 @@ MonoBehaviour:
   _labelText: {fileID: 3761906335741616913}
   _icon: {fileID: 0}
   _iconFrame: {fileID: 0}
+  _iconWell: {fileID: 0}
+  _itemIcon: {fileID: 0}
   _rim: {fileID: 0}
   _surface: {fileID: 0}
   _arrow: {fileID: 0}
@@ -6492,6 +6502,8 @@ MonoBehaviour:
   _labelText: {fileID: 127206786723050951}
   _icon: {fileID: 0}
   _iconFrame: {fileID: 0}
+  _iconWell: {fileID: 0}
+  _itemIcon: {fileID: 0}
   _rim: {fileID: 0}
   _surface: {fileID: 0}
   _arrow: {fileID: 0}
@@ -8035,6 +8047,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 4172529108970195408, guid: 6adcf33774d9041f5ae2eff3e76dff48, type: 3}
       insertIndex: -1
       addedObject: {fileID: 5753951158533052600}
+    - targetCorrespondingSourceObject: {fileID: 4172529108970195408, guid: 6adcf33774d9041f5ae2eff3e76dff48, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 991060575422880107}
   m_SourcePrefab: {fileID: 100100000, guid: 6adcf33774d9041f5ae2eff3e76dff48, type: 3}
 --- !u!225 &30041525540033052 stripped
 CanvasGroup:
@@ -8091,3 +8106,17 @@ MonoBehaviour:
   _visitedNodeAlpha: 0.68
   _fogNodeAlpha: 0.58
   _currentNodeScale: {x: 1.08, y: 1.08, z: 1}
+--- !u!114 &991060575422880107
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5824695216035375071}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 858666291c67c43a19b8d5461bfe61ed, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Dungeon.Runtime.InGame.Battle::Dungeon.Runtime.InGame.Battle.View.RunWindowMotion
+  _panel: {fileID: 3977518149525540632}
+  _popup: 0
