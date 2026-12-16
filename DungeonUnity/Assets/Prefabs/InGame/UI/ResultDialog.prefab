@@ -844,6 +844,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 9091214784709542770}
+  - component: {fileID: 8866052144774948535}
   m_Layer: 0
   m_Name: Summary
   m_TagString: Untagged
@@ -890,6 +891,18 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 1080, y: 1920}
   m_Pivot: {x: 0, y: 1}
+--- !u!225 &8866052144774948535
+CanvasGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2008720320426345978}
+  m_Enabled: 1
+  m_Alpha: 1
+  m_Interactable: 1
+  m_BlocksRaycasts: 1
+  m_IgnoreParentGroups: 0
 --- !u!1 &2090706532055463543
 GameObject:
   m_ObjectHideFlags: 0
@@ -2204,6 +2217,7 @@ GameObject:
   - component: {fileID: 4065904383979697946}
   - component: {fileID: 9035708989377236079}
   - component: {fileID: 171918176794859802}
+  - component: {fileID: 2491054161128963311}
   m_Layer: 0
   m_Name: BossWins
   m_TagString: Untagged
@@ -2334,6 +2348,18 @@ MonoBehaviour:
   _localizationKey: 
   _localizationParameters: []
   _typewriterSpeed: 30
+--- !u!225 &2491054161128963311
+CanvasGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4066907955340608989}
+  m_Enabled: 1
+  m_Alpha: 1
+  m_Interactable: 1
+  m_BlocksRaycasts: 1
+  m_IgnoreParentGroups: 0
 --- !u!1 &4081692451457035032
 GameObject:
   m_ObjectHideFlags: 0
@@ -2424,6 +2450,7 @@ GameObject:
   - component: {fileID: 1945424915065980735}
   - component: {fileID: 1069955471546891702}
   - component: {fileID: 8781382938549684090}
+  - component: {fileID: 5155444518729895893}
   m_Layer: 0
   m_Name: NormalWins
   m_TagString: Untagged
@@ -2554,6 +2581,18 @@ MonoBehaviour:
   _localizationKey: 
   _localizationParameters: []
   _typewriterSpeed: 30
+--- !u!225 &5155444518729895893
+CanvasGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4085378536701594475}
+  m_Enabled: 1
+  m_Alpha: 1
+  m_Interactable: 1
+  m_BlocksRaycasts: 1
+  m_IgnoreParentGroups: 0
 --- !u!1 &4141184758011052628
 GameObject:
   m_ObjectHideFlags: 0
@@ -2706,6 +2745,7 @@ GameObject:
   - component: {fileID: 895132600346365142}
   - component: {fileID: 5669324148269766683}
   - component: {fileID: 7717595792024038194}
+  - component: {fileID: 5821113975518284600}
   m_Layer: 0
   m_Name: Hp
   m_TagString: Untagged
@@ -2836,6 +2876,18 @@ MonoBehaviour:
   _localizationKey: 
   _localizationParameters: []
   _typewriterSpeed: 30
+--- !u!225 &5821113975518284600
+CanvasGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4913030159520741881}
+  m_Enabled: 1
+  m_Alpha: 1
+  m_Interactable: 1
+  m_BlocksRaycasts: 1
+  m_IgnoreParentGroups: 0
 --- !u!1 &4949481526399977244
 GameObject:
   m_ObjectHideFlags: 0
@@ -3165,6 +3217,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 6718786449297050265}
+  - component: {fileID: 8388398866098264830}
   m_Layer: 0
   m_Name: Inventory
   m_TagString: Untagged
@@ -3196,6 +3249,18 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 1080, y: 1920}
   m_Pivot: {x: 0, y: 1}
+--- !u!225 &8388398866098264830
+CanvasGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5018289276708642816}
+  m_Enabled: 1
+  m_Alpha: 1
+  m_Interactable: 1
+  m_BlocksRaycasts: 1
+  m_IgnoreParentGroups: 0
 --- !u!1 &5047463763544816841
 GameObject:
   m_ObjectHideFlags: 0
@@ -3549,6 +3614,7 @@ GameObject:
   - component: {fileID: 2576626719679755308}
   - component: {fileID: 637930038311228628}
   - component: {fileID: 6828782924027101635}
+  - component: {fileID: 2312842398155873950}
   m_Layer: 0
   m_Name: EliteWins
   m_TagString: Untagged
@@ -3679,6 +3745,18 @@ MonoBehaviour:
   _localizationKey: 
   _localizationParameters: []
   _typewriterSpeed: 30
+--- !u!225 &2312842398155873950
+CanvasGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5834482858093915246}
+  m_Enabled: 1
+  m_Alpha: 1
+  m_Interactable: 1
+  m_BlocksRaycasts: 1
+  m_IgnoreParentGroups: 0
 --- !u!1 &6203353792037015997
 GameObject:
   m_ObjectHideFlags: 0
@@ -3775,6 +3853,7 @@ GameObject:
   - component: {fileID: 6003421809888984864}
   - component: {fileID: 2424961980429071605}
   - component: {fileID: 7912650654637963710}
+  - component: {fileID: 139809180469283232}
   m_Layer: 0
   m_Name: Gold
   m_TagString: Untagged
@@ -3905,6 +3984,18 @@ MonoBehaviour:
   _localizationKey: 
   _localizationParameters: []
   _typewriterSpeed: 30
+--- !u!225 &139809180469283232
+CanvasGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6772398775921085671}
+  m_Enabled: 1
+  m_Alpha: 1
+  m_Interactable: 1
+  m_BlocksRaycasts: 1
+  m_IgnoreParentGroups: 0
 --- !u!1 &6811474232394766344
 GameObject:
   m_ObjectHideFlags: 0
@@ -4600,6 +4691,7 @@ GameObject:
   - component: {fileID: 3063338643459862903}
   - component: {fileID: 7463839589763784279}
   - component: {fileID: 7186864377036810075}
+  - component: {fileID: 2158489206273707946}
   m_Layer: 0
   m_Name: Floor
   m_TagString: Untagged
@@ -4730,6 +4822,18 @@ MonoBehaviour:
   _localizationKey: 
   _localizationParameters: []
   _typewriterSpeed: 30
+--- !u!225 &2158489206273707946
+CanvasGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8093006388689937719}
+  m_Enabled: 1
+  m_Alpha: 1
+  m_Interactable: 1
+  m_BlocksRaycasts: 1
+  m_IgnoreParentGroups: 0
 --- !u!1 &8139439700208219021
 GameObject:
   m_ObjectHideFlags: 0
@@ -5611,6 +5715,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 2651633585933447250, guid: 4cd98fba8635d4c1f8f61d330822c773, type: 3}
       insertIndex: -1
       addedObject: {fileID: 5161530437923577556}
+    - targetCorrespondingSourceObject: {fileID: 2651633585933447250, guid: 4cd98fba8635d4c1f8f61d330822c773, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 3258944877534545430}
   m_SourcePrefab: {fileID: 100100000, guid: 4cd98fba8635d4c1f8f61d330822c773, type: 3}
 --- !u!1 &3362686316334112155 stripped
 GameObject:
@@ -5667,6 +5774,20 @@ MonoBehaviour:
   m_EditorClassIdentifier: Dungeon.Runtime.InGame.Battle::Dungeon.Runtime.InGame.Battle.View.BattleViewportFitter
   _safeArea: {fileID: 4002571487805533716}
   _content: {fileID: 5177342845100882626}
+--- !u!114 &3258944877534545430
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3362686316334112155}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 858666291c67c43a19b8d5461bfe61ed, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Dungeon.Runtime.InGame.Battle::Dungeon.Runtime.InGame.Battle.View.RunWindowMotion
+  _panel: {fileID: 5177342845100882626}
+  _popup: 0
 --- !u!224 &3417879525382920095 stripped
 RectTransform:
   m_CorrespondingSourceObject: {fileID: 2668497678981151318, guid: 4cd98fba8635d4c1f8f61d330822c773, type: 3}

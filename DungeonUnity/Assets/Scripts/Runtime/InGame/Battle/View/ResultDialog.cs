@@ -76,6 +76,9 @@ namespace Dungeon.Runtime.InGame.Battle.View
             _snapshot = payload?.Snapshot ?? new BattleResultSnapshot();
             ApplySummary(payload);
             ShowSummary();
+            var stats = new[] { _floorText, _normalWinsText, _eliteWinsText, _bossWinsText, _hpText, _goldText };
+            for (int i = 0; i < stats.Length; i++)
+                RunTransition.RevealAsync(stats[i], i, DialogToken).Forget();
             _backButton.onClick.AddListener(OnBackPressedInternal);
             _inventoryButton.onClick.AddListener(OpenInventory);
             _returnToResultButton.onClick.AddListener(ShowSummary);
@@ -117,6 +120,7 @@ namespace Dungeon.Runtime.InGame.Battle.View
         {
             _summary.SetActive(false);
             _inventory.SetActive(true);
+            EnterPanel(_inventory, 1);
             if (_inventoryBuilt) return;
 
             foreach (RuntimeCard card in _snapshot.Cards)
@@ -150,6 +154,12 @@ namespace Dungeon.Runtime.InGame.Battle.View
         {
             _inventory.SetActive(false);
             _summary.SetActive(true);
+            if (_inventoryBuilt) EnterPanel(_summary, -1);
+        }
+
+        private void EnterPanel(GameObject panel, int direction)
+        {
+            RunTransition.SwitchAsync(null, panel.GetComponent<CanvasGroup>(), direction, DialogToken).Forget();
         }
 
         protected override void OnClosed()
