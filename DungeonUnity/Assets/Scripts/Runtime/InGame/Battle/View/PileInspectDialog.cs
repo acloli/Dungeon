@@ -77,16 +77,8 @@ namespace Dungeon.Runtime.InGame.Battle.View
         {
             if (_param.Snapshot.PileType == BattlePileType.Deck)
                 _cardScroll.verticalNormalizedPosition = _param.ScrollPosition;
-            var backdrop = GetComponent<Image>();
-            var color = backdrop.color;
             var design = GetComponent<BattleViewportFitter>().Content;
-            var home = design.anchoredPosition;
-            return new RunTransition(.20f, .16f, (progress, shade) =>
-            {
-                backdrop.color = new Color(color.r, color.g, color.b, color.a * shade);
-                design.anchoredPosition = home + Vector2.down * (48 * design.localScale.y * (1 - progress));
-                CanvasGroup.alpha = progress;
-            });
+            return RunTransition.Preview(CanvasGroup, design, design.localScale.y);
         }
 
         private void Update()

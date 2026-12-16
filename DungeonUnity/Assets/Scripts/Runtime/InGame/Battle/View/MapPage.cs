@@ -266,12 +266,8 @@ namespace Dungeon.Runtime.InGame.Battle.View
         public IUIAnimation CreatePreviewTransition()
         {
             var rect = (RectTransform)transform;
-            var home = rect.anchoredPosition;
-            var background = GetComponent<Image>();
-            var color = background.color;
-            background.color = new Color(color.r, color.g, color.b, 1);
-            return new RunTransition(.24f, .18f, (progress, _) =>
-                rect.anchoredPosition = home + Vector2.right * (rect.rect.width * (1 - progress)));
+            float scale = Mathf.Min(rect.rect.width / 1080f, rect.rect.height / 1920f);
+            return RunTransition.Preview(CanvasGroup, rect, scale);
         }
 
         protected override void OnClosed()

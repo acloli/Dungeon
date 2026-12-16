@@ -482,10 +482,12 @@ namespace Dungeon.Tests.PlayMode
                 var sliding = UnityEngine.Object.FindFirstObjectByType<MapPage>();
                 if (sliding != null && sliding.CanvasGroup.alpha > 0)
                 {
-                    Assert.That(sliding.CanvasGroup.alpha, Is.EqualTo(1));
                     Assert.That(sliding.CanvasGroup.blocksRaycasts, Is.True);
                     var rect = (RectTransform)sliding.transform;
-                    if (rect.anchoredPosition.x > 100 && rect.anchoredPosition.x < rect.rect.width * .8f && !captured)
+                    float distance = 48f * Mathf.Min(rect.rect.width / 1080f, rect.rect.height / 1920f);
+                    Assert.That(rect.anchoredPosition.x, Is.EqualTo(0).Within(.01f));
+                    Assert.That(rect.anchoredPosition.y, Is.EqualTo(-distance * (1 - sliding.CanvasGroup.alpha)).Within(.01f));
+                    if (sliding.CanvasGroup.alpha > .25f && sliding.CanvasGroup.alpha < .95f && !captured)
                     {
                         captured = true;
                         yield return Capture("native-map-enter.png");
@@ -494,7 +496,8 @@ namespace Dungeon.Tests.PlayMode
                 yield return null;
             }
             Assert.That(map, Is.Not.Null);
-            Assert.That(((RectTransform)map.transform).anchoredPosition.x, Is.EqualTo(0).Within(.01f));
+            Assert.That(map.CanvasGroup.alpha, Is.EqualTo(1));
+            Assert.That(((RectTransform)map.transform).anchoredPosition, Is.EqualTo(Vector2.zero));
             yield return Capture("native-map-preview.png");
             Assert.That(map.GetComponentsInChildren<BattleOptionButtonView>()
                 .All(node => !node.GetComponent<Button>().interactable), Is.True);

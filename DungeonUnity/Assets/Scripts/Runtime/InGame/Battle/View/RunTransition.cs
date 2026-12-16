@@ -3,6 +3,7 @@ using System.Threading;
 using Cysharp.Threading.Tasks;
 using TFramework.UI;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace Dungeon.Runtime.InGame.Battle.View
 {
@@ -20,6 +21,22 @@ namespace Dungeon.Runtime.InGame.Battle.View
             _enter = enter;
             _exit = exit;
             _apply = apply;
+        }
+
+        /// <summary>
+        /// 地図とカード一覧を同じ距離だけ下から浮かせる
+        /// </summary>
+        public static RunTransition Preview(CanvasGroup group, RectTransform content, float scale)
+        {
+            var backdrop = group.GetComponent<Image>();
+            var color = backdrop.color;
+            var home = content.anchoredPosition;
+            return new RunTransition(.20f, .16f, (progress, shade) =>
+            {
+                backdrop.color = new Color(color.r, color.g, color.b, color.a * shade);
+                content.anchoredPosition = home + Vector2.down * (48 * scale * (1 - progress));
+                group.alpha = progress;
+            });
         }
 
         public UniTask PlayShowAsync(CanvasGroup target, CancellationToken ct) => PlayAsync(target, true, ct);
