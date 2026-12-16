@@ -194,11 +194,30 @@ namespace Dungeon.Runtime.InGame.Battle.View
             view.SetFrameColor(selected ? SelectedPotionColor : OwnedPotionColor);
         }
 
+        private float _detailTime;
+
         private void ShowDetails(MultiIconViewModel potion)
         {
             string name = $"<size=31><color=#403967>{potion.DisplayName}</color></size>";
             _detailText?.SetTextContent(string.IsNullOrEmpty(potion.Description) ? name : $"{name}  {potion.Description}");
-            _detailPanel?.SetActive(true);
+            if (_detailPanel == null) return;
+            _detailPanel.SetActive(true);
+            _detailTime = 0;
+            UpdateDetail();
+        }
+
+        private void Update()
+        {
+            if (_detailPanel == null || !_detailPanel.activeSelf || _detailTime >= .14f) return;
+            _detailTime += Time.unscaledDeltaTime * RunTransition.Speed;
+            UpdateDetail();
+        }
+
+        private void UpdateDetail()
+        {
+            if (!Application.isPlaying || RunTransition.Speed <= 0) _detailTime = .14f;
+            float t = Mathf.Clamp01(_detailTime / .14f);
+            _detailPanel.GetComponent<CanvasGroup>().alpha = 1 - (1 - t) * (1 - t);
         }
 
         private void OnConfirmClicked()

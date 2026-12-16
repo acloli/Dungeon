@@ -54,6 +54,8 @@ namespace Dungeon.Runtime.InGame.Battle.View
             _param = param as BattleRewardDialogParam;
             _submitted = false;
             Refresh(_param?.Snapshot);
+            for (int i = 0; i < _rows.Count; i++)
+                RunTransition.RevealAsync(_rows[i], i, DialogToken).Forget();
             WireButtons();
             return UniTask.CompletedTask;
         }

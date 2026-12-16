@@ -1933,6 +1933,7 @@ GameObject:
   - component: {fileID: 1207178398514500602}
   - component: {fileID: 1403940155860104191}
   - component: {fileID: 3870421396283690511}
+  - component: {fileID: 5062646789127256138}
   m_Layer: 0
   m_Name: PotionDetail
   m_TagString: Untagged
@@ -2015,6 +2016,18 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 7562506180825980694}
   m_CullTransparentMesh: 1
+--- !u!225 &5062646789127256138
+CanvasGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7562506180825980694}
+  m_Enabled: 1
+  m_Alpha: 1
+  m_Interactable: 1
+  m_BlocksRaycasts: 1
+  m_IgnoreParentGroups: 0
 --- !u!1 &7863091253969448903
 GameObject:
   m_ObjectHideFlags: 0
@@ -2416,6 +2429,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 2651633585933447250, guid: 4cd98fba8635d4c1f8f61d330822c773, type: 3}
       insertIndex: -1
       addedObject: {fileID: 2485685780352769301}
+    - targetCorrespondingSourceObject: {fileID: 2651633585933447250, guid: 4cd98fba8635d4c1f8f61d330822c773, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 7595564435064336005}
   m_SourcePrefab: {fileID: 100100000, guid: 4cd98fba8635d4c1f8f61d330822c773, type: 3}
 --- !u!1 &2466208252000211997 stripped
 GameObject:
@@ -2447,6 +2463,20 @@ MonoBehaviour:
   _detailText: {fileID: 8342759041840950774}
   _cancelButton: {fileID: 135857255272771741}
   _confirmButton: {fileID: 49922612021711566}
+--- !u!114 &7595564435064336005
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2466208252000211997}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 858666291c67c43a19b8d5461bfe61ed, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Dungeon.Runtime.InGame.Battle::Dungeon.Runtime.InGame.Battle.View.RunWindowMotion
+  _panel: {fileID: 8393109301757503830}
+  _popup: 1
 --- !u!224 &2593419605732154905 stripped
 RectTransform:
   m_CorrespondingSourceObject: {fileID: 2668497678981151318, guid: 4cd98fba8635d4c1f8f61d330822c773, type: 3}

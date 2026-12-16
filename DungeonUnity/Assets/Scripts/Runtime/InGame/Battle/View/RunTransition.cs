@@ -28,6 +28,35 @@ namespace Dungeon.Runtime.InGame.Battle.View
             apply(1);
         }
 
+        /// <summary>
+        /// レイアウトの座標を変えずに項目を順番に表示する
+        /// </summary>
+        public static async UniTask RevealAsync(Component item, int index, CancellationToken ct)
+        {
+            if (item == null || !item.TryGetComponent<CanvasGroup>(out var group)) return;
+            var scale = item.transform.localScale;
+            float delay = index * .032f;
+            float duration = delay + .14f;
+            try
+            {
+                await AnimateAsync(duration, t =>
+                {
+                    if (group == null) return;
+                    float v = Mathf.Clamp01((t * duration - delay) / .14f);
+                    group.alpha = v;
+                    group.transform.localScale = scale * (1 - .08f * (1 - v) * (1 - v));
+                }, ct);
+            }
+            finally
+            {
+                if (group != null)
+                {
+                    group.alpha = 1;
+                    group.transform.localScale = scale;
+                }
+            }
+        }
+
         public static async UniTask PulseAsync(Transform target, CancellationToken ct)
         {
             var home = target.localScale;
